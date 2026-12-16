@@ -1,0 +1,216 @@
+{
+  "pack": "wc3-heroes",
+  "version": 1,
+  "heroes": [
+    {
+      "id": "claude",
+      "slug": "claude-paladin",
+      "name": "Claude",
+      "title": "Paladin Prince",
+      "archetype": "Arthas-inspired",
+      "portrait": "portraits/claude-paladin.png",
+      "spriteSheet": "sprites/claude-paladin-sheet.png",
+      "pixelPortrait": "pixel/portraits/claude-paladin-px.png",
+      "pixelSpriteSheet": "pixel/sprites/claude-paladin-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "sage",
+      "slug": "sage-archmage",
+      "name": "Sage",
+      "title": "Arcane Archmage",
+      "archetype": "Jaina-inspired",
+      "portrait": "portraits/sage-archmage.png",
+      "spriteSheet": "sprites/sage-archmage-sheet.png",
+      "pixelPortrait": "pixel/portraits/sage-archmage-px.png",
+      "pixelSpriteSheet": "pixel/sprites/sage-archmage-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "aria",
+      "slug": "aria-ranger",
+      "name": "Aria",
+      "title": "High Ranger",
+      "archetype": "Sylvanas-inspired",
+      "portrait": "portraits/aria-ranger.png",
+      "spriteSheet": "sprites/aria-ranger-sheet.png",
+      "pixelPortrait": "pixel/portraits/aria-ranger-px.png",
+      "pixelSpriteSheet": "pixel/sprites/aria-ranger-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "kai",
+      "slug": "kai-farseer",
+      "name": "Kai",
+      "title": "Storm Shaman",
+      "archetype": "Thrall-inspired",
+      "portrait": "portraits/kai-farseer.png",
+      "spriteSheet": "sprites/kai-farseer-sheet.png",
+      "pixelPortrait": "pixel/portraits/kai-farseer-px.png",
+      "pixelSpriteSheet": "pixel/sprites/kai-farseer-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "mina",
+      "slug": "mina-priestess",
+      "name": "Mina",
+      "title": "Moon Priestess",
+      "archetype": "Tyrande-inspired",
+      "portrait": "portraits/mina-priestess.png",
+      "spriteSheet": "sprites/mina-priestess-sheet.png",
+      "pixelPortrait": "pixel/portraits/mina-priestess-px.png",
+      "pixelSpriteSheet": "pixel/sprites/mina-priestess-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "leo",
+      "slug": "leo-tinker",
+      "name": "Leo",
+      "title": "Clockwork Tinker",
+      "archetype": "Gazlowe-inspired",
+      "portrait": "portraits/leo-tinker.png",
+      "spriteSheet": "sprites/leo-tinker-sheet.png",
+      "pixelPortrait": "pixel/portraits/leo-tinker-px.png",
+      "pixelSpriteSheet": "pixel/sprites/leo-tinker-px-sheet.png",
+      "frameCount": 4,
+      "frameSize": [
+        256,
+        256
+      ],
+      "pixelFrameSize": [
+        64,
+        64
+      ],
+      "clips": {
+        "idle": [
+          0
+        ],
+        "walk": [
+          1,
+          0,
+          2,
+          0
+        ],
+        "work": [
+          0,
+          3
+        ]
+      }
+    }
+  ]
+}

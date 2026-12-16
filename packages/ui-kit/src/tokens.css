@@ -1,0 +1,670 @@
+:root {
+  /* === Borderless Warm Paper Daylight Tokens === */
+  --vo-bg: #f3f2ef;
+  --vo-rail: #eae8e3;
+  --vo-surface: #ffffff;
+  --vo-surface-inset: #efede8;
+  --vo-surface-hover: #e6e3dc;
+  --vo-surface-active: #ffffff;
+  --vo-control-bg: rgba(25, 25, 25, 0.055);
+  --vo-control-hover: rgba(25, 25, 25, 0.095);
+  --vo-ink: #191919;
+  --vo-ink-secondary: #31302e;
+  --vo-ink-muted: #615d59;
+  --vo-ink-faint: #a39e98;
+  --vo-border: transparent;
+  --vo-border-strong: transparent;
+  --vo-border-input: transparent;
+
+  /* Single Structural Accent: Notion Blue */
+  --vo-brand: #0075de;
+  --vo-brand-hover: #005bab;
+  --vo-brand-soft: rgba(0, 117, 222, 0.1);
+  --vo-brand-gradient: linear-gradient(135deg, #0075de 0%, #213183 100%);
+
+  /* Decorative Sticker Palette */
+  --nt-sky: #62aef0;
+  --nt-purple: #d6b6f6;
+  --nt-purple-deep: #391c57;
+  --nt-pink: #ff64c8;
+  --nt-orange: #dd5b00;
+  --nt-teal: #2a9d99;
+  --nt-green: #1aae39;
+  --nt-indigo: #213183;
+
+  --vo-success: #1aae39;
+  --vo-success-soft: rgba(26, 174, 57, 0.1);
+  --vo-warning: #dd5b00;
+  --vo-warning-soft: rgba(221, 91, 0, 0.1);
+  --vo-danger: #c13515;
+  --vo-danger-soft: rgba(193, 53, 21, 0.1);
+  --vo-info: #0075de;
+  --vo-info-soft: rgba(0, 117, 222, 0.1);
+
+  /* Barely-There Layered Shadows */
+  --vo-shadow-pill:
+    0 1px 2px rgba(25, 25, 25, 0.05),
+    0 4px 12px rgba(25, 25, 25, 0.04);
+  --vo-shadow-pill-hover:
+    0 2px 6px rgba(25, 25, 25, 0.07),
+    0 8px 20px rgba(25, 25, 25, 0.06);
+  --vo-shadow-card:
+    0 1px 2px rgba(25, 25, 25, 0.03),
+    0 6px 24px rgba(25, 25, 25, 0.04);
+  --vo-shadow-float:
+    0 10px 30px rgba(25, 25, 25, 0.08),
+    0 2px 8px rgba(25, 25, 25, 0.04);
+
+  --vo-font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --vo-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --vo-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--vo-bg);
+    color: var(--vo-ink);
+    font-family: var(--vo-font-sans);
+    font-feature-settings: "lnum", "locl";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--vo-font-display);
+    letter-spacing: -0.02em;
+  }
+
+  code,
+  pre {
+    font-family: var(--vo-font-mono);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vo-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.vo-brand-gradient {
+  background-image: var(--vo-brand-gradient);
+}
+
+.vo-shadow-pill {
+  box-shadow: var(--vo-shadow-pill);
+}
+
+.vo-shadow-pill:hover {
+  box-shadow: var(--vo-shadow-pill-hover);
+}
+
+.vo-shadow-card {
+  box-shadow: var(--vo-shadow-card);
+}
+
+.vo-shadow-float {
+  box-shadow: var(--vo-shadow-float);
+}
+
+.vo-display {
+  font-family: var(--vo-font-display);
+  letter-spacing: -0.025em;
+}
+
+@keyframes voFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vo-fade-up {
+  animation: voFadeUp 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f6f5f4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d6d3cd;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8b3ac;
+}
+
+/* Light Mode Remap to Notion Warm Paper & Notion Blue */
+html:not([data-theme="dark"]) .bg-\[\#FAF8F5\],
+html:not([data-theme="dark"]) .bg-\[\#FAFAFA\] {
+  background-color: #f6f5f4 !important;
+}
+
+html:not([data-theme="dark"]) .border-\[\#EBEBEB\],
+html:not([data-theme="dark"]) .border-\[\#DDDDDD\] {
+  border-color: #e6e6e6 !important;
+}
+
+html:not([data-theme="dark"]) .text-\[\#222222\] {
+  color: #191919 !important;
+}
+
+html:not([data-theme="dark"]) .text-\[\#484848\],
+html:not([data-theme="dark"]) .text-\[\#6A6A6A\] {
+  color: #31302e !important;
+}
+
+html:not([data-theme="dark"]) .text-\[\#717171\] {
+  color: #615d59 !important;
+}
+
+html:not([data-theme="dark"]) .text-\[\#FF385C\] {
+  color: #0075de !important;
+}
+
+html:not([data-theme="dark"]) .bg-\[\#222222\] {
+  background-color: #0075de !important;
+}
+
+html:not([data-theme="dark"]) .bg-\[\#222222\]:hover {
+  background-color: #005bab !important;
+}
+
+/* ============================================================================
+ * Notion Warm Charcoal Dark Mode
+ * ========================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --vo-bg: #141413;
+  --vo-rail: #1a1a18;
+  --vo-surface: #21211f;
+  --vo-surface-inset: #2a2a27;
+  --vo-surface-hover: #32322e;
+  --vo-surface-active: #2e2e2a;
+  --vo-control-bg: rgba(255, 255, 255, 0.07);
+  --vo-control-hover: rgba(255, 255, 255, 0.12);
+  --vo-ink: #f6f5f4;
+  --vo-ink-secondary: #e5e2dc;
+  --vo-ink-muted: #b8b3ab;
+  --vo-ink-faint: #8e8982;
+  --vo-border: transparent;
+  --vo-border-strong: transparent;
+  --vo-border-input: transparent;
+
+  --vo-brand: #4ea1f3;
+  --vo-brand-hover: #2383e2;
+  --vo-brand-soft: rgba(78, 161, 243, 0.16);
+  --vo-brand-gradient: linear-gradient(135deg, #2383e2 0%, #213183 100%);
+
+  --vo-success: #1aae39;
+  --vo-success-soft: rgba(26, 174, 57, 0.18);
+  --vo-warning: #dd5b00;
+  --vo-warning-soft: rgba(221, 91, 0, 0.18);
+  --vo-danger: #ef4444;
+  --vo-danger-soft: rgba(239, 68, 68, 0.18);
+  --vo-info: #62aef0;
+  --vo-info-soft: rgba(98, 174, 240, 0.18);
+
+  --vo-shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --vo-shadow-pill-hover: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --vo-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --vo-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--vo-bg);
+  color: var(--vo-ink);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #141413;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #383834;
+}
+
+/* Surfaces & Hovers */
+html[data-theme="dark"] .bg-white {
+  background-color: #21211f !important;
+}
+
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(20, 20, 19, 0.88) !important;
+}
+
+html[data-theme="dark"] .bg-white\/75,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/88,
+html[data-theme="dark"] .bg-white\/92 {
+  background-color: #252522 !important;
+}
+
+html[data-theme="dark"] .hover\:bg-white\/50:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-theme="dark"] .bg-black\/\[0\.03\],
+html[data-theme="dark"] .bg-black\/\[0\.04\] {
+  background-color: rgba(255, 255, 255, 0.045) !important;
+}
+
+html[data-theme="dark"] .bg-black\/\[0\.05\],
+html[data-theme="dark"] .bg-black\/\[0\.055\],
+html[data-theme="dark"] .bg-black\/\[0\.06\] {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-theme="dark"] .even\:bg-black\/\[0\.02\]:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-black\/\[0\.04\]:hover,
+html[data-theme="dark"] .hover\:bg-black\/5:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FAF8F5\],
+html[data-theme="dark"] .bg-\[\#F6F5F4\],
+html[data-theme="dark"] .bg-\[\#F3F2EF\] {
+  background-color: #141413 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#EAE8E3\] {
+  background-color: #1a1a18 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FAFAFA\],
+html[data-theme="dark"] .bg-\[\#F7F7F7\],
+html[data-theme="dark"] .bg-\[\#F2F2F2\],
+html[data-theme="dark"] .bg-\[\#F4F4F5\],
+html[data-theme="dark"] .bg-\[\#F4F3EF\],
+html[data-theme="dark"] .bg-\[\#F5F4F0\],
+html[data-theme="dark"] .bg-\[\#F6F5F1\],
+html[data-theme="dark"] .bg-\[\#F9FAFB\],
+html[data-theme="dark"] .bg-\[\#FAF6F0\],
+html[data-theme="dark"] .bg-\[\#EFEDE8\] {
+  background-color: #2a2a27 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E5E7EB\],
+html[data-theme="dark"] .bg-\[\#EBEBEB\],
+html[data-theme="dark"] .bg-\[\#E6E6E6\],
+html[data-theme="dark"] .bg-\[\#DDDDDD\] {
+  background-color: #32322e !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#F6F5F4\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#F7F7F7\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#F2F2F2\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#F5F4F0\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#EAE8E2\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#E5E2DC\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#DFDDD7\]:hover,
+html[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: #32322e !important;
+}
+
+html[data-theme="dark"] .focus\:bg-white:focus {
+  background-color: #2a2a27 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#222222\] {
+  background-color: #2383e2 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#222222\]:hover,
+html[data-theme="dark"] .bg-\[\#222222\].hover\:bg-black:hover {
+  background-color: #0075de !important;
+}
+
+/* Neutral Text Hierarchy */
+html[data-theme="dark"] .text-\[\#222222\],
+html[data-theme="dark"] .text-\[\#191919\],
+html[data-theme="dark"] .hover\:text-\[\#191919\]:hover,
+html[data-theme="dark"] .hover\:text-\[\#222222\]:hover {
+  color: #f6f5f4 !important;
+}
+
+html[data-theme="dark"] .text-\[\#31302E\],
+html[data-theme="dark"] .text-\[\#333333\],
+html[data-theme="dark"] .text-\[\#484848\] {
+  color: #e5e2dc !important;
+}
+
+html[data-theme="dark"] .text-\[\#6A6A6A\],
+html[data-theme="dark"] .text-\[\#615D59\],
+html[data-theme="dark"] .text-\[\#475569\] {
+  color: #bdb8b0 !important;
+}
+
+html[data-theme="dark"] .text-\[\#717171\] {
+  color: #a8a39b !important;
+}
+
+html[data-theme="dark"] .text-\[\#A39E98\],
+html[data-theme="dark"] .text-\[\#9CA3AF\] {
+  color: #938e87 !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder,
+html[data-theme="dark"] .placeholder-\[\#717171\]::placeholder,
+html[data-theme="dark"] .placeholder\:text-\[\#717171\]::placeholder {
+  color: #8e8982 !important;
+}
+
+/* Semantic Badges, Banners, Links & Sidebar Status Pills */
+html[data-theme="dark"] .bg-\[\#FFF1F2\],
+html[data-theme="dark"] .bg-\[\#FFF1F3\],
+html[data-theme="dark"] .bg-\[\#FFF0F3\] {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#FFF0F3\]:hover {
+  background-color: rgba(239, 68, 68, 0.24) !important;
+}
+
+html[data-theme="dark"] .border-\[\#FECDD3\],
+html[data-theme="dark"] .border-\[\#FFD6DE\] {
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#C13515\],
+html[data-theme="dark"] .text-\[\#C81E4A\],
+html[data-theme="dark"] .text-\[\#9F1239\] {
+  color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .text-\[\#9D174D\] {
+  color: #f9a8d4 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FFFBEB\] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+html[data-theme="dark"] .border-\[\#FDE68A\] {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#92400E\],
+html[data-theme="dark"] .text-\[\#793400\],
+html[data-theme="dark"] .text-\[\#D97706\] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] .bg-\[\#ECFDF5\] {
+  background-color: rgba(34, 197, 94, 0.16) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#DCFCE7\]:hover {
+  background-color: rgba(34, 197, 94, 0.26) !important;
+}
+
+html[data-theme="dark"] .border-\[\#BBF7D0\],
+html[data-theme="dark"] .border-\[\#D1FAE5\] {
+  border-color: rgba(34, 197, 94, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#006B04\],
+html[data-theme="dark"] .text-\[\#065F46\],
+html[data-theme="dark"] .text-\[\#008A05\],
+html[data-theme="dark"] .text-\[\#15803D\],
+html[data-theme="dark"] .text-\[\#137A29\] {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#EFF6FF\],
+html[data-theme="dark"] .bg-\[\#EEF2FF\] {
+  background-color: rgba(59, 130, 246, 0.18) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#DBEAFE\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#EFF6FF\]:hover {
+  background-color: rgba(59, 130, 246, 0.28) !important;
+}
+
+html[data-theme="dark"] .border-\[\#BFDBFE\] {
+  border-color: rgba(96, 165, 250, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#0066CC\],
+html[data-theme="dark"] .text-\[\#0055B3\],
+html[data-theme="dark"] .text-\[\#005BAB\],
+html[data-theme="dark"] .text-\[\#0075DE\],
+html[data-theme="dark"] .text-\[\#1E40AF\],
+html[data-theme="dark"] .text-\[\#1D4ED8\],
+html[data-theme="dark"] .text-\[\#2563EB\],
+html[data-theme="dark"] .text-\[\#4F46E5\],
+html[data-theme="dark"] .text-\[\#FF385C\] {
+  color: #7cc4fa !important;
+}
+
+html[data-theme="dark"] .hover\:text-\[\#004499\]:hover,
+html[data-theme="dark"] .hover\:text-\[\#0075DE\]:hover {
+  color: #a5d8ff !important;
+}
+
+html[data-theme="dark"] .decoration-\[\#BFDBFE\] {
+  text-decoration-color: rgba(124, 196, 250, 0.55) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FAF5FF\] {
+  background-color: rgba(192, 132, 252, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#D6B6F6\]\/35 {
+  background-color: rgba(214, 182, 246, 0.2) !important;
+}
+
+html[data-theme="dark"] .border-\[\#DDD6FE\],
+html[data-theme="dark"] .border-\[\#E9D5FF\] {
+  border-color: rgba(192, 132, 252, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#391C57\],
+html[data-theme="dark"] .text-\[\#5B21B6\],
+html[data-theme="dark"] .text-\[\#6B21A8\],
+html[data-theme="dark"] .text-\[\#7C3AED\] {
+  color: #d8b4fe !important;
+}
+
+/* Borders, Rings & Dividers */
+html[data-theme="dark"] .border-\[\#EBEBEB\],
+html[data-theme="dark"] .border-\[\#E6E6E6\],
+html[data-theme="dark"] .border-\[\#E5E7EB\],
+html[data-theme="dark"] .border-\[\#F2F2F2\],
+html[data-theme="dark"] .divide-\[\#F2F2F2\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2f2f2f !important;
+}
+
+html[data-theme="dark"] .border-\[\#DDDDDD\],
+html[data-theme="dark"] .border-\[\#B0B0B0\] {
+  border-color: #424242 !important;
+}
+
+html[data-theme="dark"] .border-\[\#222222\],
+html[data-theme="dark"] .hover\:border-\[\#222222\]:hover,
+html[data-theme="dark"] .hover\:border-\[\#DDDDDD\]:hover,
+html[data-theme="dark"] .hover\:border-\[\#CCCCCC\]:hover {
+  border-color: #5a5a5a !important;
+}
+
+html[data-theme="dark"] .focus\:border-\[\#222222\]:focus,
+html[data-theme="dark"] .focus\:border-\[\#0075DE\]:focus {
+  border-color: #62aef0 !important;
+}
+
+html[data-theme="dark"] .ring-\[\#222222\] {
+  --tw-ring-color: #62aef0 !important;
+}
+
+html[data-theme="dark"] .ring-\[\#EBEBEB\] {
+  --tw-ring-color: #2f2f2f !important;
+}
+
+html[data-theme="dark"] .decoration-\[\#DDDDDD\] {
+  text-decoration-color: #525252 !important;
+}
+
+/* Explicit .vo-markdown Dark Prose Scope */
+html[data-theme="dark"] .vo-markdown {
+  color: #e5e2dc;
+}
+
+html[data-theme="dark"] .vo-markdown p,
+html[data-theme="dark"] .vo-markdown ul,
+html[data-theme="dark"] .vo-markdown li,
+html[data-theme="dark"] .vo-markdown td,
+html[data-theme="dark"] .vo-markdown em {
+  color: #e5e2dc !important;
+}
+
+html[data-theme="dark"] .vo-markdown h1,
+html[data-theme="dark"] .vo-markdown h2,
+html[data-theme="dark"] .vo-markdown h3,
+html[data-theme="dark"] .vo-markdown h4,
+html[data-theme="dark"] .vo-markdown strong,
+html[data-theme="dark"] .vo-markdown th,
+html[data-theme="dark"] .vo-markdown pre,
+html[data-theme="dark"] .vo-markdown code {
+  color: #f6f5f4 !important;
+}
+
+html[data-theme="dark"] .vo-markdown a {
+  color: #7cc4fa !important;
+}
+
+html[data-theme="dark"] .vo-markdown a:hover {
+  color: #a5d8ff !important;
+}
+
+/* ============================================================================
+ * Borderless Tonal Surface System (.vo-borderless)
+ * ========================================================================== */
+
+.vo-rail {
+  background-color: var(--vo-rail);
+}
+
+.vo-panel {
+  background-color: var(--vo-surface);
+  box-shadow: var(--vo-shadow-card);
+}
+
+.vo-inset {
+  background-color: var(--vo-surface-inset);
+}
+
+.vo-control {
+  background-color: var(--vo-control-bg);
+}
+
+.vo-control:hover {
+  background-color: var(--vo-control-hover);
+}
+
+.vo-header-glass {
+  background-color: rgba(243, 242, 239, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .vo-header-glass {
+  background-color: rgba(20, 20, 19, 0.88);
+}
+
+.vo-deck-row:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+html[data-theme="dark"] .vo-deck-row:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.vo-deck-row-active {
+  background-color: var(--vo-surface-active);
+  box-shadow: var(--vo-shadow-pill);
+}
+
+/* Neutralize all decorative box borders & dividers inside the borderless shell */
+.vo-borderless [class*="border-"],
+.vo-borderless .border,
+.vo-borderless .border-t,
+.vo-borderless .border-b,
+.vo-borderless .border-l,
+.vo-borderless .border-r,
+.vo-borderless .border-x,
+.vo-borderless .border-y,
+.vo-borderless [class*="divide-"] > * {
+  border-color: transparent !important;
+}
+
+.vo-borderless .ring-1:not(:focus):not(:focus-visible) {
+  --tw-ring-color: transparent !important;
+}
+
+/* Upgrade legacy bordered-white buttons in secondary MFEs into clean tonal controls */
+.vo-borderless button.bg-white[class*="border-"],
+.vo-borderless a.bg-white[class*="border-"] {
+  background-color: var(--vo-control-bg) !important;
+}
+
+.vo-borderless button.bg-white[class*="border-"]:hover,
+.vo-borderless a.bg-white[class*="border-"]:hover {
+  background-color: var(--vo-control-hover) !important;
+}
+
+/* Upgrade legacy inputs/selects/textareas into recessed tonal wells */
+.vo-borderless input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
+.vo-borderless textarea:not(.bg-transparent),
+.vo-borderless select {
+  background-color: var(--vo-surface-inset) !important;
+  border-color: transparent !important;
+}
+
+.vo-borderless input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent):focus,
+.vo-borderless textarea:not(.bg-transparent):focus,
+.vo-borderless select:focus {
+  box-shadow: 0 0 0 2px var(--vo-brand) !important;
+  outline: none !important;
+}

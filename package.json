@@ -1,0 +1,23 @@
+{
+  "name": "virtual-office",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "dev:hq-api": "pnpm --filter @virtual-office/office-hq-ui run dev:api",
+    "dev:hq-ui": "pnpm --filter @virtual-office/office-hq-ui run dev:ui",
+    "dev:telegram": "pnpm --filter @virtual-office/telegram-hub run dev",
+    "dev:bitbucket-mcp": "pnpm --filter @virtual-office/vcs-bitbucket-mcp run dev",
+    "dev:omniroute": "omniroute",
+    "setup:env": "tsx scripts/setup-env.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.8.3"
+  }
+}

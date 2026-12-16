@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@source "../../../packages/ui-kit/src";
+@source "../../../packages/mfe-office-3d/src";
+@source "../../../packages/mfe-knowledge/src";
+@source "../../../packages/mfe-architecture/src";
+@source "../../../packages/mfe-control-room/src";
+@source "../../../packages/mfe-settings/src";
+@import "@virtual-office/ui-kit/tokens.css";

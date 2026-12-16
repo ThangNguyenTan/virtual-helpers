@@ -1,0 +1,192 @@
+{
+  "pack": "stardew-villagers",
+  "version": 2,
+  "villagers": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "occupation": "Master Farmer & Lead Architect",
+      "zone": "Terraced Paddy Fields",
+      "portrait": "portraits/claude-portrait.png",
+      "spriteSheet": "sprites/claude-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "occupation": "Village Blacksmith (Build & CI)",
+      "zone": "Iron & Anvil Forge",
+      "portrait": "portraits/leo-portrait.png",
+      "spriteSheet": "sprites/leo-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "occupation": "Town Magistrate (Code Reviewer)",
+      "zone": "Town Guild Hall",
+      "portrait": "portraits/sage-portrait.png",
+      "spriteSheet": "sprites/sage-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "id": "aria",
+      "name": "Aria",
+      "occupation": "Village Postmaster (Mail & Triage)",
+      "zone": "Village Post Office",
+      "portrait": "portraits/aria-portrait.png",
+      "spriteSheet": "sprites/aria-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "id": "kai",
+      "name": "Kai",
+      "occupation": "Signal Millwright (DevOps)",
+      "zone": "Windmill & Signal Tower",
+      "portrait": "portraits/kai-portrait.png",
+      "spriteSheet": "sprites/kai-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "id": "mina",
+      "name": "Mina",
+      "occupation": "Lakeside Librarian (Knowledge Scribe)",
+      "zone": "Lakeside Scriptorium",
+      "portrait": "portraits/mina-portrait.png",
+      "spriteSheet": "sprites/mina-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        24,
+        32
+      ],
+      "clips": {
+        "idle": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          5
+        ]
+      }
+    }
+  ]
+}

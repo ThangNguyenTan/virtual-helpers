@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-server/
+.env
+.env.local
+data/
+*.db
+*.db-wal
+*.db-shm
+media/
+.worktrees/
+coverage/
+*.log
+*.tsbuildinfo
+graphify-out/

@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en" data-season="spring" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Helpers — Stardew Village + Modern Web Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Notion Warm Paper Daylight Tokens (DESIGN_WEB.md) */
+    :root {
+      --bg-app: #F6F5F4;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F6F5F4;
+      --bg-hover: #EFECE9;
+      --border: #E6E6E6;
+      --border-strong: #DDDDDD;
+      --ink-primary: #191919;
+      --ink-secondary: #31302E;
+      --ink-muted: #615D59;
+      --ink-faint: #A39E98;
+      --accent: #0075DE;
+      --accent-hover: #005BAB;
+      --accent-soft: rgba(0, 117, 222, 0.1);
+      --indigo: #213183;
+      --code-bg: #191919;
+      --code-ink: #F6F5F4;
+
+      /* Decorative Sticker Palette for Status Dots & Badges */
+      --st-working-dot: #1AAE39; --st-working-bg: rgba(26, 174, 57, 0.12);   --st-working-ink: #137A29;
+      --st-idle-dot: #62AEF0;    --st-idle-bg: rgba(98, 174, 240, 0.16);    --st-idle-ink: #005BAB;
+      --st-input-dot: #DD5B00;   --st-input-bg: rgba(221, 91, 0, 0.12);     --st-input-ink: #793400;
+      --st-setup-dot: #D6B6F6;   --st-setup-bg: rgba(214, 182, 246, 0.35);  --st-setup-ink: #391C57;
+      --st-alert-dot: #FF64C8;   --st-alert-bg: rgba(255, 100, 200, 0.14);  --st-alert-ink: #9D174D;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --shadow-sm: 0 0.175px 1.041px rgba(0,0,0,0.01), 0 0.8px 2.925px rgba(0,0,0,0.02), 0 2.025px 7.847px rgba(0,0,0,0.027), 0 4px 18px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.03), 0 12px 32px rgba(0,0,0,0.04), 0 23px 52px rgba(0,0,0,0.05);
+    }
+
+    /* Notion Warm Charcoal Dark Mode */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-app: #191919;
+      --bg-surface: #202020;
+      --bg-subtle: #262626;
+      --bg-hover: #2C2C2C;
+      --border: #2F2F2F;
+      --border-strong: #3C3C3C;
+      --ink-primary: #F6F5F4;
+      --ink-secondary: #C7C4BF;
+      --ink-muted: #9B9792;
+      --ink-faint: #6E6A65;
+      --accent: #2383E2;
+      --accent-hover: #0075DE;
+      --accent-soft: rgba(35, 131, 226, 0.18);
+      --code-bg: #141414;
+      --code-ink: #F6F5F4;
+
+      --st-working-bg: rgba(26, 174, 57, 0.2);   --st-working-ink: #86EFAC;
+      --st-idle-bg: rgba(98, 174, 240, 0.2);     --st-idle-ink: #93C5FD;
+      --st-input-bg: rgba(221, 91, 0, 0.22);     --st-input-ink: #FDBA74;
+      --st-setup-bg: rgba(214, 182, 246, 0.2);   --st-setup-ink: #E9D5FF;
+      --st-alert-bg: rgba(255, 100, 200, 0.2);   --st-alert-ink: #F9A8D4;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    html[data-theme="dark"] .glass-bar,
+    html[data-theme="dark"] .minimap-wrap {
+      background: rgba(32, 32, 32, 0.94);
+      border-color: #2F2F2F;
+    }
+    html[data-theme="dark"] .ai-box {
+      background: rgba(35, 131, 226, 0.14);
+      border-color: rgba(35, 131, 226, 0.35);
+    }
+    html[data-theme="dark"] .ai-box-label { color: #62AEF0; }
+    html[data-theme="dark"] .agent-avatar,
+    html[data-theme="dark"] .chat-avatar,
+    html[data-theme="dark"] .tour-hero-avatar {
+      background: #262626;
+    }
+    html[data-theme="dark"] .nav-tab.active,
+    html[data-theme="dark"] .chip-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    html[data-theme="dark"] .chat-textarea {
+      background: #191919;
+    }
+    html[data-theme="dark"] #tour-card {
+      background: #202020;
+      border-color: #3C3C3C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-app); color: var(--ink-primary);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+    /* === App Shell === */
+    .app-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+    /* === Clean Top Header === */
+    .top-header {
+      height: 56px; flex-shrink: 0;
+      background: var(--bg-surface); border-bottom: 1px solid var(--border);
+      padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--accent); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 13px; box-shadow: var(--shadow-sm);
+    }
+    .brand-title { font-weight: 700; font-size: 14px; color: var(--ink-primary); letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--ink-muted); }
+
+    .nav-tabs { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .nav-tab {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--ink-secondary);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s;
+    }
+    .nav-tab:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+    .nav-tab.active { background: var(--ink-primary); color: #FFFFFF; }
+    .nav-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: #EF4444; color: #FFFFFF;
+    }
+    .nav-badge.amber { background: #F59E0B; color: #FFFFFF; }
+
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .db-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--ink-secondary);
+    }
+    .db-dot { width: 7px; height: 7px; border-radius: 50%; background: #16A34A; }
+    .db-dot.offline { background: #2563EB; }
+
+    .btn-web {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-surface); color: var(--ink-primary);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn-web:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn-web:active { transform: scale(0.96); }
+    .btn-web:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn-web.primary {
+      background: var(--accent); border-color: var(--accent); color: #FFFFFF;
+      border-radius: 9999px; padding: 6px 15px;
+    }
+    .btn-web.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-web.success { background: #1AAE39; border-color: #1AAE39; color: #FFFFFF; border-radius: 9999px; padding: 6px 15px; }
+    .btn-web.success:hover { background: #15942F; }
+    .btn-web.danger { background: #DC2626; border-color: #DC2626; color: #FFFFFF; border-radius: 9999px; padding: 6px 15px; }
+    .btn-web.danger:hover { background: #B91C1C; }
+
+    /* === 3-Column Workspace === */
+    .workspace-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+    /* === Left Sidebar: Agent Deck === */
+    .left-sidebar {
+      width: 276px; flex-shrink: 0;
+      background: var(--bg-surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+    .sidebar-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .sidebar-title { font-size: 13px; font-weight: 700; color: var(--ink-primary); }
+    .sidebar-count { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+    .search-input {
+      width: 100%; padding: 6px 10px; border-radius: 4px;
+      border: 1px solid var(--border-strong); background: var(--bg-surface);
+      font-family: var(--font-sans); font-size: 13px; color: var(--ink-primary); outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+
+    .agent-deck { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .agent-card {
+      padding: 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg-surface);
+      cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .agent-card:hover { border-color: var(--border-strong); background: var(--bg-hover); box-shadow: var(--shadow-sm); }
+    .agent-card.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+    .agent-card-top { display: flex; align-items: center; gap: 10px; }
+    .agent-avatar {
+      width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+      border: 1px solid var(--border-strong); background: #FEF3C7; padding: 2px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .agent-avatar img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .agent-meta { min-width: 0; flex: 1; }
+    .agent-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .agent-name { font-size: 13px; font-weight: 700; color: var(--ink-primary); }
+    .agent-role { font-size: 11px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agent-ticket { font-size: 12px; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agent-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .msg-count { font-size: 11px; color: var(--ink-muted); font-family: var(--font-mono); }
+
+    /* Status Pills */
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .st-working { background: var(--st-working-bg); color: var(--st-working-ink); }
+    .st-working .status-dot { background: var(--st-working-dot); }
+    .st-idle    { background: var(--st-idle-bg); color: var(--st-idle-ink); }
+    .st-idle .status-dot { background: var(--st-idle-dot); }
+    .st-input   { background: var(--st-input-bg); color: var(--st-input-ink); }
+    .st-input .status-dot { background: var(--st-input-dot); }
+    .st-setup   { background: var(--st-setup-bg); color: var(--st-setup-ink); }
+    .st-setup .status-dot { background: var(--st-setup-dot); }
+    .st-alert   { background: var(--st-alert-bg); color: var(--st-alert-ink); }
+    .st-alert .status-dot { background: var(--st-alert-dot); }
+
+    /* === Center Stage === */
+    .center-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* Game View — Framed inside Linear 16px surface-1 panel */
+    .game-container {
+      position: relative; flex: 1; width: 100%; height: 100%;
+      padding: 12px; background: var(--bg-app);
+      display: flex; overflow: hidden;
+    }
+    .game-container.hidden { display: none; }
+    #sv-canvas {
+      width: 100%; height: 100%; display: block;
+      border-radius: 16px; border: 1px solid var(--border);
+      image-rendering: pixelated; image-rendering: crisp-edges; cursor: grab;
+    }
+    #sv-canvas.dragging { cursor: grabbing; }
+
+    .game-float-top {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .game-float-top > * { pointer-events: auto; }
+
+    .glass-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      padding: 5px 8px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.92); border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+    }
+    .chip-btn {
+      padding: 4px 9px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; color: var(--ink-secondary);
+      font-family: var(--font-sans); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+    .chip-btn.active { background: var(--ink-primary); color: #FFFFFF; }
+
+    .minimap-wrap {
+      position: absolute; bottom: 14px; left: 14px; z-index: 5;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .minimap-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--ink-secondary); }
+    #minimap-canvas { width: 176px; height: 117px; border-radius: 6px; border: 1px solid var(--border-strong); image-rendering: pixelated; cursor: pointer; display: block; }
+
+    #world-tooltip {
+      position: fixed; z-index: 40; pointer-events: none; display: none;
+      background: var(--ink-primary); color: #FFFFFF;
+      padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      box-shadow: var(--shadow-md); white-space: nowrap;
+    }
+
+    /* === Web Hub Views === */
+    .hub-container {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 20px 24px; display: none; flex-direction: column; gap: 16px;
+      background: var(--bg-app);
+    }
+    .hub-container.open { display: flex; }
+    .hub-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .hub-title { font-size: 18px; font-weight: 700; color: var(--ink-primary); }
+    .hub-subtitle { font-size: 13px; color: var(--ink-muted); }
+    .hub-split {
+      flex: 1; min-height: 0; display: grid; grid-template-columns: 5fr 7fr; gap: 16px;
+    }
+    .hub-panel {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow-sm); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .hub-list { overflow-y: auto; flex: 1; }
+    .hub-row {
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+      transition: background 0.12s;
+    }
+    .hub-row:hover { background: var(--bg-hover); }
+    .hub-row.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .hub-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hub-row-title { font-size: 14px; font-weight: 600; color: var(--ink-primary); line-height: 1.35; }
+    .hub-row-meta { font-size: 12px; color: var(--ink-muted); font-family: var(--font-mono); }
+
+    .hub-detail { padding: 20px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .detail-h3 { font-size: 18px; font-weight: 700; color: var(--ink-primary); line-height: 1.35; }
+    .detail-p { font-size: 14px; line-height: 1.6; color: var(--ink-secondary); }
+    .detail-p h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); margin: 12px 0 6px; }
+    .detail-p ul { padding-left: 18px; }
+    .detail-p li { margin-bottom: 4px; }
+
+    .ai-box {
+      padding: 12px 14px; border-radius: 10px;
+      background: #FFFBEB; border: 1px solid #FDE68A;
+    }
+    .ai-box-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #92400E; margin-bottom: 4px; }
+
+    .code-well {
+      background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55;
+      overflow-x: auto; white-space: pre;
+    }
+    .diff-add { display: block; background: rgba(22, 163, 74, 0.2); color: #86EFAC; padding: 0 4px; }
+    .diff-del { display: block; background: rgba(220, 38, 38, 0.22); color: #FCA5A5; padding: 0 4px; }
+    .diff-ctx { display: block; color: #CBD5E1; padding: 0 4px; }
+
+    /* === Right Sidebar: Agent Chatbox === */
+    .right-sidebar {
+      width: 380px; flex-shrink: 0;
+      background: var(--bg-surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: width 0.15s ease;
+    }
+    .right-sidebar.closed { display: none; }
+
+    .chat-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px; background: var(--bg-surface);
+    }
+    .chat-header-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chat-agent-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .chat-avatar {
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid var(--border-strong); background: #FEF3C7; padding: 2px;
+    }
+    .chat-avatar img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .chat-name { font-size: 14px; font-weight: 700; color: var(--ink-primary); }
+    .chat-sub { font-size: 12px; color: var(--ink-muted); }
+    .chat-quick-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px; background: var(--bg-app);
+    }
+    .chat-msg { display: flex; flex-direction: column; gap: 3px; max-width: 88%; }
+    .chat-msg.user { align-self: flex-end; align-items: flex-end; }
+    .chat-msg.agent { align-self: flex-start; align-items: flex-start; }
+    .chat-bubble {
+      padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+      word-break: break-word; user-select: text;
+    }
+    .chat-msg.user .chat-bubble { background: var(--accent); color: #FFFFFF; border-bottom-right-radius: 3px; }
+    .chat-msg.agent .chat-bubble {
+      background: var(--bg-surface); color: var(--ink-primary);
+      border: 1px solid var(--border); border-bottom-left-radius: 3px; box-shadow: var(--shadow-sm);
+    }
+    .chat-bubble code {
+      font-family: var(--font-mono); font-size: 12px;
+      padding: 1px 4px; border-radius: 4px; background: rgba(15, 23, 42, 0.07);
+    }
+    .chat-msg.user .chat-bubble code { background: rgba(255,255,255,0.2); }
+    .chat-time { font-size: 10px; color: var(--ink-muted); font-family: var(--font-mono); }
+
+    .chat-prompts {
+      padding: 8px 14px 0; display: flex; flex-wrap: wrap; gap: 5px;
+      border-top: 1px solid var(--border); background: var(--bg-surface);
+    }
+    .prompt-chip {
+      padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-app); color: var(--ink-secondary);
+      font-size: 11px; font-weight: 500; cursor: pointer;
+    }
+    .prompt-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .chat-composer { padding: 10px 14px 12px; background: var(--bg-surface); display: flex; gap: 8px; align-items: flex-end; }
+    .chat-textarea {
+      flex: 1; resize: none; min-height: 38px; max-height: 110px;
+      padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border-strong);
+      background: var(--bg-surface); font-family: var(--font-sans); font-size: 13px; color: var(--ink-primary); outline: none;
+    }
+    .chat-textarea:focus { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+
+    .toast-bar {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 50;
+      background: var(--ink-primary); color: #FFFFFF; padding: 8px 14px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; box-shadow: var(--shadow-md); display: none;
+    }
+    .toast-bar.show { display: block; }
+
+    /* === Interactive Onboarding Tour (Spotlight + Close-Up + Tooltip) === */
+    #tour-layer {
+      position: fixed; inset: 0; z-index: 60;
+      pointer-events: none; display: none;
+    }
+    #tour-layer.active { display: block; }
+    #tour-backdrop-click {
+      position: fixed; inset: 0; pointer-events: auto; background: transparent;
+    }
+    #tour-spotlight {
+      position: fixed; border-radius: 12px;
+      border: 2px solid #2563EB;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.52), 0 0 0 4px rgba(37, 99, 235, 0.25);
+      transition: top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    #tour-spotlight.closeup {
+      border-radius: 16px;
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.56), 0 0 0 4px rgba(245, 158, 11, 0.28);
+    }
+    #tour-card {
+      position: fixed; width: 344px; max-width: calc(100vw - 32px);
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+      padding: 16px; pointer-events: auto;
+      display: flex; flex-direction: column; gap: 11px;
+      transition: top 260ms cubic-bezier(0.22, 1, 0.36, 1), left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tour-badges { display: flex; align-items: center; gap: 6px; }
+    .tour-step-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .tour-closeup-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #FEF3C7; color: #92400E; display: none;
+    }
+    .tour-closeup-pill.show { display: inline-flex; }
+    .tour-skip {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+    }
+    .tour-skip:hover { color: var(--ink-primary); }
+    .tour-hero {
+      display: none; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--bg-app); border: 1px solid var(--border);
+    }
+    .tour-hero.show { display: flex; }
+    .tour-hero-avatar {
+      width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid var(--border-strong); background: #FEF3C7; padding: 2px;
+    }
+    .tour-hero-avatar img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .tour-title { font-size: 15px; font-weight: 700; color: var(--ink-primary); line-height: 1.3; }
+    .tour-body { font-size: 13px; color: var(--ink-secondary); line-height: 1.55; }
+    .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+    .tour-dots { display: flex; align-items: center; gap: 5px; }
+    .tour-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+    .tour-dot.active { width: 16px; border-radius: 999px; background: var(--accent); }
+    .tour-btns { display: flex; align-items: center; gap: 6px; }
+
+    @media (max-width: 1024px) {
+      .left-sidebar { width: 224px; }
+      .right-sidebar { width: 320px; }
+      .hub-split { grid-template-columns: 1fr; grid-template-rows: 240px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="world-tooltip"></div>
+  <div id="toast-bar" class="toast-bar"></div>
+
+  <div class="app-shell">
+    <!-- Clean Modern Top Bar -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-logo">VH</div>
+        <div>
+          <div class="brand-title">Virtual Helpers</div>
+          <div class="brand-sub">Stardew Village + Web Hub</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="nav-tabs"></nav>
+
+      <div class="header-right" id="header-right">
+        <span class="db-pill" id="db-pill"><span class="db-dot offline" id="db-dot"></span><span id="db-label">IndexedDB Local</span></span>
+        <button class="btn-web" id="btn-theme-toggle" title="Toggle Dark / Light Mode">Dark</button>
+        <button class="btn-web" id="btn-start-tour" title="Replay guided onboarding tour">? Tour</button>
+        <button class="btn-web" id="btn-export-json" title="Export Local DB snapshot for Supabase migration">Export JSON</button>
+      </div>
+    </header>
+
+    <!-- 3-Column Body -->
+    <div class="workspace-body">
+      <!-- Left Sidebar: Agent Deck -->
+      <aside class="left-sidebar" id="left-sidebar" aria-label="Agent Deck">
+        <div class="sidebar-head">
+          <div class="sidebar-title-row">
+            <span class="sidebar-title">Agent Deck</span>
+            <span class="sidebar-count" id="agent-active-count">2/6 working</span>
+          </div>
+          <input type="text" class="search-input" id="agent-search" placeholder="Filter agents or roles..." />
+        </div>
+        <div class="agent-deck" id="agent-deck"></div>
+      </aside>
+
+      <!-- Center Stage: Pixel Village OR Clean Web Hub -->
+      <main class="center-stage">
+        <div class="game-container" id="game-container">
+          <canvas id="sv-canvas"></canvas>
+
+          <div class="game-float-top">
+            <div class="glass-bar" id="district-bar"></div>
+            <div class="glass-bar">
+              <button class="chip-btn active" data-season="spring">Spring</button>
+              <button class="chip-btn" data-season="summer">Summer</button>
+              <button class="chip-btn" data-season="autumn">Autumn</button>
+              <button class="chip-btn" data-season="winter">Winter</button>
+              <span style="width:1px;height:16px;background:var(--border);margin:0 2px;"></span>
+              <button class="chip-btn" id="btn-zoom-toggle">2x</button>
+            </div>
+          </div>
+
+          <div class="minimap-wrap">
+            <div class="minimap-head">
+              <span>Valley Map</span>
+              <span id="minimap-coords" style="font-family:var(--font-mono);">48, 31</span>
+            </div>
+            <canvas id="minimap-canvas" width="96" height="64"></canvas>
+          </div>
+        </div>
+
+        <section class="hub-container" id="hub-container">
+          <div class="hub-header">
+            <div>
+              <h1 class="hub-title" id="hub-title">Approvals</h1>
+              <p class="hub-subtitle" id="hub-subtitle">Review and approve external agent actions</p>
+            </div>
+            <div id="hub-filters" style="display:flex;gap:6px;"></div>
+          </div>
+          <div class="hub-split">
+            <div class="hub-panel"><div class="hub-list" id="hub-list"></div></div>
+            <div class="hub-panel"><div class="hub-detail" id="hub-detail"></div></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Sidebar: Agent Chatbox Drawer -->
+      <aside class="right-sidebar" id="right-sidebar" aria-label="Agent Chatbox">
+        <div class="chat-header">
+          <div class="chat-header-top">
+            <div class="chat-agent-info">
+              <div class="chat-avatar"><img id="chat-avatar" src="" alt="Agent Avatar" /></div>
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="chat-name" id="chat-name">Claude</span>
+                  <span class="status-pill st-working" id="chat-status-pill"><span class="status-dot"></span><span id="chat-status-text">Working</span></span>
+                </div>
+                <div class="chat-sub" id="chat-sub">Master Farmer · Lead Architect</div>
+              </div>
+            </div>
+            <button class="btn-web" id="btn-close-chat" title="Close Chat [Esc]">×</button>
+          </div>
+          <div class="chat-quick-actions">
+            <button class="btn-web" id="btn-chat-focus">Focus</button>
+            <button class="btn-web" id="btn-chat-well">Walk to Well</button>
+            <button class="btn-web" id="btn-chat-home">Return to Post</button>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages"></div>
+
+        <div class="chat-prompts" id="chat-prompts">
+          <button class="prompt-chip" data-prompt="Give me a quick status update">Status update</button>
+          <button class="prompt-chip" data-prompt="Walk to the Town Well">Walk to Well</button>
+          <button class="prompt-chip" data-prompt="What do you need from me?">Need anything?</button>
+        </div>
+
+        <div class="chat-composer">
+          <textarea class="chat-textarea" id="chat-input" rows="2" placeholder="Tell this agent what to do..."></textarea>
+          <button class="btn-web primary" id="btn-send-chat">Send</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Interactive Onboarding Spotlight & Close-Up Tooltip -->
+  <div id="tour-layer" aria-live="polite">
+    <div id="tour-backdrop-click"></div>
+    <div id="tour-spotlight"></div>
+    <div id="tour-card" role="dialog" aria-label="Onboarding Guide">
+      <div class="tour-top">
+        <div class="tour-badges">
+          <span class="tour-step-pill" id="tour-step-pill">Step 1 of 7</span>
+          <span class="tour-closeup-pill" id="tour-closeup-pill">3x Close-Up</span>
+        </div>
+        <button class="tour-skip" id="btn-tour-skip">Skip tour</button>
+      </div>
+      <div class="tour-hero" id="tour-hero">
+        <div class="tour-hero-avatar"><img id="tour-hero-img" src="" alt="" /></div>
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span id="tour-hero-name" style="font-size:13px;font-weight:700;color:var(--ink-primary);"></span>
+            <span class="status-pill" id="tour-hero-pill"><span class="status-dot"></span><span id="tour-hero-status"></span></span>
+          </div>
+          <div id="tour-hero-role" style="font-size:11px;color:var(--ink-muted);"></div>
+        </div>
+      </div>
+      <h3 class="tour-title" id="tour-title"></h3>
+      <p class="tour-body" id="tour-body"></p>
+      <div class="tour-foot">
+        <div class="tour-dots" id="tour-dots"></div>
+        <div class="tour-btns">
+          <button class="btn-web" id="btn-tour-prev">Back</button>
+          <button class="btn-web primary" id="btn-tour-next">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const HERO_ASSETS = {"claude": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEVElEQVR4nOWbW0gUURjHPw8nhC6G3azYUsuKzY31oQIfFkqSjFgMykiECiJ6KKKXpCgiIhEKIaSggqSCKLCI8MEsu64glJFDq9vF29pmGVJRJkkPxRl31jmzs7szs+fMjs7vZWbOnO875//tnNvM2bRfr2v+gY1BYHMQ2Bwsv0jPzAE7MPq9L3KOwOZg+cWUaXOTduh2bQKeCP5Gpk8ABkZIwoVne1m5jF8Og0AwCwCp1INr68AMpHJImSyCgMDmYNYOB/s+wEQCgc1BYHMQ2BzMaqzfPfBDPC5fuxh48v5Fv3hsuVuqWg+9IwPWk1kqsP5sPizIy6PubX8bpCpoBiQIcj53demeJ2CthRHHasKtBKlby928SCC0BCFN/j5gumNNXPHKwqwGES6n7HCHahCGQy/1PQGCvzEqCMrCUhEQZR20iDfcBIRwEAjKpyFRZeJBAmfUNpZwLn2A3Kla76sWFC0kI14Sa9ooEKsQEpDay0Pg9RSAXnKdIegNOHTZNPjawfdhcHIshnp1irf0YqjB1w75i+ZQaR0fh8BWq8GOsOCuwZ+RtLysDMP+JD/J+DA1ABL3HzeAkpIib1T6gfIKOH/zBpU2EvRH2VYeqQYeIC5eY4hQC4oW8TzBvBwXbj0UlSa0NcfMLxeuZutZlgWWDsD+XVvEY7bTKR6nri4DSJ8JjswZ4nXoSwhG2urH7mW7RMHBQICykRCCn2LaSja+45eY1BsBR9wH6NWansc8li1rENgczLuA2RVFKbFNaQBG/L0w4j8Dj1a5xOuprtxIG1biLCmLahIkb2u5V/RDGLp6JuLHkgEQZCvF1jvnNNuRzk/vsEdsyChhqS9DypWiniDEQ+0XZyk+JZ3gvQv1hu5N2E5QSen+sphCyb14sP71TQ2ANIEhFBS5EuZRmyDxAPMuQCnKiC3PQCCriufhx5QnQJANiYRbp/cl7XNHeN7Puv1zawLyikrBMBIInsJN6wMExRNB6O8Z36OzeEkOdS1RWdcUV7iWvUhMvwvwQk18Ioj4tD3NsKqQfhX/ppV+Te52bUgYBAycUfulPJs17CSra2K+Icq0ALhloldWrR870bkjOWKn8GfpiZA7XFF55QnzHLPgIshejw/7oHq6h8pzdNgXZfM19C3KH+t9iJiX8EW5CyPno3//GPIr9/Gxd4AqI9AD1giA27WJEt7tK4as7BUQ6AcYDL4T0wrLXxny/fR6vuiLIPla6nkILMEsxevh5Oj4N/pUgvVkVrY/o+KtBNYjPmMnvSgJvfsiHh0r5se1lTozK4JhgtJ+gvy34TedWEz/38F9xcQAhMJPA29Yl4OBAw3baiPna2s2cvFVcKov4VRYCwhsDuI93FkdzMOp9/ZBavJiFV9qILA5CGwOmsztn9Q70eoRJXJC1t+dx57ARITUW9cboWHZJuLJQiJNCGwOZuVIWhB1f2XlMX45AFXQ95yeFo/tKBrP06nB33/R27ZlgQvDXAAAAABJRU5ErkJggg==", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADvklEQVR4nO1bTWgTQRSehIVClF48NIjFhiLaFtZbIUixHmrrqUKv/kEt3qQgSGwO0oNWBKF4k+LB4FWxnho9JBJQ0VP3kBSlaBCEBLwICjlFZtttdjf7MzM7M/sm5oNlmNnd2e99783b2dndBPKBPnSojShgNP4kEBBg7tvvlqjOOX12g8oGkfroCvHXOBrQhuIA0ZChD0T+9rpli2cAqeoAe1BeeP+ZiRcu43K0DpB/tpwzy9Rqznmtu6OmPzToBtBc+82zafYObOeev1r2DFaR+ugK8PeCppIBvR6gEPlf/B68X+sVB+A6brfqUyeGqLqvfG04+kKSYQDl/2pk0SyfPzbM8tJNHevfPQeCagANrOvaM93DB3cCz7mdW+s6369v0foYgPlnBvdKe/B0ZSDIBkQJ0NSZ62jkyGFUfb3uWSeFSH1U4M98C1PdAZhrUD0qUpz0UZG/BsEA0XALwcuxsvSJm/+va+Mo83KbPYBEG5BdWDbLDy/WPes0sLIbvuWRnI8zIL5elHlblbM+e1wabRr+lu0sdkThr/EyIIoD3NdhCRxLwMErY462eq0WeM7xMefxJJCpT52A//i9c52GfCk0iGj5L+5skgeQ+xUDqQNo1mhkOWB284lZHjuZ9j9o5wsVf9H66Lb+afiTgpW/HxJhIzjUABeq+VKgSHYDcACRGGClaIywvv34D2eOdrX/+PaTir9ofXQF+RMvJJIaEAS3AaQjjDZF29FqXka7TYR2K157J9Do1FvEA8Mc9IHKHweNBbf2mgoGRMWnW0U0+Wg2tI0FLQn6QODvN2iTJBfBZEnamA2ozKByYaJrw+084CU0D/Fl6AOdf1J1AyBgUrA+kPnH8j2QSAcU52+YJZ54e00YexHVfKmzhoY68xUZIMpAffRBnIFYRnCcI8AOPNHLLiybywQDc/dRq9nZ19pacRyL92NY86zyUoqIv2h9ivv9T2/8dbQH8R+YmzlY6gh7oa0XagfLKDwydDJsguuob610GUI70cUC4e13IXj9x+2Ap6fmzS0MYQLy/NSkJUCfIITxJ13EtY7jwV/zG8G0IBkBbngZYB9dHQPEZzXSESxSH8OVQZW8hXl9ckEC0uiXGaC0IH8NI+6vEgPfZij7jhPSn8JEO4AU6Y+rjnodwUIaOD9Qj/H/swNUt09jIQmFPCv2s5nnj3I0SAvShxc/GfxjzUBxBiiUv0RV5dfTtzBZIzguQLJPYyQJgnwQRHOKWx8jYp+8+MfqePeTmN8TGsQA7aOPPlB0/ANgvZoiAs8d1AAAAABJRU5ErkJggg=="}, "leo": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEDklEQVR4nO2bX0gUQRzHf05jBiqlnH8yCy2lLGMpUYL+iZFy0p+HeokwqMeCxJfyqcCXsog0sMcKBJ/qSVE0MiuJyCwurKg0rc5SOzLwiv6pMXe36+7d7u3uOXO73vSBw53Z/f1mft/9zdzszRo39ezSLHAMAs5BwDlYXkhIyQEe+DU5Ih0j4BwsL8QnpgEP/M8AGQg4BwHnIKsaFgqdir+2mARZoBVgXsEm37m45IywIrgGOmBBCiAEgiKBajF3LktRP+T+FOKHlRCYhVPS6XCB67EmO0sSgmSI6JOFEMhuwasJQSBC6A0XyzNAKHRCy8WNAPBX99oz15RN1x3TsklXlA7X+duhlQmYZvBiuhLOpzeqXlc7UR3WjxE7MRNoiICAIc0VJVG1s0wAIXD38xd7FPVVnY+1G554rvgYtRPboDUfIFigzE6NUxkCGBihN9Zp29lCgLe/HSGzu3xRo8QBXya/SaXymjeQlrLMQCsOoAkCzsFWNm7sji8wAYYCKS9P7/kEKvphJRZm4hUARu5cD6nL2XU0pL74YA303bysqPs66Aqxrai9waCXwG4OUAtCTRQjwbMEs3JcfqI+pO5JZ4vm9fLA1Wzly2wRvYWQkXUCBko0VPmXrwUb1vv+Zuw5CZCwFLJTkn1l95gbxtuu+I5T8wRfwK9evFTYSB1/P6pqW/fIXJ+MPC9gYMi+knzVeiNprmW7o7TMUNv3e7oNXYeAczDrBjbnZ1pia5Q4+fZ4UnZxRE7IWGs8vlcaz4s8PxXnpx1LVO3IHLB1/yHNIRHs5+yguh8tepvrVecAr7uPbga4BjqkGbmrSTmhhYOIFW4+ONU+N+tdqNwCth4CroDSRIiuptNAG18WDcbAs0D3rV4oO7DN0LlzR0qZ9wdDlCEBkkC1zumNaTnbV8Yryg8+/rFuIaSHuOghLF+XqnuN2gIpeKipYfZXIgyMCQ4qEls1IWiB7Bo8Cz9RyQCX7CuRIK4P5kP11VYAaGWyP4ipewwah6IYkQjhD5ztDjEGxgRnBGH4w6h0nLtqhaIs0tD2lPnWuC0ehtSCj/kXJCqdu3XtSAawfjeA6fsBIo61OyPyIbeT+6MtBqbpTOxopEGbFcM2AgiywItm+gHIJ4j22/Lju7o+izTq+wNieF7fA1sIIBQ6qd9xI/ja/PHQWgGEMMHnOhKBJsOe78ACbObi4PGnd+dXZyYpyu/GvMAas2+OYDOOp1OUv9SOT/i3wTLSla+5WYXYPzMiIOAcTMuRmA2Ut+8126GVdQhiEDI3GV0vIOAcZOfv+mhkAQLOQcA5CDgHxeL4NzMPID0nZEVF68kr2pB+m3pBwivbNY0V9GJCwDmYliNpaTrzWapj8fQnXwL3eOf/v87/ACNWaitCpuNVAAAAAElFTkSuQmCC", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADnElEQVR4nO2aTWgTQRTHX3S9tEpjKgkWBT2IUWG9ilQ8iO1d0YNexJsE6rEVtIci2B5bkIIH8aKCivcqOYSKtEeDGksPghUhpVT7oRcrkdnt5GObmX2zuzM7u9kfJJvd2X37fx8z2ZkkBQkJDMxcd43VVq7+TpGt9dZpzvMCogtmyPrJ/T+8Pc9sP32xZN3T4BmIagKI9tS+HDwdzdaPjT5udXXs5lb98/WxZTChWhPxQWZ8TA31szCi4oBogfanVwEgC+PZSRhZvg0HNz86zsjX28i5sxt42yri06+Rfh5GXBNAmJ76Aj0wCNOCbRhkxkcX/RhSrASfO7xHSNDs0l/0KEHt3xpqBJkEpBlnm6h9UqAi1DaqwvpFiLr+Zj8I9F7MEejdr4yg6apWPYwyM36D2z448sSTXRXx0Um/PWLZNBcqs4DikgBC7vI9ONK7F+YfDbfd98OMpPhERb9rAenuAAailbfvl5zE+Oiu39DBAdk4AxFUYlXFJ2z9vX15gD/vvReQbAcGChPW9s3D4bb7ItDlAfJQibmejIDkfn7WseYDjg/RQmadIvqp71788KPfCMoBPwlw3sdL4dAA/tt/rOVY5dNn7jUnTp0Uvo/K+FQQ+g8cb6wYm1ByLSJR/dem5vAF5FzgwyaAXocJlKoEXLj72trmsn3sk4pzQvplx8dssi+iH4tX/ZWus9tHSi3tKbce7OqAg5UF+zcSjAOkgDAO0CGa4Gbbqb+QX+faf7WaR+uXHR8zgvpdn4FsB9bRDvBwOoDtYaJDtEoKAcZHV/2kaCjO2KMeomUS9QR0CqxOu0u9lIQ4kRRQgi9iV0DF+5es1+6fi9AprCyU4NnQGeulmtgVUIJadjxEk95LIFPndlM+Vg9orCK3rhOoftAbKExYywQ9h44CwBY8X+qy2ta+f205124nfLPeX965itIvOz7FbftXHrywthj95DNd6uDNUO31t8X6MgpWPw/uLCzT3UhAsxMN8Y0EYJGdACtIjH870uAG9XfOjIT48HDTj13EpTaC0G+werAomB4QdgJ4YHuwzPiUd4yg+mME1Uux1a+yQEUR7cEQsG16XlAjpAqULyTKTgCW9OaPlv010Iu05vq0WYnu9ARE3T/Di0hdxHtlezSr+R3h0pLiE5Q+FfpDHYHCLFCdfpCNor5Yf4Wp6sFhoZN/hkeRWojnIVtT2PEp+7QZlP5QE++cibFmaDoWaEJCAvjnP9rWNJOpZB3BAAAAAElFTkSuQmCC"}, "sage": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEVElEQVR4nOVaW0hUQRj+9zCRoOXuQxShdDEiWev4kFrRHUUsKg2J7CEoTFqfhCgIrCCDogh8sigpCErqwYoeRAQpgkoLasvNCqwkM3tyJQODqJh1Z5s998vMHHf3AznnzPnv559//pnV9+Plxb+QwZAgwyFBhgPRD7MDi4UbsLpsP7zouyFU56/xz9oBEOUwDX+wUjUmMiCIfpiVPY+rMrmoKuawEsoxHJDwQJeQDJBAEPSc1wKmw/QigLxw/kr7JRVNQ31IMwg8MwEj41cBH90I5eSVgJepr4VopJt5FkyOPBebAdFIt2M+3lMA8RJMitiGfadi1zfhZ7Zl0MWQVyAQD6HYaOI4wUp5ja0gEHoyfXgFQhLhPO2UFRA6mh4Hgsfy6GNZBI2c1wP+ymaBUWaO29rApQjK8Wpvd67bdR6DZSZIwAFOCh5POdyLoEyt9XSXh7s7q/PeyHGlTJadIgLO0PuKODA9XbeTxhYsXGRZ7tjoMGS5tg74NkJGX19EegsJgFxUBVOBFeAFsF63xVBKVedZBQGBh7Az53nB57QRUn592hlcoJw6bJVXSZc1/s7yikA3QggYo63+OzZH893u08PQeTILgluvJsY27WuGR7fOxO4jvYdMeRvb5zO1FwEHBCvOao6/rwCI9BxPGiPOO+H1LACyhUMOrcJklKJT3z7Y4lVNiTif3cYIASNcPlgcu/6B6cOP8PBXgNm5kBeYE3seGRsB+PGaSnV9GPESPYevvWJiN2LX7Eyp3q0NqQ8/rcIN74xfBgsKj8aunyLTX3VJcFXsOjR4QbgtiLeC/L3nPeH1NACReLVu30iNdd7UpC0sr00qgHZ4PWmE5HgDRKowveHBG5zui/thsq8/iSenrNSRcXpyKo+ofzskjZGVhshVIxQe6JpepnS6OrmuBcIdJ4AFtAKn5byTbtCzX4bunm9z9C5tVoGaY426juJ3RsDZxXoDhUAQyJKHUbx9vSkNvTzyBOKtQOmUE16egZBmqvM85Ij7aayuJXF/r3mXa3nVZ+4DAP4DpiuAkCkwbbyzQBDetNsLDA19TNwXFCxNeiY40vFGiC0SeAwt50UCeaG0fGe1OZGgDEC8FYTgp2u+S5ANKRWAkI7ThbXGJ0EEU4N9uvLuGvApj9KsrAoIGKJm9G3ifrnf70qWkv9DNJqko+nxFQVHk0qGlTNCBAywrOuaKY2ym+vfXJH0XPqwB7yAJMJ5jN7QOcsy7dC6BbJDrJxjdMqnKpAd50ukuf8HBp/CQPy2KDdXRU/mLI1tFnVp8aZtI+Q1ECtBAxMTmtnQdGdp7Nq6x17Hp8dH9BD071AfopQ+aJuZnWBr8ZbE/To/0n0nEoi3Artf3i0flxogF1XBgUA+pCMkyHAgSHHYKXhakCDDIaXz/Md2m/0HmWQmBO+mro9/gVQEttvWbnCS+tEwXWDmkwQZDsRKkNaGyAhPor9d6Wnd0KBqi53Y8g/Kk7LBw+7htwAAAABJRU5ErkJggg==", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADjUlEQVR4nO1az2sTQRidpHtSsZUe4sWDiQgSs3pQK4JQD9LirUcNFAQVBA8FKYgXb15E6KGgiLAg1D+huAgq9GAMHjQlCtISJCB4kATRk5TIbDPrZrM7O7M7P76JeZfNzmxm3nvffLMzk+QQA+zC3l5UeeP77xwCDsx9qjwXWddtukI02BL9gc7fyiLARm5PtwDWNp88feR/vnHt5tBzafuyJfljCv8ciwDcQZQAnAEEMgSkzbBgm5UTZ9Hmx1rkc8E63r5k+mMD5B8G6ctiFRAc9QTnr9zzBfBmm6oMIxpEQoU/UPgvvn0W2cZ11PL0JL7CSCemBiAue0WiItgfk/hbpgvQjU0F/kDmzzQDmRwA9+EitX7udvQUDQWuZv7Le45618rPV951o/0neQ0ESUBWbH9+4H8uHVseKkOokKl9V7I/EPkHlxKWiQIgYVuyP9D5W6MeANJmfBnsAVoCwH/h2ye0tS/lAIIggAdk24/PMN69WGOaAWfmq6mPCUoS/MFc8K6Thz/RzqsjK39LlAAIAcAGns7vHyhrNRvU7xwu24gXKv1pMfC/euCQf++gduIg4uX/+PIddOTXQe9+A7XpAyh8wMcaAJ4DP1UBuHVp92zp+OQk5annXPxl+2MH2ufhz4q0/OOQS8rgZAGDcDptqklBAXgAsQggUzRGUttx/Jc+vB4oW59dQF+6XS7+sv2xDeTPvIhmFUBDWABrhvFO0TqwJMAfqPzxoCEIe699F6YyAPXZi971zJuXyETUNfKPS9o8rwAiwjSsnLww8FnG7FCX6A9U/nnTBUDBigJ/IPIH8wrDpM9NWUNieLG6vvu3ELzwjlowjiKcTts/83ICGw4V4HqFjTFG4gyUJoN1ZkB4oTczX/WOCXamy4j8zo+vEz+ayOn8exbXB/F+7S4Tf9n+rPbbP1W975cl8p8u+0cdtB2qV1dA/jGKiBma+gqr9bfPJBBOqxlp/gRHh7ID4B1SJvzHOq6eFzUJ/tCQxJ/1EJe0IYK/FZfBvGDJAN0BoIE1g2X60wi2H/IAKixRWco6+lUOUF7wZjAS3DZ5TtQMqQLKd2GyA8CK4s7WwP1XBAtF4PzAbeP/1wCYrs9KQxIK+bToz2a9rDNcUZI/ovip4K91BtI5QCH+IGsSv5F+hanKYF2ApM9KSRIEeRpkc9LtTyNjm6L4aw18eCcWt0ODOEDHGGMMlB1/AcCtM/24ZUHiAAAAAElFTkSuQmCC"}, "aria": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEQ0lEQVR4nOWaX0gUQRzHfw4jBp2YRPagZqcWQdZlZkmURhiWkKIRSg/hi28+9FKQUGKBD0LQg/Qigr0VkYLBhRXUQUV/OHXLQMjLP52RElgoYS8Vs96us3v793b2z7EfWHZnb+c38/vub2d+s7cZK+O3/oGPQeBzEPgcTBeycneCH/izPCseI/A5mC5kbt4GfosAzNp4qOwM2Ak3+ZipPcza+cDFlyxNKrRxjKkIOB3uulp7LITALDrzu/qOWA6AvdBtkbatioDA52DWBpdmP+he8/nafcXzu262gNMg8DkIfA6CNMfqDITBBVg9670VhZZnAwQ+J4N+IRIoqDRVmSi/WNgKbnI37xW/vxL9ajgKVuPvxWMEPgdBmhMM5ovjQSoDIrbSOAk5oVFhQNpTst4hganYgmr9Nws/JeWq/C2GHfZMBHCMl6dOg91s3MgdTzsBphIhT4e3FUcFO8SGWviT8zMz6o+aKxHQFR5NOtddX5d0frS9Ber6pYujtfgn8bgmsY903+CdVBIhVedtnQVoJ7RE0XIeKOeNkMpMgMEmjjS0J53jxl6rXk87rlRXmGW0MJMMMRcgeK6R3+8oC/F7LlQPkJUDBbnZfDn+PQ5rXJg/3lSwl3d4fpKT1BHg5haS6o42V0HaJULVPXWK55XC3Ghd+fNu5flP20xQcNqq847kAcWXj9pSl4XztgmwOj7Jb0NbD/HlQHmZ+PzL2X36QtIjQa59UtvG2yD8GOwFu8AsjNBrgrcj/YbrkcHPyHhAqGhohujIENMZgGkECI0TIcyIoAWJHAkaAqTNIDh8ezCl3wg1XdeZ3n1XFkNNl9pUHSW/aUESJCMJkScFmE8kPYSK2nLda5QSJOFuE4gQwrGVJTkGm5E7lUpdWgh6rGHxLgKBR53Xs8PqRQwGxtBTIuFBT4dlm+c7+0TbrMHMLco6KoiRihB2Ou7YGMDJIoIwHfsiHpeWFEvKAlcHwo68b0TgMkrOOwm2uwGlNzQnG5v0Kw6EmX4K46gAIcrpv2cfJo6em7KxUU9qz/Nfick7zwIlMTw1DYYSnTpemAnBvGyAb+0ws7QCsaaNPyHNRkBBsERSjs/EJGKwEgJbqp3oiHiHJlp5x4kIvBDDlaIISmmtFeRCqKEnEGbmPIWSCE3PzP31rsTHPgUR+6a1+1hUqikCNtMBudpy5yMH7kHNxPr3AmqRYJXF2Jjha7eXHNS9Bptxfnl/p/TkXJTf5RRVGBKB/OY1sB1GVUWYaLUsgpG76kom+Gsuym8CtKNEBAIRQRCGFe9OnBI3z6XCEYdE8PRaIOJxEZCV6c4LIhx+8VTcPL0ajHg0EpCTjXlRBOx0g1amyH0dnDjTkNyDnnVohLwEPTqnmwoju59/NyOB9FtvrYD0jBAFiZKscUIEIxGA1b6hdQI7M0ajPiFwGbcHRsTKEBl46EWRGcyIYKUdJf4DR+wF0ZVR9DgAAAAASUVORK5CYII=", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADeklEQVR4nO1bTWsTQRh+E+ZQVCzooVoaa9B6ku2htL1ZPXgRLGgO1qvQS69KD+IHavFQEDx5yR+oBxEMKOJFgyBacjAIDQ0SbHKwCHoQ9dbKrN1ks93dzMzOxztrnstmZ3dnnvd5P2Z3dpOBCDhDe7eBA9XNXxlAAsr996lHXNfsKS9w2aBSH8ci/kSWAU55YRuLA8JQv/m4/Xvs3qUkXWnRxxb+oQFkkwFYUJeoj038mQPIFgfQ4NzMzQE0yl3th64c9u11H6P4mZsDB1aMB6mDmL9/1vDGyUQaIICh5grTVBNWgXoFEM8cT/tfnsgBDxYrTWbuOvRZRsL/69ul0Pbx0ePueLsqEG2kkazcAIQZxgLV+mDlj2YK0+2Amdu3Yo+/uXPX3VI+i5Wm8QDFzP/D6bMw9foVXwBhMkAUA1OX4ejBfVB7UQzdT4IZDfqY5O9HMHiYK5DtDqBc4/aTYkChPqb5v7x4pstP07Pz7tbzA8FggGoEHSnLsbr0Mc3/2vBDWIXv7X1/EhMMBnhR/f5ZMXRf5FGT3jOxXE8zy6tyoqhJ1oc6iFZbTPwniwfcbTbQTjAYEBxHJHC84PnhXO9q2/j0MfaaIyfHucfRqc8GA39aIVwMAzilQs9pnpc/xJxGer1isNkBJ240AGA/DI5ORJ/0DiBbaTL3qVofx9c/K3/R/mXwJ3EZzGwARwboCNAwjOSP7WprNT67263zTzr8Yvir1scJqaAs/FkhzF/GOpBRAzhLtAmMSNAHK/9sqdBuC2qP5l2Y7Q5IO7g+50gjbA/GFlL+xHYDsKBluT6i/EnaHLC+lG+vJUXdkKYN2VKhs4ZW0jy23uH6SBuIjAw2mQHBG73p2Xl3mWBr7AIM/ln7d6C2Btn6065z6XE/Vh+cY+KvWp/1nf4nrz7vNPbgT38H31FFfglRvd9eRpFRoWOnML8DKDwjguLzQLUDXJEivrf2xOX9HlunPnHoxZ9lecPfhwz+JCqDecGSAaYdEAfWDFapT9XfvwENRBD6RaKqf03oDlBe8GYwSO7bO09WhdQBI18kYvjfWf6b7x4DAL4ALuSR80P3GP+/OsB2+4gISSzkRbFTzbaTVri8In1k8dPB32gFMhmgGF/I2sQv1VOYrgw2BUz2EUGSKMjHQTUn0/pUE/Ypi7/xv/GyPKFhDNA++ugDkuMvQi8i1DeW0q8AAAAASUVORK5CYII="}, "kai": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEEklEQVR4nO2aXUgUURTHj9dbPliYWiq0aFYI2sKKIajRQ2HZ4ptRCCoYvoVsPVhQGRV9EkYlERRYPmSUD0EPIoYIvVhhH26YghimbOCarUH5UNAHd3ZndnZ3Zndm99yd3Z1+L3e+zrn3/Ofcj9m7ad/fXfsLJoaAySFgcqj8JCN7E5iBn8ufpGMCJofKT1ZlbgAz8D8DZBAwOQRMDjGqYpvVHlAmxCDIA7UAN+9sFe79yS8PK4JzYhB4kiZfCq+xVKI5FoNigeplZnpcOibucXQhfrjG+GaAzWqPKnCRrSXlkhAsQ0SfPDKCYDpjjYw1eCUhGEyISN0lGiiWI9awh9fFBvtTWI3OJ/7gGBcaItt48YqAlQkEkhDMTKDAgY7i0zBYVQf2l0Mh97pmz3OzNSwDbL7pTI5SAFrRYouVBRQM5NWoLNCGfF22bHrEGAcIGIR8rjcSysNpLH2VRz+PmwCNVwLnbj1vek+HG3LX6+sGGFAwECMC5i7AjO+Nf11yowQq+uElFuXiFQDmhm6EXCuqOxpyvaLpMrztOxFwzTM3GWJbe/Iph1YCv1lAKQglUbQEzxPKy/HetnMh114PP1Z9Xh64ki0ELbQSToDbLSVCWVJaKpT5tQMAGVlgyV4rnLsWXOAevisc5xSVCQFPT00F2Ig45z6r2oo27V046wgCHNl2qVPxupY0V7PFhoDJobwryDp2xBBbQwVId32Dpd6r8DzXe/7bsk7qw8FU7dsf0iXYsyO2LMEPg/lK9/lJSAGcE4PSp+mznjOa7djgp3faYzZslsD6RYiieJH9WMmE0CNCOJTeOGbwhgyCI33DUd1LmY+h3U21qoGye+HAfvtxFUBcwDAsFRsjPqO0QOIB5V1BcFDR2PIUgiRq8Dz8xCUDnLIpkXGr42DMPtu7+iXfSdEFnLKGimKoCXHoVwHcX70Q98DjtjvMWHE4IFoyu7ulYywh0HeHbQobFLEEreYHc08QTQCb1Q79Yy7pvK21TSj7W45L11qcA4CBx+FAF4FAksEyAnOLnEASgikCBWR6entisl9Z/BLxmRrPGDiRxgQKccDz/oPmZzMK8qCwzL/ym5+cCgmeYWuu9pYxikBj/ktMczVcvHlAOK/fdTbg/imkwS84+IA2NFfHJALV83BwvxPfghqN2fNC+Wi5MJq2aW+XTwQRPWJQzZVY7ZC7Y0vANdfsolBaivMUbeY/ere1asC/TRbMaE5lwJt9U1CvtUlS/Qx52/RkBAGDUUrreEKwHMnfBk9YPZh1EUhBgscE0wmgB6JnukvFLCBgcgiYHAImh6Ri/9czDpBITtiKyvngBSQjrN2RVoRU7beyVCFSTBSzsjv3Dqt+F+gh+BOYJxTLEUbgjO2T4T+hseoR+Qd0poaYrk1aKwAAAABJRU5ErkJggg==", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADSElEQVR4nO2cz2vUQBTHZ8soiHrZgrmUYlkQ9hIVERFvor0oeCiURXqy/4CC9VCQUoTioeBN8CCCVAsFEQ9elgUvSiletnspFLZC6WFzEITiZRFWJu2kybSZzCQzkzfZfA6bZCaZfN9782Yzsz8qqKQkAdc5Owgfd7y/Fbof7BTd6CTCToGAC0Q/0bH2cy9SNn19LLgf5l1oawCI9o+vrqCnE8+DsuVfLyLnsHUPn7QHMjbo9I8LUH8c2BYDhq2DQtLPI3YEsj0AjZfk9ajNxrEzonUjCBYNQPr/fb+P9sbf+PvPpm5EkhnbYABEbPdPQ1L/8mtAI5DJALSWHnDr78x/QZBpAdePbTdABOfeHLo4eg5tvF848TgLLQP+gawf226ACEQr7zgrjkb/QNePIRigG9YRqgJryj95679690y2DqTbgMnZRX/bfLtw4rEMdHlgxGsLXU9GQHK/LFPsDcX+IVpc1B7I6Ke2p7Eji36syoAsAWDvk6bjUAeO3qpFyra3trjXXKrXpe9j0j/bAvovz9w8KlhZT+xEsvrnvjXRh8+PxToQu8AnGgB6nYijTAXgtncKoarLP8k7cIKoft3+cUPti+q/xj8jtn0VCYZ5GSxsgEQGmOigsohmsG7/uEz7HlJLav2caqPrQCY6aIl6NlfWg33W97ktJJrA+frO345NXEDjNedY/W5XdY4XV39c0mJbDMiKDq2OQf/kqX+T0wYelgDoZtcirSr146IFYPXRjL8lMzd2Sl/kZ5QmXUMLPa+YANqHxCWWgVVkcJ4ZwD7oTc4u+tP987U66vcOynd6f9B+N7pcQOrDfJqfFtKv2z+rh+1PLa0FZUn6yT5djebNUP31tx/dYBlFxQjNfQvr904HBhCoEazzZdAdAN9JMd92pM5V9XXOvgb/8EjSL7qIS9tQoR/HZbAsIhmQdwB4iGawTv90mBHUBrCqLBXt/SY7qCyyGYwUt03PUzVCmsD4LEx3AESp/t6JHO8jWFSB6wM3jR/WANhuH04jEor4tByOZrG/thSlqsk/qvSZ0J/rCJRnB4X+gWwHuL5Cv4WZyuC8gGQfTikShHgeujXl7Z9OxjZV6a9A/NcH3r9BlJSUoOLwH7Nq0lrOFdPUAAAAAElFTkSuQmCC"}, "mina": {"portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAECUlEQVR4nO2aT0gUURzHf76eivZHLXNLVilbknBxsAgyL/23PYR7EirNOnSJ6OAiBoWHKEhiO3jp0KEkK5CIPIkaBIFEdZCVhSgWKd2sjf4o1kaFFG/c2Z1ZZ3b+7Hszuzt9QGbezPv93vt95/3e/HbXvIUJ/1+wMQhsDgKbg8WNwrJNYAd+fXsbP0dgc7C4kb9yPdiB/ytABAKbg8DmIKsG5tweyTEjNkEWKAXo2rKXv7dYUJVShEBwGLJSAC4WFAlUicQ9l+T665nQMj+shMAsnJJJpwpcjdoqV1wIskIEnyyEQJkWvJwQBCKEWrpYLgBHMXg5EQi0RUC0HAkbmjh/aSDnj6YICBhASwTaYjITgIs9/eTJGw1Aiy2tVYCBMUqBkNweDz6XXCsvWafZ7+f5L+AogswToDZp01ISwIzlbUoKcG4PRH4WgxWQcdNNA5StwdMSAYOF6Ml5VmDaT5/kNtmgjAZsxFZYBUbKZAyUOeWtBgDyt5xr/RPQ1dEAvu7e+DV341EIPrvPn/t7u1Vtbz2apjpfDAzw9VxUuA7gv3RZck0I3oitZQJwscKnvCB1n2RSLdHoTFCXbXJKRObBUBpgoMS9niP8cWwywB8D794DFJaAs2w13w5/DAMsTEoCDgWX2i53vcSXmi1NMO3CR8zZ/dtUn7ZeW2dFJX8Mf5oFGiCwOZj1AN7tTktsLRXAH9utN9clXmn+rlbZvvWeY5KU0GNLgzzx/wescu7UXAAJu7B4DyBF0IvBCxANvJLYFHPy+ayG2M+eKw/j+S+3BwgFlKMoqvom+B5+aXwFBILDS69BkK/Mapo7YWrkOtBAr3Bagrd8Exzqu2PoHiuw2QO2nGtXDJTcy1kBQrGih1C3j1PtI1cgZaUAoaSgjNiyFAJlavAs/Ji2AmqaO+Pno/6Tafs75Lut+l2CkTeAKSlAJm9UCMGWJZims+B0onDZUFKh2C8Umoqfu1w1krbAmRtPwQwQWIxc8GaCrRj0sNer3smkFYBZD+A43ZC2XeTmBGSdAA6ZwOvbE2+HVEQnHi/ztThI98tQ9gJsdVK1n4UMEYCT+cIy1Phb1c6Mspa5AJzbAyd2rI21fsSOAdgt/fjP0zw0xh9HWg7yR+/kExhtOKBpHNI3marBUpIciTaQNsDsgzVppQeCHGBFa3X8Aen9nRBr7Ugcz+1yAfz5yrd9/Xc12UXehHVNSMmmUiGD5kKRpRMyN9FctZbFGGjx4SpkI5iap43ngSUk18VPvNTlSDz9NECQi7Q1ad4LENgcpKUTr2ZbE+TiKkBgcxDYHAQ2B+Vk/uvYB5CaD76iGhiHrGRgXLUixEo/Gqrh7zgO2YBaTAhsDtZr0JcvfBxOQMpSs6A91j9WaXLYxiExsAAAAABJRU5ErkJggg==", "sheet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAAgCAYAAAD9jPHNAAADLElEQVR4nO1aPWgTURx/tQ8XhWa7DF5dSotQLuAgZhHcdMsgHQTpJsmsgxBxKzi4W1xEDA7BoZsObiVUOgg5AyWSoTRFGnGwoKBCidy73nlp7uO9u/fxf5f7QXiXu3fv/f6f797/DqECBTJgDuUUlnFhzNLfHv0CpQsLIH+PU3CuOZ0EoIXD/eS8SY5XzKXYvv3hgLTzf4dMMojUjwWQv4Pu0U/SVsoX/bkwLwEsYziGYgDRkKEfkUjroGEIdaA8GcC7X1f0FfPvfXoxda7be4cqq7eJPTB0AaCjr7l+mPh/34aRgWQaYLfdjL1+bW2DtE5GhLTM6MIf6y5AEp6/ee0fN+7emzqXFbuC9aOaf2YHUi3ArDuoav4PnjyOvR/n3QDemFHnXm65DgoVDcX8V6/eR/Nri2jnjjtntVYnbew2HpIArPDKA862c2drU/h8DQH6cYzjZFtI/Ktv/wd1cBXAughA6zw/rk+WBQY9G/GGTP0MKPg7GcLFIrJancRlnid/nFTg09kAV54+I21pyUDdjVcT1yrNdV/5J+0D6jFF68cKjE/LP+34PPjjuAhmFyA5AmQ4KA2M5Uto9OWQKYJF68cKyaA0/GmRnT/Hh2g1AtClaAgwUugHKn8vQ4e9bzuHAAtQAAbMdon8wgDWgURD5+wAiT/WXQCoGGmunyD/r7XPpA17dFBeSORtgL1HD/2CF+0DqfZodfyaV7XVETJF1HPnzC5hBfgAc4lgCRFAGyXVWp2UCRbKJlrY/+Ne2D9AldakLM71IN5vNqn4i9bP3un4t+qBAmoS/7I59Yohsv72ceCXUXhk6Ngl7HLAADc+3ETHR+5XacQ4gX7HDBOKNoBbpAz/2tFTbprPOWXpJw5J/GnKG8ExePDHURHMCpoIUG2AONBGsEj92GcyqA7AvKKU1vtlOigrWCMYcR7b68crQ8qA9F2YaAPQovT728R/GVkuT/zAb+NnxQC6y4fTkIRCPi1Os9k4a4YrCdIPL34y+CvNQCodFPoLWRs4v1wvYbIiWBUgyYdTkgRBPg6iOanWj51xTF78lRr+7E4saocG0UELFCiAsuMfkYK/HBqYX94AAAAASUVORK5CYII="}};
+    const API_BASE = "http://127.0.0.1:4100";
+
+    const STATUS_META = {
+      working: { label: "Working",     pill: "st-working", dot: "#16A34A", worldColor: "#48c738" },
+      idle:    { label: "Idle",        pill: "st-idle",    dot: "#2563EB", worldColor: "#3898e8" },
+      input:   { label: "Needs Input", pill: "st-input",   dot: "#D97706", worldColor: "#f2a81d" },
+      setup:   { label: "Needs Setup", pill: "st-setup",   dot: "#7C3AED", worldColor: "#8f5cd9" },
+      alert:   { label: "Approval",    pill: "st-alert",   dot: "#DC2626", worldColor: "#c9382c" }
+    };
+
+    const SEASONS = {
+      spring: { grassA: "#68b848", grassB: "#5ca83e", grassHi: "#7ed158", grassLo: "#4d9133", dirt: "#d49b62", dirtHi: "#e6b47e", dirtDark: "#ad7642", shore: "#d6b078", shallow: "#4cb8e8", waterA: "#2f86cf", waterB: "#78d4ff", treeDk: "#357828", treeMid: "#4ea83b", treeHi: "#7ad660", blossom: "#f59ec0", riceA: "#4eb83e", riceB: "#7de067", particle: "#ffc4d8" },
+      summer: { grassA: "#4ea63c", grassB: "#429432", grassHi: "#68c253", grassLo: "#347826", dirt: "#deb068", dirtHi: "#f0c884", dirtDark: "#b58540", shore: "#e0be79", shallow: "#42c2f5", waterA: "#2280c9", waterB: "#8ae0ff", treeDk: "#22661d", treeMid: "#2f8527", treeHi: "#54b842", blossom: "#ffd24a", riceA: "#389c2e", riceB: "#5cd14d", particle: "#ffe875" },
+      autumn: { grassA: "#cc8838", grassB: "#b8732a", grassHi: "#e09f4c", grassLo: "#945a1e", dirt: "#b87d4b", dirtHi: "#cf9561", dirtDark: "#8a582e", shore: "#bd8b55", shallow: "#4c96cc", waterA: "#2b6ca3", waterB: "#7ab4e6", treeDk: "#9e311a", treeMid: "#d44d2b", treeHi: "#f29f24", blossom: "#ffd24a", riceA: "#d99b26", riceB: "#f7cb4d", particle: "#e85d2e" },
+      winter: { grassA: "#dceef5", grassB: "#c5dfeb", grassHi: "#f2fbff", grassLo: "#9ec0d1", dirt: "#9fb5c4", dirtHi: "#b8ccd9", dirtDark: "#788fa1", shore: "#b5c9d6", shallow: "#4a8cc2", waterA: "#265c8c", waterB: "#72b2e6", treeDk: "#2c5445", treeMid: "#3d6e5a", treeHi: "#eef8fc", blossom: "#ffffff", riceA: "#b5a689", riceB: "#e6edf2", particle: "#ffffff" }
+    };
+
+    const DISTRICTS = [
+      { id: "square",     label: "Town Well",      tx: 48, ty: 31 },
+      { id: "paddies",    label: "Paddy Fields",   tx: 21, ty: 46 },
+      { id: "blacksmith", label: "Blacksmith",     tx: 18, ty: 18 },
+      { id: "guildhall",  label: "Guild Hall",     tx: 48, ty: 18 },
+      { id: "postoffice", label: "Post Office",    tx: 71, ty: 26 },
+      { id: "windmill",   label: "Windmill",       tx: 81, ty: 15 },
+      { id: "lake",       label: "Lake & Library", tx: 70, ty: 44 }
+    ];
+
+    const DEFAULT_AGENTS = [
+      { id: "claude", name: "Claude", occupation: "Master Farmer",      aiRole: "Lead Architect",        zone: "Terraced Paddy Fields", status: "working", tabTarget: "guild",       currentTicket: "SCOWFM-36378 — Refactor Warehouse Sync Worker", homeX: 20, homeY: 42, patrol: [{x:18,y:45},{x:24,y:45}], welcome: "Tending the paddy terraces while refactoring `SCOWFM-36378` with idempotency keys & 30s backoff." },
+      { id: "leo",    name: "Leo",    occupation: "Village Blacksmith", aiRole: "Build & CI Engineer",   zone: "Iron & Anvil Forge",    status: "idle",    tabTarget: "guild",       currentTicket: "Forge & CI Pipeline — All Builds Green",       homeX: 19, homeY: 22, patrol: [{x:19,y:22},{x:18,y:22}], welcome: "Anvil is hot and all Vite + TypeScript builds are green. Tell me which branch or check to run next." },
+      { id: "sage",   name: "Sage",   occupation: "Town Magistrate",    aiRole: "Code Reviewer (HITL)",  zone: "Town Guild Hall",       status: "alert",   tabTarget: "notice",      currentTicket: "PR #208 — Guard Bitbucket Webhook Retries",    homeX: 48, homeY: 21, patrol: [{x:47,y:21},{x:49,y:21}], welcome: "Standing at Guild Hall with `PR #208`. Approve or ask me to inspect any diff hunk before posting to `bitbucket.mgm-tp.com`." },
+      { id: "aria",   name: "Aria",   occupation: "Village Postmaster", aiRole: "Mail & Triage",         zone: "Village Post Office",   status: "input",   tabTarget: "mail",        currentTicket: "Outlook: [Bitbucket] PR #208 Review Requested",homeX: 71, homeY: 31, patrol: [{x:69,y:31},{x:73,y:31}], welcome: "Sorted incoming Outlook notifications from `webmail.mgm-tp.com`. Need your priority decision on `SCOWFM-36402`." },
+      { id: "kai",    name: "Kai",    occupation: "Signal Millwright",  aiRole: "DevOps & Integrations", zone: "Windmill & Signal Tower",status: "setup",  tabTarget: "setup",       currentTicket: "Telegram Bot Chat ID & .env Sync",             homeX: 81, homeY: 19, patrol: [{x:79,y:19},{x:82,y:19}], welcome: "Windmill relays are spinning! Bot token is loaded, but Telegram Chat ID needs verification in Sources & Setup." },
+      { id: "mina",   name: "Mina",   occupation: "Lakeside Librarian", aiRole: "Knowledge Scribe",      zone: "Lakeside Scriptorium",  status: "working", tabTarget: "collections", currentTicket: "Collections: Hybrid UI + Local DB ADR-012",    homeX: 62, homeY: 40, patrol: [{x:60,y:40},{x:63,y:41}], welcome: "Cataloging Jira specs, Outlook summaries, and runbooks in the Lakeside Library so every villager shares context." }
+    ];
+
+    const APPROVALS = [
+      {
+        id: "apr-208", risk: "medium risk", status: "pending", time: "12:18 PM",
+        title: "PR #208: Guard Bitbucket webhook retries with exponential backoff",
+        agent: "sage", action: "bitbucket.post_comment",
+        summary: "Posts an automated review approval and retry-guard patch summary to bitbucket.mgm-tp.com/projects/VH/repos/office-hq/pull-requests/208.",
+        diff: [
+          { type: "ctx", text: "@@ -42,6 +42,14 @@ export async function handleWebhook(evt: BitbucketEvent) {" },
+          { type: "del", text: "-  await retryImmediately(evt.deliveryId);" },
+          { type: "add", text: "+  const attempt = evt.attempt ?? 1;" },
+          { type: "add", text: "+  const delayMs = Math.min(30000, 500 * Math.pow(2, attempt));" },
+          { type: "add", text: "+  await scheduleIdempotentRetry(evt.deliveryId, delayMs);" },
+          { type: "ctx", text: "   return { accepted: true };" },
+          { type: "ctx", text: "}" }
+        ]
+      },
+      {
+        id: "apr-36378", risk: "low risk", status: "pending", time: "12:04 PM",
+        title: "SCOWFM-36378: Transition Jira ticket to In Review",
+        agent: "claude", action: "jira.transition_issue",
+        summary: "Moves SCOWFM-36378 on jira.schwarz from 'In Progress' to 'In Review' and attaches verification test output.",
+        diff: [
+          { type: "ctx", text: "POST https://jira.schwarz/rest/api/2/issue/SCOWFM-36378/transitions" },
+          { type: "del", text: '-  "status": "In Progress"' },
+          { type: "add", text: '+  "status": "In Review",' },
+          { type: "add", text: '+  "comment": "All 24 unit tests passing after retry guard."' }
+        ]
+      },
+      {
+        id: "apr-199", risk: "low risk", status: "approved", time: "10:42 AM",
+        title: "Outlook Sync: Store Bitbucket PR alerts in local SQLite cache",
+        agent: "aria", action: "mail.index_thread",
+        summary: "Indexed 14 notification emails from webmail.mgm-tp.com into the searchable Mail Ledger.",
+        diff: [
+          { type: "ctx", text: "INSERT INTO mail_index (source, subject, linked_key)" },
+          { type: "add", text: "+ VALUES ('webmail.mgm-tp.com', '[Bitbucket] PR #208', 'SCOWFM-36378');" }
+        ]
+      }
+    ];
+
+    const EMAILS = [
+      { id: "mail-1", folder: "Bitbucket", time: "12:15 PM", from: "bitbucket@mgm-tp.com", subject: "[Bitbucket] PR #208 — Guard webhook retries (Review Requested)", aiSummary: "Sage finished inspecting PR #208. 1 file changed (webhook.ts), +3 lines backoff logic. Ready for HITL approval.", body: ["Reviewer Sage flagged PR #208 for your final sign-off.", "Changeset: packages/webhooks/src/webhook.ts", "Target branch: main on bitbucket.mgm-tp.com"], source: "https://bitbucket.mgm-tp.com/projects/VH/pull-requests/208" },
+      { id: "mail-2", folder: "Jira", time: "11:40 AM", from: "jira-notifications@schwarz", subject: "[JIRA] (SCOWFM-36378) Warehouse Sync Worker Timeout", aiSummary: "Claude linked commit 8f2c1a and moved implementation to 100%. Needs transition approval to 'In Review'.", body: ["Issue Type: Story · Priority: High", "Assignee: Claude (Master Farmer)", "Acceptance Criteria: Exponential backoff capped at 30s with idempotency key."], source: "https://jira.schwarz/browse/SCOWFM-36378" },
+      { id: "mail-3", folder: "Outlook", time: "09:50 AM", from: "devops@mgm-tp.com", subject: "Telegram Bot Webhook & Chat ID Verification", aiSummary: "Kai needs you to send /start to your configured Telegram bot so the Chat ID can be captured automatically.", body: ["Bot Token is loaded in .env.", "Open Sources & Setup to run Chat ID auto-detection."], source: "https://webmail.mgm-tp.com/owa/" }
+    ];
+
+    const JIRA_TICKETS = [
+      { id: "SCOWFM-36378", status: "working", priority: "High", assignee: "Claude", title: "SCOWFM-36378: Warehouse Sync Worker Idempotency & Backoff", markdown: { overview: "Ensure Bitbucket and Jira webhook consumers never duplicate side-effects during transient 502/504 responses.", checklist: ["[x] Add deliveryId deduplication key in SQLite store", "[x] Cap exponential backoff at 30,000ms", "[ ] Transition issue to In Review after HITL approval"], snippet: "const delayMs = Math.min(30000, 500 * Math.pow(2, attempt));" } },
+      { id: "SCOWFM-36402", status: "input", priority: "Medium", assignee: "Aria", title: "SCOWFM-36402: Outlook Mail Digest & Markdown Renderer", markdown: { overview: "Parse incoming Outlook HTML notifications from webmail.mgm-tp.com into clean Markdown summaries with one-click source links.", checklist: ["[x] Strip Outlook table wrappers cleanly", "[x] Extract Jira keys (SCOWFM-*) & PR numbers", "[ ] Confirm digest schedule (hourly vs. on-demand)"], snippet: "SELECT subject, linked_key, summary_md FROM mail_index ORDER BY received_at DESC;" } }
+    ];
+
+    const COLLECTIONS = [
+      { id: "col-design", category: "Architecture", title: "ADR-012: Hybrid Stardew Game + Clean Web Hub", updated: "Today · Mina", summary: "Keeps Stardew Valley 2D pixel art strictly inside the game viewport while using crisp, eye-friendly modern web components (Inter/Source Sans 3, #FFFFFF/#F8FAFC) for the Left Agent Deck, Right Chatbox, and all Hub views." },
+      { id: "col-db", category: "Database", title: "Local SQLite DB → Supabase PostgreSQL Migration", updated: "Today · Claude", summary: "All agent profiles, chat history, and village state persist locally in data/virtual-office.db (with IndexedDB fallback in standalone HTML) and mirror supabase/migrations/001_virtual_helpers_schema.sql." },
+      { id: "col-hitl", category: "Integrations", title: "HITL Safety Policy: External Mutations Queue", updated: "2 days ago · Sage", summary: "Every external write (Bitbucket PR comments, Jira transitions, outgoing emails) pauses in Approvals until explicitly approved." }
+    ];
+
+    const SOURCES = [
+      { id: "src-jira", name: "Jira Server", host: "jira.schwarz", status: "working", label: "Connected", detail: "Polling SCOWFM sprint board & rendering ticket descriptions as Markdown." },
+      { id: "src-bb",   name: "Bitbucket Data Center", host: "bitbucket.mgm-tp.com", status: "working", label: "Connected", detail: "Tracking PR #208 review comments and diff hunks." },
+      { id: "src-mail", name: "Outlook Webmail", host: "webmail.mgm-tp.com", status: "working", label: "Connected", detail: "Syncing Bitbucket & Jira notification emails into local SQLite ledger." },
+      { id: "src-tg",   name: "Telegram Bot Alerts", host: "api.telegram.org", status: "setup", label: "Needs Chat ID", detail: "Bot token detected. Click 'Detect Chat ID' after sending /start to your bot." }
+    ];
+
+    // === Dual-Mode Local DB Client (SQLite API :4100 + IndexedDB Offline Fallback) ===
+    const LocalDbClient = {
+      mode: "indexeddb",
+      idb: null,
+
+      async init() {
+        await this.openIndexedDb();
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 900);
+          const res = await fetch(`${API_BASE}/api/village/state`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (res.ok) {
+            this.mode = "sqlite";
+            return await res.json();
+          }
+        } catch {
+          // Standalone HTML mode -> use IndexedDB
+        }
+        this.mode = "indexeddb";
+        return await this.loadFromIdb();
+      },
+
+      openIndexedDb() {
+        return new Promise((resolve) => {
+          const req = indexedDB.open("virtual-helpers-local-db", 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+            if (!db.objectStoreNames.contains("messages")) {
+              const ms = db.createObjectStore("messages", { keyPath: "id" });
+              ms.createIndex("by_agent", "agentId", { unique: false });
+            }
+          };
+          req.onsuccess = () => { this.idb = req.result; resolve(); };
+          req.onerror = () => resolve();
+        });
+      },
+
+      idbGet(store, key) {
+        return new Promise((resolve) => {
+          if (!this.idb) return resolve(null);
+          const tx = this.idb.transaction(store, "readonly");
+          const req = tx.objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        });
+      },
+
+      idbPut(store, val, key) {
+        return new Promise((resolve) => {
+          if (!this.idb) return resolve();
+          const tx = this.idb.transaction(store, "readwrite");
+          if (key !== undefined) tx.objectStore(store).put(val, key);
+          else tx.objectStore(store).put(val);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      },
+
+      async loadFromIdb() {
+        let savedState = await this.idbGet("kv", "village_state");
+        let savedAgents = await this.idbGet("kv", "agent_profiles");
+        if (!savedState) {
+          savedState = { id: "default", season: "spring", gold: 1240, selectedAgentId: "claude", updatedAt: new Date().toISOString() };
+          await this.idbPut("kv", savedState, "village_state");
+        }
+        if (!savedAgents) {
+          savedAgents = DEFAULT_AGENTS.map(a => ({ ...a, posX: a.homeX, posY: a.homeY }));
+          await this.idbPut("kv", savedAgents, "agent_profiles");
+          for (const a of DEFAULT_AGENTS) {
+            await this.idbPut("messages", {
+              id: `msg_${a.id}_welcome`, agentId: a.id, sender: "agent",
+              content: a.welcome, model: "local-seed", createdAt: new Date().toISOString()
+            });
+          }
+        }
+        const counts = {};
+        for (const a of savedAgents) {
+          const msgs = await this.listMessages(a.id);
+          counts[a.id] = msgs.length;
+        }
+        return { ok: true, state: savedState, agents: savedAgents, messageCounts: counts };
+      },
+
+      async saveStatePatch(patch) {
+        if (this.mode === "sqlite") {
+          try {
+            await fetch(`${API_BASE}/api/village/state`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(patch)
+            });
+          } catch {}
+        }
+        const st = (await this.idbGet("kv", "village_state")) || { id: "default", season: state.season, gold: state.gold, selectedAgentId: state.selectedAgentId };
+        if (patch.season) st.season = patch.season;
+        if (typeof patch.gold === "number") st.gold = patch.gold;
+        if (patch.selectedAgentId !== undefined) st.selectedAgentId = patch.selectedAgentId;
+        st.updatedAt = new Date().toISOString();
+        await this.idbPut("kv", st, "village_state");
+        if (patch.agentPatch) {
+          const list = (await this.idbGet("kv", "agent_profiles")) || [];
+          const idx = list.findIndex(x => x.id === patch.agentPatch.id);
+          if (idx >= 0) {
+            list[idx] = { ...list[idx], ...patch.agentPatch };
+            await this.idbPut("kv", list, "agent_profiles");
+          }
+        }
+      },
+
+      async listMessages(agentId) {
+        if (this.mode === "sqlite") {
+          try {
+            const res = await fetch(`${API_BASE}/api/agents/${encodeURIComponent(agentId)}/messages`);
+            if (res.ok) {
+              const data = await res.json();
+              return data.messages || [];
+            }
+          } catch {}
+        }
+        return new Promise((resolve) => {
+          if (!this.idb) return resolve([]);
+          const tx = this.idb.transaction("messages", "readonly");
+          const idx = tx.objectStore("messages").index("by_agent");
+          const req = idx.getAll(agentId);
+          req.onsuccess = () => {
+            const rows = (req.result || []).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            resolve(rows);
+          };
+          req.onerror = () => resolve([]);
+        });
+      },
+
+      async sendMessage(agentId, content) {
+        if (this.mode === "sqlite") {
+          try {
+            const res = await fetch(`${API_BASE}/api/agents/${encodeURIComponent(agentId)}/messages`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ content })
+            });
+            if (res.ok) return await res.json();
+          } catch {}
+        }
+        const now = new Date().toISOString();
+        const userMessage = { id: `msg_${Date.now()}_u`, agentId, sender: "user", content, model: null, createdAt: now };
+        await this.idbPut("messages", userMessage);
+
+        const ag = AGENTS.find(a => a.id === agentId);
+        const pendingCount = APPROVALS.filter(a => a.status === "pending").length;
+        const replyText =
+          `Got it! I'm **${ag.name}** (${ag.occupation} · *${ag.aiRole}*) at **${ag.zone}**.\n\n` +
+          `- **Active task:** \`${ag.currentTicket}\`\n` +
+          `- **Status:** \`${ag.status}\` · **Pending approvals:** ${pendingCount}\n\n` +
+          `Saved your note *"${content.slice(0, 100)}"* to local IndexedDB.`;
+        const agentMessage = { id: `msg_${Date.now()}_a`, agentId, sender: "agent", content: replyText, model: "local-indexeddb", createdAt: new Date(Date.now() + 10).toISOString() };
+        await this.idbPut("messages", agentMessage);
+        return { ok: true, userMessage, agentMessage };
+      },
+
+      async exportSnapshot() {
+        if (this.mode === "sqlite") {
+          try {
+            const res = await fetch(`${API_BASE}/api/village/export`);
+            if (res.ok) return await res.json();
+          } catch {}
+        }
+        const allMsgs = [];
+        for (const a of AGENTS) {
+          const msgs = await this.listMessages(a.id);
+          allMsgs.push(...msgs);
+        }
+        return {
+          exportedAt: new Date().toISOString(),
+          targetSchema: "supabase/migrations/001_virtual_helpers_schema.sql",
+          villageState: { id: "default", season: state.season, gold: state.gold, selectedAgentId: state.selectedAgentId },
+          agentProfiles: AGENTS.map(a => ({
+            id: a.id, name: a.name, occupation: a.occupation, aiRole: a.aiRole,
+            zone: a.zone, status: a.status, currentTicket: a.currentTicket, posX: a.x, posY: a.y
+          })),
+          agentChatMessages: allMsgs
+        };
+      }
+    };
+
+    // === App State ===
+    const AGENTS = DEFAULT_AGENTS.map((a, i) => ({
+      ...a, x: a.homeX, y: a.homeY, targetX: a.homeX, targetY: a.homeY,
+      facing: 1, walking: false, userMoved: false, patrolIdx: 0, nextPatrolTick: 220 + i * 70
+    }));
+
+    const state = {
+      theme: "light",
+      season: "spring",
+      activeTab: "valley",
+      selectedAgentId: "claude",
+      chatOpen: true,
+      activeDistrictId: "square",
+      gold: 1240,
+      scale: 2,
+      camX: 48 * 16, camY: 31 * 16,
+      targetCamX: 48 * 16, targetCamY: 31 * 16,
+      followCam: false,
+      searchQuery: "",
+      messageCounts: {},
+      chatMessages: [],
+      noticeFilter: "pending",
+      selectedApprovalId: "apr-208",
+      selectedMailId: "mail-1",
+      selectedJiraId: "SCOWFM-36378",
+      selectedCollectionId: "col-design",
+      selectedSourceId: "src-tg",
+      khBrief: null,
+      khNotes: {},
+      khBucket: "all",
+      selectedKhKey: null
+    };
+
+    const spriteImages = {};
+    for (const a of AGENTS) {
+      const img = new Image();
+      img.src = HERO_ASSETS[a.id].sheet;
+      spriteImages[a.id] = img;
+    }
+
+    // === 96 x 64 Stardew Village World Engine ===
+    const TILE = 16, MAP_W = 96, MAP_H = 64;
+    const canvas = document.getElementById("sv-canvas");
+    const ctx = canvas.getContext("2d");
+    const miniCanvas = document.getElementById("minimap-canvas");
+    const miniCtx = miniCanvas.getContext("2d");
+
+    const BUILDINGS = [
+      { id: "forge",      x: 11, y: 10, w: 14, h: 10, roofDk: "#3b3742", roof: "#5b5563", roofHi: "#7d7687", wall: "#9e8c7a", wallSh: "#7a6a5b", stone: true,  label: "BLACKSMITH",  tab: "guild" },
+      { id: "cottage1",   x: 29, y: 12, w: 9,  h: 7,  roofDk: "#822e22", roof: "#b84a39", roofHi: "#db6856", wall: "#f0d9b5", wallSh: "#cfb48c", stone: false, label: "COTTAGE",     tab: null },
+      { id: "guildhall",  x: 41, y: 9,  w: 15, h: 10, roofDk: "#752218", roof: "#a8382b", roofHi: "#cf5446", wall: "#ebd5ad", wallSh: "#c7ae83", stone: false, label: "GUILD HALL",  tab: "notice" },
+      { id: "cottage2",   x: 29, y: 24, w: 9,  h: 7,  roofDk: "#325435", roof: "#4e7a51", roofHi: "#6da170", wall: "#f0d9b5", wallSh: "#cfb48c", stone: false, label: "BAKERY",      tab: null },
+      { id: "postoffice", x: 64, y: 20, w: 13, h: 9,  roofDk: "#1b407a", roof: "#2c64b8", roofHi: "#4c87de", wall: "#f5e3c1", wallSh: "#cfb88e", stone: false, label: "POST OFFICE", tab: "mail" },
+      { id: "cottage3",   x: 80, y: 24, w: 9,  h: 7,  roofDk: "#7d421a", roof: "#b8682e", roofHi: "#d9884c", wall: "#f0d9b5", wallSh: "#cfb48c", stone: false, label: "INN",         tab: null },
+      { id: "windmill",   x: 76, y: 8,  w: 10, h: 9,  roofDk: "#5c2e0f", roof: "#8c4a1d", roofHi: "#b36530", wall: "#e3d6c1", wallSh: "#bfb099", stone: true,  label: "WINDMILL",    tab: "setup" },
+      { id: "farmhouse",  x: 10, y: 31, w: 11, h: 8,  roofDk: "#2d5924", roof: "#48853c", roofHi: "#66ad57", wall: "#f2dcb8", wallSh: "#ccb28a", stone: false, label: "FARMHOUSE",   tab: "guild" },
+      { id: "library",    x: 56, y: 31, w: 12, h: 8,  roofDk: "#234738", roof: "#3c6e58", roofHi: "#569478", wall: "#ead4ae", wallSh: "#c4ab82", stone: false, label: "LIBRARY",     tab: "collections" }
+    ];
+
+    const TREES = [[4,4],[7,6],[5,16],[4,24],[8,27],[36,5],[39,7],[58,6],[62,9],[69,6],[90,6],[92,14],[91,20],[92,34],[5,59],[18,60],[36,59],[53,48],[56,57],[28,5],[60,16],[41,40],[45,42],[53,24]];
+    const dustPuffs = [], chimneySmoke = [], forgeSparks = [], splashRings = [];
+    const ducks = [{ x: 72 * TILE, y: 47 * TILE, vx: 0.14 }, { x: 79 * TILE, y: 52 * TILE, vx: -0.11 }];
+    const butterflies = Array.from({ length: 10 }, (_, i) => ({ x: (16 + i * 7) * TILE, y: (24 + (i % 5) * 6) * TILE, phase: i * 1.1, color: i % 2 === 0 ? "#ffd24a" : "#ff9ec0" }));
+    const birds = [{ x: 10 * TILE, y: 20 * TILE, vx: 0.45, vy: 0.12 }, { x: 55 * TILE, y: 12 * TILE, vx: 0.38, vy: 0.16 }];
+    const weatherParticles = Array.from({ length: 70 }, (_, i) => ({ x: (i * 53) % (MAP_W * TILE), y: (i * 31) % (MAP_H * TILE), vx: 0.18 + (i % 3) * 0.08, vy: 0.22 + (i % 4) * 0.07, size: (i % 2) + 1 }));
+
+    function isLake(tx, ty) {
+      const dx = (tx - 77) / 16.5, dy = (ty - 49.5) / 10.5;
+      if (dx * dx + dy * dy <= 1.0) return true;
+      if (tx >= 36 && tx <= 63 && ty >= 44 && ty <= 45) return true;
+      return false;
+    }
+    function isShoreBank(tx, ty) {
+      if (isLake(tx, ty)) return false;
+      return isLake(tx - 1, ty) || isLake(tx + 1, ty) || isLake(tx, ty - 1) || isLake(tx, ty + 1);
+    }
+    function isPaddy(tx, ty) {
+      if (tx < 6 || tx > 35 || ty < 40 || ty > 57) return false;
+      if (tx === 15 || tx === 25 || ty === 45 || ty === 51) return false;
+      return true;
+    }
+    function isRoad(tx, ty) {
+      if (tx >= 41 && tx <= 55 && ty >= 26 && ty <= 36) return true;
+      if ((ty === 29 || ty === 30) && tx >= 16 && tx <= 84) return true;
+      if ((tx === 47 || tx === 48) && ty >= 19 && ty <= 56) return true;
+      if ((tx === 18 || tx === 19) && ty >= 20 && ty <= 29) return true;
+      if ((tx === 70 || tx === 71) && ty >= 17 && ty <= 29) return true;
+      if ((ty === 17 || ty === 18) && tx >= 70 && tx <= 81) return true;
+      if (tx === 15 && ty >= 30 && ty <= 57) return true;
+      if (tx === 25 && ty >= 40 && ty <= 57) return true;
+      if ((ty === 45 || ty === 51) && tx >= 6 && tx <= 35) return true;
+      if (tx === 62 && ty >= 30 && ty <= 43) return true;
+      return false;
+    }
+    function isWalkable(tx, ty) {
+      if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return false;
+      if ((tx === 47 || tx === 48) && (ty === 44 || ty === 45)) return true;
+      if (isLake(tx, ty)) return false;
+      if (tx >= 47 && tx <= 49 && ty >= 30 && ty <= 32) return false;
+      for (const b of BUILDINGS) if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) return false;
+      return true;
+    }
+
+    function resizeCanvas() {
+      const box = document.getElementById("game-container").getBoundingClientRect();
+      const w = Math.max(320, Math.floor(box.width / state.scale));
+      const h = Math.max(200, Math.floor(box.height / state.scale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function clampCam() {
+      const halfW = canvas.width / 2, halfH = canvas.height / 2;
+      state.camX = Math.max(halfW * 0.4, Math.min(MAP_W * TILE - halfW * 0.4, state.camX));
+      state.camY = Math.max(halfH * 0.4, Math.min(MAP_H * TILE - halfH * 0.4, state.camY));
+      state.targetCamX = Math.max(halfW * 0.4, Math.min(MAP_W * TILE - halfW * 0.4, state.targetCamX));
+      state.targetCamY = Math.max(halfH * 0.4, Math.min(MAP_H * TILE - halfH * 0.4, state.targetCamY));
+    }
+
+    function r(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+    function drawShadedTree(px, py, pal, tick, seed) {
+      const sway = Math.round(Math.sin(tick * 0.04 + seed) * 0.7);
+      r(px - 2, py + 14, 20, 6, "rgba(58,28,10,0.22)");
+      r(px + 5, py + 9, 6, 10, "#3a1c0a");
+      r(px + 6, py + 9, 4, 9, "#6b3410");
+      r(px + 7, py + 9, 2, 8, "#944e21");
+      r(px + 4, py + 17, 8, 2, "#6b3410");
+      const cx = px + sway;
+      r(cx - 2, py - 5, 20, 16, "#2e170b"); r(cx, py - 8, 16, 14, "#2e170b");
+      r(cx - 1, py - 4, 18, 14, pal.treeDk); r(cx + 1, py - 7, 14, 13, pal.treeDk);
+      r(cx, py - 4, 16, 11, pal.treeMid); r(cx + 2, py - 6, 12, 10, pal.treeMid);
+      r(cx + 1, py - 5, 9, 6, pal.treeHi); r(cx + 3, py - 7, 7, 4, pal.treeHi);
+      r(cx + 3, py - 3, 2, 2, pal.blossom); r(cx + 10, py, 2, 2, pal.blossom);
+    }
+
+    function drawBuilding(ox, oy, b, pal, tick) {
+      const bx = b.x * TILE - ox, by = b.y * TILE - oy, bw = b.w * TILE, bh = b.h * TILE;
+      if (bx + bw < -40 || by + bh < -40 || bx > canvas.width + 40 || by > canvas.height + 40) return;
+      const roofH = Math.floor(bh * 0.46);
+      r(bx + 4, by + 4, bw, bh, "rgba(58,28,10,0.28)");
+      r(bx, by, bw, bh, "#2e170b");
+      r(bx + 2, by + roofH, bw - 4, bh - roofH - 2, b.wall);
+      for (let sy = by + roofH + 4; sy < by + bh - 4; sy += b.stone ? 8 : 5) {
+        r(bx + 3, sy, bw - 6, 1, b.wallSh);
+      }
+      r(bx + 2, by + roofH, 4, bh - roofH - 2, "#6b3410");
+      r(bx + bw - 6, by + roofH, 4, bh - roofH - 2, "#6b3410");
+      r(bx + 2, by + roofH, bw - 4, 4, "rgba(46,23,11,0.28)");
+      r(bx + 2, by + bh - 5, bw - 4, 3, "#6d7582");
+      r(bx + 1, by + 1, bw - 2, roofH - 1, b.roof);
+      r(bx + 2, by + 2, bw - 4, 5, b.roofHi);
+      for (let ry = by + 8; ry < by + roofH - 2; ry += 7) r(bx + 2, ry, bw - 4, 2, b.roofDk);
+      if (state.season === "winter") r(bx + 2, by + 2, bw - 4, 6, "#eef8fc");
+      const dw = 20, dx = bx + Math.floor(bw / 2) - 10, dy = by + bh - 24;
+      r(dx - 2, by + bh - 2, dw + 4, 4, "#8e99a6");
+      r(dx, dy, dw, 22, "#2e170b"); r(dx + 2, dy + 2, dw - 4, 20, "#8c4a1d");
+      r(dx + 13, dy + 11, 2, 2, "#ffd24a");
+      for (const wx of [bx + 12, bx + bw - 30]) {
+        if (Math.abs(wx - dx) > 16) {
+          r(wx - 2, dy + 2, 18, 13, "#6b3410"); r(wx, dy + 1, 14, 13, "#2e170b");
+          r(wx + 2, dy + 3, 10, 9, "#ffe680"); r(wx + 6, dy + 3, 2, 9, "#2e170b");
+          r(wx - 1, dy + 14, 16, 4, "#6b3410"); r(wx + 6, dy + 12, 3, 2, pal.blossom);
+        }
+      }
+      if (b.id === "forge") {
+        r(bx + bw - 30, by - 14, 16, 22, "#3a1c0a"); r(bx + bw - 28, by - 12, 12, 18, "#6e6875");
+        const pulse = (Math.sin(tick * 0.14) + 1) * 0.5;
+        r(bx + 14, by + bh - 20, 24, 18, "#2e170b");
+        r(bx + 17, by + bh - 16, 18, 14, pulse > 0.5 ? "#ff6a1a" : "#ff9b26");
+        r(bx + 21, by + bh - 10, 10, 8, "#ffd24a");
+        const ax = 20 * TILE - ox, ay = 21 * TILE - oy;
+        r(ax + 1, ay + 5, 14, 10, "#6b3410"); r(ax, ay, 16, 6, "#2e170b"); r(ax + 1, ay + 1, 14, 4, "#9aa6b8");
+        r(ax + 21, ay + 2, 11, 13, "#3a1c0a"); r(ax + 22, ay + 3, 9, 11, "#8c4a1d"); r(ax + 23, ay + 3, 7, 4, "#3a96dd");
+      } else if (b.id === "postoffice") {
+        for (let m = 0; m < 3; m++) {
+          const mx = bx + 14 + m * 14, my = by + bh + 2;
+          r(mx + 3, my + 5, 2, 7, "#3a1c0a"); r(mx, my, 8, 6, "#c9382c");
+        }
+      } else if (b.id === "windmill") {
+        const cx = bx + Math.floor(bw / 2), cy = by + 18;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(tick * 0.025);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = "#2e170b"; ctx.fillRect(-2, 0, 4, 36);
+          ctx.fillStyle = "#ffebc2"; ctx.fillRect(-6, 8, 12, 26);
+          ctx.fillStyle = "#b8682e"; ctx.fillRect(-1, 2, 2, 32);
+        }
+        ctx.restore();
+        r(cx - 5, cy - 5, 10, 10, "#2e170b"); r(cx - 3, cy - 3, 6, 6, "#ffd24a");
+      } else if (b.id === "farmhouse") {
+        const sx = 22 * TILE - ox, sy = 44 * TILE - oy;
+        r(sx + 6, sy + 6, 3, 15, "#6b3410"); r(sx + 1, sy + 8, 13, 3, "#6b3410");
+        r(sx + 4, sy + 2, 7, 6, "#e8b84b"); r(sx + 2, sy + 1, 11, 2, "#b8682e");
+      }
+      const labelW = b.label.length * 5 + 10, lx = bx + Math.floor((bw - labelW) / 2), ly = by - 10;
+      r(lx, ly, labelW, 11, "#2e170b"); r(lx + 1, ly + 1, labelW - 2, 9, "#b8682e"); r(lx + 2, ly + 2, labelW - 4, 7, "#ffebc2");
+      ctx.fillStyle = "#3a1c0a"; ctx.font = "bold 7px monospace"; ctx.fillText(b.label, lx + 5, ly + 8);
+    }
+
+    function drawWishingWell(ox, oy, tick) {
+      const wx = 47 * TILE - ox, wy = 30 * TILE - oy;
+      r(wx + 2, wy + 12, 44, 22, "#2e170b"); r(wx + 4, wy + 14, 40, 18, "#8e99a6");
+      r(wx + 4, wy + 14, 40, 4, "#b8c4d4"); r(wx + 8, wy + 16, 32, 9, "#2f86cf");
+      if (tick % 36 < 18) r(wx + 14, wy + 19, 10, 2, "#78d4ff");
+      r(wx + 6, wy - 7, 4, 23, "#6b3410"); r(wx + 38, wy - 7, 4, 23, "#6b3410");
+      r(wx, wy - 16, 48, 13, "#2e170b"); r(wx + 2, wy - 14, 44, 9, "#a8382b");
+      if (state.season === "winter") r(wx + 2, wy - 14, 44, 4, "#eef8fc");
+      const sway = Math.round(Math.sin(tick * 0.05) * 1);
+      r(wx + 23 + sway, wy - 4, 2, 14, "#d8c298"); r(wx + 20 + sway, wy + 9, 8, 6, "#8c4a1d");
+    }
+
+    function drawSemanticBubble(px, py, status, tick) {
+      const meta = STATUS_META[status];
+      const bob = (status === "input" || status === "alert") ? Math.round(Math.sin(tick * 0.1) * 1.5) : 0;
+      const bx = Math.round(px - 6), by = Math.round(py - 40 + bob);
+      r(bx, by, 13, 11, "#3a1c0a"); r(bx + 1, by + 1, 11, 9, "#ffebc2"); r(bx + 5, by + 11, 3, 2, "#3a1c0a");
+      ctx.fillStyle = meta.worldColor;
+      if (status === "alert" || status === "input") { ctx.fillRect(bx + 5, by + 2, 3, 4); ctx.fillRect(bx + 5, by + 7, 3, 2); }
+      else if (status === "working") { ctx.fillRect(bx + 5, by + 3, 3, 5); ctx.fillRect(bx + 3, by + 3, 2, 2); ctx.fillRect(bx + 8, by + 4, 2, 2); }
+      else if (status === "setup") { ctx.fillRect(bx + 3, by + 4, 7, 3); ctx.fillRect(bx + 5, by + 2, 3, 7); }
+      else { ctx.fillRect(bx + 4, by + 4, 5, 4); }
+    }
+
+    const keysDown = new Set();
+    let lastHammerSparkTick = -100;
+
+    function renderWorld(now) {
+      if (state.activeTab === "valley") {
+        resizeCanvas();
+        const tick = Math.floor(now / 16);
+        const pal = SEASONS[state.season];
+        if (!document.activeElement || !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          const panSpeed = 5;
+          if (keysDown.has("w") || keysDown.has("ArrowUp"))    { state.followCam = false; state.targetCamY -= panSpeed; }
+          if (keysDown.has("s") || keysDown.has("ArrowDown"))  { state.followCam = false; state.targetCamY += panSpeed; }
+          if (keysDown.has("a") || keysDown.has("ArrowLeft"))  { state.followCam = false; state.targetCamX -= panSpeed; }
+          if (keysDown.has("d") || keysDown.has("ArrowRight")) { state.followCam = false; state.targetCamX += panSpeed; }
+        }
+        if (state.followCam) {
+          const sel = AGENTS.find(a => a.id === state.selectedAgentId);
+          if (sel) { state.targetCamX = sel.x * TILE; state.targetCamY = sel.y * TILE; }
+        }
+        clampCam();
+        state.camX += (state.targetCamX - state.camX) * 0.14;
+        state.camY += (state.targetCamY - state.camY) * 0.14;
+
+        const ox = Math.floor(state.camX - canvas.width / 2);
+        const oy = Math.floor(state.camY - canvas.height / 2);
+        r(0, 0, canvas.width, canvas.height, pal.grassB);
+
+        const minTx = Math.max(0, Math.floor(ox / TILE) - 1), maxTx = Math.min(MAP_W - 1, Math.ceil((ox + canvas.width) / TILE) + 1);
+        const minTy = Math.max(0, Math.floor(oy / TILE) - 1), maxTy = Math.min(MAP_H - 1, Math.ceil((oy + canvas.height) / TILE) + 1);
+
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          for (let tx = minTx; tx <= maxTx; tx++) {
+            const px = tx * TILE - ox, py = ty * TILE - oy;
+            if (isLake(tx, ty)) {
+              const isEdge = !isLake(tx, ty - 1) || !isLake(tx - 1, ty) || !isLake(tx + 1, ty) || !isLake(tx, ty + 1);
+              r(px, py, TILE, TILE, isEdge ? pal.shallow : pal.waterA);
+              if (!isLake(tx, ty - 1) && (tick % 40 < 20)) r(px + 2, py + 1, TILE - 4, 2, "#c4ecff");
+              if ((tx + ty + Math.floor(tick / 26)) % 5 === 0) r(px + 4, py + 7, 6, 2, pal.waterB);
+              if ((tx === 68 && ty === 49) || (tx === 83 && ty === 53)) { r(px + 4, py + 4, 6, 5, "#48c738"); }
+            } else if (isPaddy(tx, ty)) {
+              r(px, py, TILE, TILE, "#2d6fa3"); r(px + 1, py + 1, TILE - 2, TILE - 2, "#4698d6");
+              const sway = Math.round(Math.sin(tick * 0.06 + tx * 0.6) * 1);
+              for (const rx of [3, 8, 12]) { r(px + rx + sway, py + 4, 2, 7, pal.riceA); r(px + rx + sway, py + 3, 2, 3, pal.riceB); }
+            } else if (isRoad(tx, ty)) {
+              const isPlaza = tx >= 41 && tx <= 55 && ty >= 26 && ty <= 36;
+              r(px, py, TILE, TILE, isPlaza ? "#a89d8e" : pal.dirt);
+              if (isPlaza) { r(px + 1, py + 1, 6, 6, "#cfc5b6"); r(px + 8, py + 8, 6, 6, "#bfb4a4"); }
+              else if ((tx + ty) % 3 === 0) r(px + 3, py + 5, 4, 3, pal.dirtDark);
+            } else {
+              r(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? pal.grassA : pal.grassB);
+              if (isShoreBank(tx, ty)) r(px + 2, py + 2, TILE - 4, TILE - 4, pal.shore);
+              else if ((tx * 17 + ty * 31) % 19 === 7) { r(px + 9, py + 9, 3, 3, pal.blossom); }
+            }
+          }
+        }
+
+        const brX = 47 * TILE - ox, brY = 44 * TILE - oy;
+        r(brX - 2, brY, 36, 32, "#4d515c"); r(brX, brY + 2, 32, 28, "#b8ad9e");
+        const pierX = 65 * TILE - ox, pierY = 45 * TILE - oy;
+        r(pierX, pierY + 2, 6 * TILE, 18, "#3a1c0a");
+        for (let i = 0; i < 12; i++) r(pierX + i * 8 + 1, pierY + 3, 6, 16, "#b8682e");
+        const boatY = pierY + 2 + Math.round(Math.sin(tick * 0.05) * 1.5);
+        r(pierX + 6 * TILE + 6, boatY, 24, 13, "#2e170b"); r(pierX + 6 * TILE + 8, boatY + 2, 20, 9, "#b8682e");
+
+        for (const d of ducks) {
+          d.x += d.vx; if (d.x > 84 * TILE || d.x < 68 * TILE) d.vx *= -1;
+          const dx = d.x - ox, dy = d.y - oy;
+          r(dx, dy, 7, 5, "#fff8e7"); r(dx + (d.vx > 0 ? 5 : 0), dy - 2, 3, 3, "#48c738");
+        }
+
+        const nbX = 43 * TILE - ox, nbY = 27 * TILE - oy;
+        r(nbX + 4, nbY + 12, 3, 6, "#3a1c0a"); r(nbX + 19, nbY + 12, 3, 6, "#3a1c0a");
+        r(nbX, nbY, 26, 14, "#3a1c0a"); r(nbX + 2, nbY + 2, 22, 10, "#ffebc2");
+        r(nbX + 4, nbY + 4, 6, 5, "#c9382c"); r(nbX + 13, nbY + 4, 7, 4, "#3898e8");
+
+        drawWishingWell(ox, oy, tick);
+        for (const b of BUILDINGS) drawBuilding(ox, oy, b, pal, tick);
+        TREES.forEach(([tx, ty], i) => drawShadedTree(tx * TILE - ox, ty * TILE - oy, pal, tick, i));
+
+        if (tick % 16 === 0) chimneySmoke.push({ x: (11 + 12) * TILE + 6, y: 10 * TILE - 14, life: 52 });
+        for (let i = chimneySmoke.length - 1; i >= 0; i--) {
+          const s = chimneySmoke[i]; s.y -= 0.28; s.x += 0.14; s.life--;
+          if (s.life <= 0) chimneySmoke.splice(i, 1); else r(s.x - ox, s.y - oy, 5, 5, "rgba(240,232,224,0.65)");
+        }
+        for (let i = forgeSparks.length - 1; i >= 0; i--) {
+          const sp = forgeSparks[i]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06; sp.life--;
+          if (sp.life <= 0) forgeSparks.splice(i, 1); else r(sp.x - ox, sp.y - oy, 2, 2, sp.life > 10 ? "#fff8e7" : "#ff9b26");
+        }
+
+        const selected = AGENTS.find(a => a.id === state.selectedAgentId);
+        if (selected) {
+          ctx.strokeStyle = "#2563EB"; ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(selected.x * TILE - ox - 8), Math.round(selected.y * TILE - oy - 4), 16, 9);
+        }
+        for (let i = dustPuffs.length - 1; i >= 0; i--) {
+          const p = dustPuffs[i]; p.life--;
+          if (p.life <= 0) dustPuffs.splice(i, 1); else r(p.x - ox, p.y - oy, 2, 2, "#fff8e7");
+        }
+
+        const sorted = [...AGENTS].sort((a, b) => a.y - b.y);
+        for (const a of sorted) {
+          if (!a.userMoved && !a.walking && tick >= a.nextPatrolTick) {
+            a.patrolIdx = (a.patrolIdx + 1) % a.patrol.length;
+            a.targetX = a.patrol[a.patrolIdx].x; a.targetY = a.patrol[a.patrolIdx].y;
+            a.nextPatrolTick = tick + 260 + Math.floor(Math.random() * 160);
+          }
+          const dx = a.targetX - a.x, dy = a.targetY - a.y, dist = Math.hypot(dx, dy);
+          if (dist > 0.08) {
+            a.walking = true; a.x += (dx / dist) * 0.095; a.y += (dy / dist) * 0.095;
+            a.facing = dx < 0 ? -1 : 1;
+            if (tick % 10 === 0) dustPuffs.push({ x: a.x * TILE, y: a.y * TILE + 2, life: 14 });
+          } else { a.x = a.targetX; a.y = a.targetY; a.walking = false; }
+
+          const px = a.x * TILE - ox, py = a.y * TILE - oy;
+          r(px - 7, py + 1, 14, 3, "rgba(58,28,10,0.32)");
+          const img = spriteImages[a.id];
+          let frame = 0;
+          if (a.walking) frame = [2, 3, 4, 3][Math.floor(tick / 7) % 4];
+          else if (a.status === "working" || a.status === "idle") {
+            const ph = Math.floor(tick / 24) % 4;
+            frame = ph === 3 ? 5 : (ph === 1 ? 1 : 0);
+            if (a.id === "leo" && frame === 5 && tick - lastHammerSparkTick > 30) {
+              lastHammerSparkTick = tick;
+              for (let s = 0; s < 5; s++) forgeSparks.push({ x: 20 * TILE + 7, y: 21 * TILE + 1, vx: (Math.random() - 0.5) * 1.1, vy: -0.9 - Math.random() * 0.5, life: 20 });
+            }
+          } else { frame = (tick % 120 < 8) ? 1 : 0; }
+
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.save(); ctx.translate(Math.round(px), Math.round(py)); ctx.scale(a.facing, 1);
+            ctx.drawImage(img, frame * 24, 0, 24, 32, -12, -30, 24, 32);
+            ctx.restore();
+          }
+          drawSemanticBubble(px, py, a.status, tick);
+        }
+
+        if (state.season === "spring" || state.season === "summer") {
+          for (const bf of butterflies) {
+            const bx = bf.x + Math.sin(tick * 0.04 + bf.phase) * 18 - ox, by = bf.y + Math.cos(tick * 0.06 + bf.phase) * 10 - oy;
+            if (bx >= 0 && by >= 0 && bx <= canvas.width && by <= canvas.height) r(bx, by, tick % 10 < 5 ? 3 : 1, 2, bf.color);
+          }
+        }
+        ctx.fillStyle = pal.particle;
+        for (const wp of weatherParticles) {
+          wp.x = (wp.x + wp.vx) % (MAP_W * TILE); wp.y = (wp.y + wp.vy) % (MAP_H * TILE);
+          const sx = wp.x - ox, sy = wp.y - oy;
+          if (sx >= 0 && sy >= 0 && sx <= canvas.width && sy <= canvas.height) ctx.fillRect(Math.round(sx), Math.round(sy), wp.size, wp.size);
+        }
+
+        // Cozy Stardew Evening / Lantern Atmosphere in Dark Mode (vivid & crisp)
+        if (state.theme === "dark") {
+          ctx.fillStyle = "rgba(10, 18, 42, 0.22)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          for (const b of BUILDINGS) {
+            const lx = (b.x + b.w / 2) * TILE - ox;
+            const ly = (b.y + b.h - 1) * TILE - oy;
+            ctx.fillStyle = "rgba(255, 200, 90, 0.16)";
+            ctx.fillRect(Math.round(lx - 20), Math.round(ly - 14), 40, 28);
+          }
+          // Fireflies
+          for (let i = 0; i < 14; i++) {
+            const fx = (12 + i * 6) * TILE + Math.sin(tick * 0.03 + i) * 14 - ox;
+            const fy = (14 + (i % 5) * 9) * TILE + Math.cos(tick * 0.04 + i) * 10 - oy;
+            if (tick % 40 < 26) r(fx, fy, 2, 2, "#fde047");
+          }
+        }
+        renderMinimap(ox, oy);
+      }
+      requestAnimationFrame(renderWorld);
+    }
+
+    function renderMinimap(ox, oy) {
+      const pal = SEASONS[state.season];
+      miniCtx.fillStyle = pal.grassA; miniCtx.fillRect(0, 0, MAP_W, MAP_H);
+      miniCtx.fillStyle = "#4698d6"; miniCtx.fillRect(6, 40, 30, 18);
+      miniCtx.fillStyle = pal.waterA; miniCtx.fillRect(62, 40, 30, 20); miniCtx.fillRect(36, 44, 27, 2);
+      miniCtx.fillStyle = pal.dirt; miniCtx.fillRect(16, 29, 69, 2); miniCtx.fillRect(47, 19, 2, 38); miniCtx.fillRect(41, 26, 15, 11);
+      for (const b of BUILDINGS) { miniCtx.fillStyle = b.roof; miniCtx.fillRect(b.x, b.y, b.w, b.h); }
+      for (const a of AGENTS) { miniCtx.fillStyle = STATUS_META[a.status].worldColor; miniCtx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3); }
+      miniCtx.strokeStyle = "#FFFFFF"; miniCtx.lineWidth = 1;
+      miniCtx.strokeRect(Math.round(ox / TILE), Math.round(oy / TILE), Math.round(canvas.width / TILE), Math.round(canvas.height / TILE));
+      document.getElementById("minimap-coords").textContent = `${Math.round(state.camX / TILE)}, ${Math.round(state.camY / TILE)}`;
+    }
+
+    // === Canvas Drag, Hover Tooltip & Click ===
+    const tooltipEl = document.getElementById("world-tooltip");
+    let dragStart = null, camStart = null, didDrag = false;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragStart = { x: e.clientX, y: e.clientY };
+      camStart = { x: state.targetCamX, y: state.targetCamY };
+      didDrag = false; canvas.classList.add("dragging");
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (dragStart) {
+        const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+        if (Math.hypot(dx, dy) > 4) {
+          didDrag = true; state.followCam = false;
+          state.targetCamX = camStart.x - dx / state.scale; state.targetCamY = camStart.y - dy / state.scale;
+          clampCam(); tooltipEl.style.display = "none"; return;
+        }
+      }
+      if (state.activeTab !== "valley") { tooltipEl.style.display = "none"; return; }
+      const rect = canvas.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+        tooltipEl.style.display = "none"; return;
+      }
+      const ox = Math.floor(state.camX - canvas.width / 2), oy = Math.floor(state.camY - canvas.height / 2);
+      const tx = Math.floor(((e.clientX - rect.left) / state.scale + ox) / TILE);
+      const ty = Math.floor(((e.clientY - rect.top) / state.scale + oy) / TILE);
+      const hitAgent = AGENTS.find(a => Math.hypot(a.x - tx, a.y - ty) <= 1.8);
+      if (hitAgent) {
+        tooltipEl.textContent = `${hitAgent.name} · ${hitAgent.occupation} (${hitAgent.aiRole})`;
+        tooltipEl.style.left = `${e.clientX + 12}px`; tooltipEl.style.top = `${e.clientY - 28}px`; tooltipEl.style.display = "block";
+        return;
+      }
+      const hitBld = BUILDINGS.find(b => b.tab && tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h);
+      if (hitBld) {
+        tooltipEl.textContent = `${hitBld.label} — Click to open`;
+        tooltipEl.style.left = `${e.clientX + 12}px`; tooltipEl.style.top = `${e.clientY - 28}px`; tooltipEl.style.display = "block";
+        return;
+      }
+      tooltipEl.style.display = "none";
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragStart) return;
+      canvas.classList.remove("dragging");
+      const wasDrag = didDrag; dragStart = null;
+      if (wasDrag || state.activeTab !== "valley") return;
+      const rect = canvas.getBoundingClientRect();
+      const ox = Math.floor(state.camX - canvas.width / 2), oy = Math.floor(state.camY - canvas.height / 2);
+      const tx = Math.floor(((e.clientX - rect.left) / state.scale + ox) / TILE);
+      const ty = Math.floor(((e.clientY - rect.top) / state.scale + oy) / TILE);
+
+      const hitAgent = AGENTS.find(a => Math.hypot(a.x - tx, a.y - ty) <= 1.8);
+      if (hitAgent) { void openAgentChat(hitAgent.id, true); return; }
+
+      if (tx >= 43 && tx <= 45 && ty >= 26 && ty <= 28) { setActiveTab("notice"); return; }
+      const hitBld = BUILDINGS.find(b => b.tab && tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h);
+      if (hitBld) { setActiveTab(hitBld.tab); return; }
+
+      if (isWalkable(tx, ty)) {
+        const active = AGENTS.find(a => a.id === state.selectedAgentId);
+        if (active) {
+          active.userMoved = true; active.targetX = tx; active.targetY = ty;
+          void LocalDbClient.saveStatePatch({ agentPatch: { id: active.id, posX: tx, posY: ty } });
+          showToast(`${active.name} walking to (${tx}, ${ty})`);
+        }
+      }
+    });
+
+    miniCanvas.addEventListener("click", (e) => {
+      const rect = miniCanvas.getBoundingClientRect();
+      state.followCam = false;
+      state.targetCamX = ((e.clientX - rect.left) / rect.width) * MAP_W * TILE;
+      state.targetCamY = ((e.clientY - rect.top) / rect.height) * MAP_H * TILE;
+      clampCam();
+    });
+
+    // === UI Rendering (Modern Web Chrome) ===
+    function showToast(msg) {
+      const el = document.getElementById("toast-bar");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function formatMdInline(s) {
+      return escapeHtml(s)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function renderNavTabs() {
+      const pending = APPROVALS.filter(a => a.status === "pending").length;
+      const tabs = [
+        { id: "valley", label: "Village" },
+        { id: "notice", label: "Approvals", count: pending, cls: "" },
+        { id: "mail", label: "Mailbox", count: EMAILS.length, cls: "amber" },
+        { id: "guild", label: "Jira & PRs" },
+        { id: "collections", label: "Knowledge" },
+        { id: "setup", label: "Sources & Setup" }
+      ];
+      const host = document.getElementById("nav-tabs");
+      host.innerHTML = tabs.map(t => `
+        <button class="nav-tab ${state.activeTab === t.id ? "active" : ""}" data-tab="${t.id}">
+          <span>${t.label}</span>
+          ${t.count ? `<span class="nav-badge ${t.cls}">${t.count}</span>` : ""}
+        </button>
+      `).join("");
+      host.querySelectorAll(".nav-tab").forEach(b => b.addEventListener("click", () => setActiveTab(b.dataset.tab)));
+    }
+
+    function renderAgentDeck() {
+      const workingCount = AGENTS.filter(a => a.status === "working").length;
+      document.getElementById("agent-active-count").textContent = `${workingCount}/${AGENTS.length} working`;
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = AGENTS.filter(a => !q || `${a.name} ${a.occupation} ${a.aiRole} ${a.currentTicket}`.toLowerCase().includes(q));
+      const deck = document.getElementById("agent-deck");
+      deck.innerHTML = filtered.map(a => {
+        const meta = STATUS_META[a.status];
+        const isSelected = state.selectedAgentId === a.id && state.chatOpen;
+        const msgCount = state.messageCounts[a.id] ?? 1;
+        return `
+          <div class="agent-card ${isSelected ? "active" : ""}" data-agent="${a.id}">
+            <div class="agent-card-top">
+              <div class="agent-avatar"><img src="${HERO_ASSETS[a.id].portrait}" alt="${a.name}" /></div>
+              <div class="agent-meta">
+                <div class="agent-name-row">
+                  <span class="agent-name">${a.name}</span>
+                  <span class="status-pill ${meta.pill}"><span class="status-dot"></span>${meta.label}</span>
+                </div>
+                <div class="agent-role">${a.occupation} · ${a.aiRole}</div>
+              </div>
+            </div>
+            <div class="agent-ticket">${escapeHtml(a.currentTicket)}</div>
+            <div class="agent-foot">
+              <span class="agent-role">${a.zone}</span>
+              <span class="msg-count">${msgCount} msg${msgCount === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+      deck.querySelectorAll(".agent-card").forEach(el => {
+        el.addEventListener("click", () => void openAgentChat(el.dataset.agent, true));
+      });
+    }
+
+    function renderDistrictBar() {
+      const bar = document.getElementById("district-bar");
+      bar.innerHTML = DISTRICTS.map(d => `
+        <button class="chip-btn ${state.activeDistrictId === d.id ? "active" : ""}" data-dist="${d.id}">${d.label}</button>
+      `).join("");
+      bar.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const d = DISTRICTS.find(x => x.id === btn.dataset.dist);
+          if (!d) return;
+          state.activeDistrictId = d.id; state.followCam = false;
+          state.targetCamX = d.tx * TILE; state.targetCamY = d.ty * TILE;
+          renderDistrictBar();
+        });
+      });
+    }
+
+    function renderRightChatbox() {
+      const sidebar = document.getElementById("right-sidebar");
+      if (!state.chatOpen) { sidebar.classList.add("closed"); return; }
+      sidebar.classList.remove("closed");
+      const a = AGENTS.find(x => x.id === state.selectedAgentId) || AGENTS[0];
+      const meta = STATUS_META[a.status];
+      document.getElementById("chat-avatar").src = HERO_ASSETS[a.id].portrait;
+      document.getElementById("chat-name").textContent = a.name;
+      document.getElementById("chat-sub").textContent = `${a.occupation} · ${a.aiRole}`;
+      const pill = document.getElementById("chat-status-pill");
+      pill.className = `status-pill ${meta.pill}`;
+      document.getElementById("chat-status-text").textContent = meta.label;
+
+      const box = document.getElementById("chat-messages");
+      box.innerHTML = state.chatMessages.map(m => {
+        const ts = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        return `
+          <div class="chat-msg ${m.sender === "user" ? "user" : "agent"}">
+            <div class="chat-bubble">${formatMdInline(m.content)}</div>
+            <span class="chat-time">${m.sender === "user" ? "You" : a.name} · ${ts}</span>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderHub() {
+      const gameEl = document.getElementById("game-container");
+      const hubEl = document.getElementById("hub-container");
+      if (state.activeTab === "valley") {
+        gameEl.classList.remove("hidden");
+        hubEl.classList.remove("open");
+        return;
+      }
+      gameEl.classList.add("hidden");
+      hubEl.classList.add("open");
+
+      const titleEl = document.getElementById("hub-title");
+      const subEl = document.getElementById("hub-subtitle");
+      const filtersEl = document.getElementById("hub-filters");
+      const listEl = document.getElementById("hub-list");
+      const detailEl = document.getElementById("hub-detail");
+
+      if (state.activeTab === "notice") {
+        titleEl.textContent = "Approvals (HITL Queue)";
+        subEl.textContent = "Every external Jira / Bitbucket mutation pauses here for your sign-off";
+        filtersEl.innerHTML = ["pending", "approved", "rejected", "all"].map(f => `
+          <button class="chip-btn ${state.noticeFilter === f ? "active" : ""}" data-f="${f}">${f.toUpperCase()}</button>
+        `).join("");
+        filtersEl.querySelectorAll(".chip-btn").forEach(b => b.addEventListener("click", () => { state.noticeFilter = b.dataset.f; renderHub(); }));
+
+        const rows = APPROVALS.filter(a => state.noticeFilter === "all" || a.status === state.noticeFilter);
+        if (rows.length && !rows.some(r => r.id === state.selectedApprovalId)) state.selectedApprovalId = rows[0].id;
+        listEl.innerHTML = rows.length ? rows.map(r => `
+          <div class="hub-row ${r.id === state.selectedApprovalId ? "active" : ""}" data-id="${r.id}">
+            <div class="hub-row-top">
+              <span class="status-pill ${r.status === "pending" ? "st-alert" : r.status === "approved" ? "st-working" : "st-idle"}"><span class="status-dot"></span>${r.status}</span>
+              <span class="hub-row-meta">${r.time}</span>
+            </div>
+            <div class="hub-row-title">${escapeHtml(r.title)}</div>
+            <div class="hub-row-meta">${r.agent} · ${r.action}</div>
+          </div>
+        `).join("") : `<div class="hub-row"><div class="hub-row-meta">No items in "${state.noticeFilter}".</div></div>`;
+        listEl.querySelectorAll(".hub-row[data-id]").forEach(el => el.addEventListener("click", () => { state.selectedApprovalId = el.dataset.id; renderHub(); }));
+
+        const item = APPROVALS.find(a => a.id === state.selectedApprovalId) || rows[0];
+        if (!item) { detailEl.innerHTML = `<p class="detail-p">Select an item to inspect.</p>`; return; }
+        detailEl.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="status-pill ${item.status === "pending" ? "st-alert" : "st-working"}"><span class="status-dot"></span>${item.risk} · ${item.status}</span>
+            <span class="hub-row-meta">${item.agent} · ${item.action}</span>
+          </div>
+          <h3 class="detail-h3">${escapeHtml(item.title)}</h3>
+          <p class="detail-p">${escapeHtml(item.summary)}</p>
+          <div class="code-well">${item.diff.map(d => `<span class="diff-${d.type}">${escapeHtml(d.text)}</span>`).join("")}</div>
+          ${item.status === "pending" ? `
+            <div style="display:flex;gap:10px;">
+              <button class="btn-web success" id="btn-apr-yes">Approve & Execute</button>
+              <button class="btn-web danger" id="btn-apr-no">Reject Mutation</button>
+            </div>
+          ` : `<p class="hub-row-meta">Finalized at ${item.time}.</p>`}
+        `;
+        const y = document.getElementById("btn-apr-yes"), n = document.getElementById("btn-apr-no");
+        if (y) y.addEventListener("click", () => decideApproval(item.id, "approved"));
+        if (n) n.addEventListener("click", () => decideApproval(item.id, "rejected"));
+      } else if (state.activeTab === "mail") {
+        titleEl.textContent = "Mailbox — webmail.mgm-tp.com";
+        subEl.textContent = "Synced Bitbucket & Jira notification emails with AI summaries";
+        filtersEl.innerHTML = "";
+        listEl.innerHTML = EMAILS.map(m => `
+          <div class="hub-row ${m.id === state.selectedMailId ? "active" : ""}" data-id="${m.id}">
+            <div class="hub-row-top"><span class="status-pill st-input"><span class="status-dot"></span>${m.folder}</span><span class="hub-row-meta">${m.time}</span></div>
+            <div class="hub-row-title">${escapeHtml(m.subject)}</div>
+            <div class="hub-row-meta">${m.from}</div>
+          </div>
+        `).join("");
+        listEl.querySelectorAll(".hub-row").forEach(el => el.addEventListener("click", () => { state.selectedMailId = el.dataset.id; renderHub(); }));
+        const mail = EMAILS.find(m => m.id === state.selectedMailId) || EMAILS[0];
+        detailEl.innerHTML = `
+          <h3 class="detail-h3">${escapeHtml(mail.subject)}</h3>
+          <div class="hub-row-meta">From: ${mail.from} · ${mail.time}</div>
+          <div class="ai-box"><div class="ai-box-label">Aria (Postmaster) Summary</div><p class="detail-p">${escapeHtml(mail.aiSummary)}</p></div>
+          <div class="detail-p"><h4>Email Details</h4><ul>${mail.body.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ul></div>
+          <div class="hub-row-meta">Source: ${mail.source}</div>
+        `;
+      } else if (state.activeTab === "guild") {
+        titleEl.textContent = "Jira & PRs — jira.schwarz";
+        subEl.textContent = "Active sprint tickets rendered cleanly in Markdown";
+        filtersEl.innerHTML = "";
+        listEl.innerHTML = JIRA_TICKETS.map(t => `
+          <div class="hub-row ${t.id === state.selectedJiraId ? "active" : ""}" data-id="${t.id}">
+            <div class="hub-row-top"><span class="status-pill ${STATUS_META[t.status].pill}"><span class="status-dot"></span>${t.id}</span><span class="hub-row-meta">${t.priority}</span></div>
+            <div class="hub-row-title">${escapeHtml(t.title)}</div>
+            <div class="hub-row-meta">Assignee: ${t.assignee}</div>
+          </div>
+        `).join("");
+        listEl.querySelectorAll(".hub-row").forEach(el => el.addEventListener("click", () => { state.selectedJiraId = el.dataset.id; renderHub(); }));
+        const t = JIRA_TICKETS.find(x => x.id === state.selectedJiraId) || JIRA_TICKETS[0];
+        detailEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="status-pill ${STATUS_META[t.status].pill}"><span class="status-dot"></span>${t.id}</span>
+            <span class="hub-row-meta">Assignee: ${t.assignee} · Priority: ${t.priority}</span>
+          </div>
+          <h3 class="detail-h3">${escapeHtml(t.title)}</h3>
+          <div class="detail-p"><h4>Specification</h4><p>${escapeHtml(t.markdown.overview)}</p><h4>Acceptance Checklist</h4><ul>${t.markdown.checklist.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>
+          <div class="code-well"><span class="diff-ctx">${escapeHtml(t.markdown.snippet)}</span></div>
+        `;
+      } else if (state.activeTab === "collections") {
+        if (state.khBrief && Array.isArray(state.khBrief.clusters) && state.khBrief.clusters.length > 0) {
+          titleEl.textContent = "KnowledgeHub Live Work Graph (localhost:4810)";
+          subEl.textContent = `${state.khBrief.clusters.length} unified Jira / Bitbucket / Outlook clusters`;
+          const khBuckets = [
+            ["all", "All"],
+            ["must_act_today", "Must Act"],
+            ["prs_and_reviews", "PRs"],
+            ["waiting_blocked", "Waiting"],
+            ["fyi_signals", "FYI"]
+          ];
+          filtersEl.innerHTML = khBuckets.map(([id, lbl]) => `
+            <button class="chip-btn ${state.khBucket === id ? "active" : ""}" data-khb="${id}">${lbl}</button>
+          `).join("") + `<button class="btn-web primary" id="btn-kh-sync-db">Sync to SQLite</button>`;
+          filtersEl.querySelectorAll("[data-khb]").forEach(b => b.addEventListener("click", () => { state.khBucket = b.dataset.khb; renderHub(); }));
+          const syncBtn = document.getElementById("btn-kh-sync-db");
+          if (syncBtn) syncBtn.addEventListener("click", async () => {
+            try {
+              const res = await fetch(`${API_BASE}/api/knowledge-hub/sync`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+              const data = await res.json();
+              if (data.ok && data.brief) { state.khBrief = data.brief; state.khNotes = data.notes || {}; showToast(`Synced ${data.syncedCount} clusters to SQLite`); renderHub(); }
+            } catch { showToast("Sync failed"); }
+          });
+
+          const rows = state.khBrief.clusters.filter(c => state.khBucket === "all" || c.bucket === state.khBucket);
+          if (rows.length && !rows.some(c => c.cluster_key === state.selectedKhKey)) state.selectedKhKey = rows[0].cluster_key;
+          listEl.innerHTML = rows.map(c => `
+            <div class="hub-row ${c.cluster_key === state.selectedKhKey ? "active" : ""}" data-kh="${escapeHtml(c.cluster_key)}">
+              <div class="hub-row-top">
+                <span class="status-pill ${c.bucket === "must_act_today" ? "st-alert" : c.bucket === "prs_and_reviews" ? "st-input" : "st-working"}"><span class="status-dot"></span>${c.display_id}</span>
+                <span class="hub-row-meta">score ${c.score}</span>
+              </div>
+              <div class="hub-row-title">${escapeHtml(c.title)}</div>
+              <div class="hub-row-meta">Jira ${c.counts.jira} · PRs ${c.counts.bitbucket} · Mail ${c.counts.outlook}</div>
+            </div>
+          `).join("");
+          listEl.querySelectorAll("[data-kh]").forEach(el => el.addEventListener("click", () => { state.selectedKhKey = el.dataset.kh; renderHub(); }));
+          const cl = rows.find(c => c.cluster_key === state.selectedKhKey) || rows[0];
+          if (!cl) { detailEl.innerHTML = `<p class="detail-p">No clusters in this bucket.</p>`; return; }
+          const noteVal = (state.khNotes[cl.cluster_key] && state.khNotes[cl.cluster_key].content) || "";
+          detailEl.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="status-pill st-working"><span class="status-dot"></span>${cl.display_id} · ${cl.status}</span>
+              <a href="${escapeHtml(cl.primary_url)}" target="_blank" class="btn-web">Open Source</a>
+            </div>
+            <h3 class="detail-h3">${escapeHtml(cl.title)}</h3>
+            <p class="detail-p">Bucket: <strong>${cl.bucket}</strong> · State: <strong>${cl.user_state}</strong></p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${["active", "in_progress", "snoozed", "done"].map(st => `<button class="chip-btn ${cl.user_state === st ? "active" : ""}" data-khst="${st}">${st}</button>`).join("")}
+            </div>
+            <textarea id="kh-note-box" class="chat-textarea" rows="3" placeholder="Cluster note...">${escapeHtml(noteVal)}</textarea>
+            <div><button class="btn-web primary" id="btn-kh-save-note">Save Note to KnowledgeHub</button></div>
+          `;
+          detailEl.querySelectorAll("[data-khst]").forEach(b => b.addEventListener("click", async () => {
+            try {
+              const res = await fetch(`${API_BASE}/api/knowledge-hub/clusters/${encodeURIComponent(cl.cluster_key)}/state`, {
+                method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_state: b.dataset.khst })
+              });
+              const d = await res.json();
+              if (d.ok && d.brief) { state.khBrief = d.brief; renderHub(); showToast(`Updated ${cl.display_id} -> ${b.dataset.khst}`); }
+            } catch {}
+          }));
+          const sn = document.getElementById("btn-kh-save-note");
+          if (sn) sn.addEventListener("click", async () => {
+            const val = document.getElementById("kh-note-box").value;
+            try {
+              const res = await fetch(`${API_BASE}/api/knowledge-hub/clusters/${encodeURIComponent(cl.cluster_key)}/note`, {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: val })
+              });
+              const d = await res.json();
+              if (d.ok && d.note) { state.khNotes[cl.cluster_key] = d.note; showToast("Saved note to KnowledgeHub"); }
+            } catch {}
+          });
+        } else {
+          titleEl.textContent = "Knowledge Hub";
+          subEl.textContent = "Architecture decisions, runbooks, and RAG docs curated by Mina";
+          filtersEl.innerHTML = "";
+          listEl.innerHTML = COLLECTIONS.map(c => `
+            <div class="hub-row ${c.id === state.selectedCollectionId ? "active" : ""}" data-id="${c.id}">
+              <div class="hub-row-top"><span class="status-pill st-working"><span class="status-dot"></span>${c.category}</span><span class="hub-row-meta">${c.updated}</span></div>
+              <div class="hub-row-title">${escapeHtml(c.title)}</div>
+            </div>
+          `).join("");
+          listEl.querySelectorAll(".hub-row").forEach(el => el.addEventListener("click", () => { state.selectedCollectionId = el.dataset.id; renderHub(); }));
+          const col = COLLECTIONS.find(c => c.id === state.selectedCollectionId) || COLLECTIONS[0];
+          detailEl.innerHTML = `
+            <span class="status-pill st-working" style="align-self:flex-start;"><span class="status-dot"></span>${col.category}</span>
+            <h3 class="detail-h3">${escapeHtml(col.title)}</h3>
+            <div class="hub-row-meta">${col.updated}</div>
+            <p class="detail-p">${escapeHtml(col.summary)}</p>
+          `;
+        }
+      } else if (state.activeTab === "setup") {
+        titleEl.textContent = "Sources & .env Setup";
+        subEl.textContent = "Connected Jira, Bitbucket, Outlook & Telegram Bot integrations";
+        filtersEl.innerHTML = "";
+        listEl.innerHTML = SOURCES.map(s => `
+          <div class="hub-row ${s.id === state.selectedSourceId ? "active" : ""}" data-id="${s.id}">
+            <div class="hub-row-top"><span class="status-pill ${STATUS_META[s.status].pill}"><span class="status-dot"></span>${s.label}</span><span class="hub-row-meta">${s.host}</span></div>
+            <div class="hub-row-title">${escapeHtml(s.name)}</div>
+          </div>
+        `).join("");
+        listEl.querySelectorAll(".hub-row").forEach(el => el.addEventListener("click", () => { state.selectedSourceId = el.dataset.id; renderHub(); }));
+        const src = SOURCES.find(s => s.id === state.selectedSourceId) || SOURCES[0];
+        detailEl.innerHTML = `
+          <span class="status-pill ${STATUS_META[src.status].pill}" style="align-self:flex-start;"><span class="status-dot"></span>${src.label}</span>
+          <h3 class="detail-h3">${escapeHtml(src.name)} (${src.host})</h3>
+          <p class="detail-p">${escapeHtml(src.detail)}</p>
+          ${src.status === "setup" ? `<div><button class="btn-web success" id="btn-connect-tg">Detect Chat ID & Connect</button></div>` : `<p class="hub-row-meta">Health check passed. Sync active.</p>`}
+        `;
+        const tgBtn = document.getElementById("btn-connect-tg");
+        if (tgBtn) tgBtn.addEventListener("click", () => {
+          src.status = "working"; src.label = "Connected"; src.detail = "Chat ID detected and saved to .env.";
+          const kai = AGENTS.find(a => a.id === "kai");
+          if (kai) { kai.status = "working"; void LocalDbClient.saveStatePatch({ agentPatch: { id: "kai", status: "working" } }); }
+          showToast("Telegram Bot connected!");
+          renderAll();
+        });
+      }
+    }
+
+    function decideApproval(id, decision) {
+      const item = APPROVALS.find(a => a.id === id);
+      if (!item || item.status !== "pending") return;
+      item.status = decision;
+      if (decision === "approved") {
+        state.gold += 120;
+        const ag = AGENTS.find(a => a.id === item.agent);
+        if (ag && ag.status === "alert") ag.status = "working";
+        void LocalDbClient.saveStatePatch({ gold: state.gold, agentPatch: ag ? { id: ag.id, status: ag.status } : undefined });
+        showToast(`Approved ${item.id}`);
+      } else {
+        showToast(`Rejected ${item.id}`);
+      }
+      renderAll();
+    }
+
+    function setActiveTab(tabId) {
+      state.activeTab = tabId;
+      renderAll();
+    }
+
+    async function openAgentChat(agentId, focusCam = false) {
+      state.selectedAgentId = agentId;
+      state.chatOpen = true;
+      if (focusCam) state.followCam = true;
+      void LocalDbClient.saveStatePatch({ selectedAgentId: agentId });
+      state.chatMessages = await LocalDbClient.listMessages(agentId);
+      state.messageCounts[agentId] = state.chatMessages.length;
+      renderAgentDeck();
+      renderRightChatbox();
+    }
+
+    async function sendChatMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const agentId = state.selectedAgentId;
+      const inputEl = document.getElementById("chat-input");
+      inputEl.value = "";
+      const res = await LocalDbClient.sendMessage(agentId, trimmed);
+      state.chatMessages = await LocalDbClient.listMessages(agentId);
+      state.messageCounts[agentId] = state.chatMessages.length;
+      if (/well/i.test(trimmed)) {
+        const a = AGENTS.find(x => x.id === agentId);
+        if (a) { a.userMoved = true; a.targetX = 46; a.targetY = 34; state.followCam = true; }
+      }
+      renderAgentDeck();
+      renderRightChatbox();
+      if (res && res.liveModelUsed) showToast("Replied via OmniRoute + Local SQLite DB");
+    }
+
+    function setSeason(season) {
+      state.season = season;
+      document.documentElement.setAttribute("data-season", season);
+      document.querySelectorAll("[data-season]").forEach(b => b.classList.toggle("active", b.dataset.season === season));
+      void LocalDbClient.saveStatePatch({ season });
+    }
+
+    function renderAll() {
+      renderNavTabs();
+      renderAgentDeck();
+      renderDistrictBar();
+      renderHub();
+      renderRightChatbox();
+    }
+
+    // === Events ===
+    document.getElementById("agent-search").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderAgentDeck();
+    });
+
+    document.querySelectorAll("[data-season]").forEach(btn => btn.addEventListener("click", () => setSeason(btn.dataset.season)));
+
+    document.getElementById("btn-zoom-toggle").addEventListener("click", (e) => {
+      state.scale = state.scale === 2 ? 3 : 2;
+      e.target.textContent = `${state.scale}x`;
+      resizeCanvas(); clampCam();
+    });
+
+    document.getElementById("btn-close-chat").addEventListener("click", () => {
+      state.chatOpen = false;
+      renderAgentDeck();
+      renderRightChatbox();
+    });
+
+    document.getElementById("btn-chat-focus").addEventListener("click", () => { setActiveTab("valley"); state.followCam = true; });
+    document.getElementById("btn-chat-well").addEventListener("click", () => {
+      const a = AGENTS.find(x => x.id === state.selectedAgentId);
+      if (!a) return;
+      setActiveTab("valley");
+      a.userMoved = true; a.targetX = 46 + (AGENTS.indexOf(a) % 3); a.targetY = 34; state.followCam = true;
+      void LocalDbClient.saveStatePatch({ agentPatch: { id: a.id, posX: a.targetX, posY: a.targetY } });
+      showToast(`${a.name} walking to Town Well`);
+    });
+    document.getElementById("btn-chat-home").addEventListener("click", () => {
+      const a = AGENTS.find(x => x.id === state.selectedAgentId);
+      if (!a) return;
+      setActiveTab("valley");
+      a.userMoved = false; a.targetX = a.homeX; a.targetY = a.homeY; state.followCam = true;
+      void LocalDbClient.saveStatePatch({ agentPatch: { id: a.id, posX: a.homeX, posY: a.homeY } });
+      showToast(`${a.name} returning to ${a.zone}`);
+    });
+
+    document.getElementById("btn-send-chat").addEventListener("click", () => void sendChatMessage(document.getElementById("chat-input").value));
+    document.getElementById("chat-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        void sendChatMessage(e.target.value);
+      }
+    });
+    document.querySelectorAll(".prompt-chip").forEach(btn => btn.addEventListener("click", () => void sendChatMessage(btn.dataset.prompt)));
+
+    document.getElementById("btn-export-json").addEventListener("click", async () => {
+      const snap = await LocalDbClient.exportSnapshot();
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `virtual-helpers-supabase-export-${Date.now()}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast("Exported Supabase-ready JSON snapshot");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      keysDown.add(e.key);
+      if (tourState.active) {
+        if (e.key === "ArrowRight") { e.preventDefault(); nextTourStep(); return; }
+        if (e.key === "ArrowLeft")  { e.preventDefault(); prevTourStep(); return; }
+        if (e.key === "Escape")     { e.preventDefault(); void endTour(true); return; }
+      }
+      if (e.key === "Escape" && state.chatOpen) {
+        state.chatOpen = false;
+        renderAgentDeck();
+        renderRightChatbox();
+      }
+    });
+    window.addEventListener("keyup", (e) => keysDown.delete(e.key));
+
+    // === Interactive Onboarding Tour (Anchored Tooltips + 3x Close-Up Shots) ===
+    const TOUR_STEPS = [
+      {
+        mode: "closeup", tx: 48, ty: 31, zoom: 3,
+        title: "Welcome to Virtual Helpers Village",
+        body: "This sunlit 96×64 Stardew-style valley is your AI team's live workspace. Drag anywhere or use WASD/Arrows to explore, or use the floating district pills to jump straight to any landmark."
+      },
+      {
+        mode: "closeup", agentId: "claude", zoom: 3,
+        title: "Close-Up: Claude at the Paddy Fields",
+        body: "Each character's outfit and district match their engineering role. Claude is the Master Farmer & Lead Architect, currently refactoring SCOWFM-36378 beside the irrigated rice terraces."
+      },
+      {
+        mode: "closeup", agentId: "leo", zoom: 3,
+        title: "Close-Up: Leo at the Blacksmith Forge",
+        body: "Leo is the Village Blacksmith (Build & CI). Watch live anvil sparks fly as he runs builds—click any walkable path tile in the village to walk a selected agent there."
+      },
+      {
+        mode: "closeup", agentId: "sage", zoom: 3,
+        title: "Close-Up: Sage & Live Status Signals",
+        body: "Sage is the Town Magistrate (Code Reviewer) guarding PR #208. Colored status badges tell you at a glance when agents are Working, Idle, Need Input, Need Setup, or awaiting Approval."
+      },
+      {
+        mode: "element", selector: "#left-sidebar", placement: "right", zoom: 2,
+        title: "Left Sidebar: Your Agent Deck",
+        body: "Browse and filter all 6 agents here with crisp, eye-friendly web typography. Clicking any agent focuses the village camera on them and opens their dedicated chatbox."
+      },
+      {
+        mode: "element", selector: "#right-sidebar", placement: "left", openChat: "claude", zoom: 2,
+        title: "Right Sidebar: Persistent Agent Chatbox",
+        body: "Give instructions, ask for ticket summaries, or send quick map commands ('Walk to Well'). Every message is saved to your local SQLite / IndexedDB database."
+      },
+      {
+        mode: "element", selector: "#nav-tabs", placement: "bottom", zoom: 2,
+        title: "Clean Web Hub & Supabase-Ready DB",
+        body: "Switch to Approvals, Mailbox, Jira & PRs, Knowledge, or Sources & Setup for comfortable reading. Use Export JSON anytime to migrate your local DB snapshot to Supabase."
+      }
+    ];
+
+    const tourState = { active: false, index: 0 };
+
+    function setZoomScale(nextScale) {
+      if (state.scale === nextScale) return;
+      state.scale = nextScale;
+      const btn = document.getElementById("btn-zoom-toggle");
+      if (btn) btn.textContent = `${state.scale}x`;
+      resizeCanvas();
+      clampCam();
+    }
+
+    async function startTour(stepIdx = 0) {
+      tourState.active = true;
+      tourState.index = stepIdx;
+      document.getElementById("tour-layer").classList.add("active");
+      await renderTourStep();
+    }
+
+    async function endTour(markDone = true) {
+      tourState.active = false;
+      document.getElementById("tour-layer").classList.remove("active");
+      setZoomScale(2);
+      if (markDone) {
+        await LocalDbClient.idbPut("kv", true, "onboarding_completed");
+      }
+    }
+
+    function nextTourStep() {
+      if (tourState.index >= TOUR_STEPS.length - 1) { void endTour(true); return; }
+      tourState.index += 1;
+      void renderTourStep();
+    }
+
+    function prevTourStep() {
+      if (tourState.index <= 0) return;
+      tourState.index -= 1;
+      void renderTourStep();
+    }
+
+    async function renderTourStep() {
+      const step = TOUR_STEPS[tourState.index];
+      if (!step) return;
+
+      if (step.zoom) setZoomScale(step.zoom);
+
+      if (step.mode === "closeup") {
+        setActiveTab("valley");
+        if (step.agentId) {
+          state.selectedAgentId = step.agentId;
+          state.followCam = true;
+          const ag = AGENTS.find(a => a.id === step.agentId);
+          if (ag) {
+            state.targetCamX = ag.x * TILE;
+            state.targetCamY = ag.y * TILE;
+            state.camX = state.targetCamX;
+            state.camY = state.targetCamY;
+          }
+          renderAgentDeck();
+        } else {
+          state.followCam = false;
+          state.targetCamX = step.tx * TILE;
+          state.targetCamY = step.ty * TILE;
+          state.camX = state.targetCamX;
+          state.camY = state.targetCamY;
+        }
+        clampCam();
+      } else if (step.openChat) {
+        await openAgentChat(step.openChat, false);
+      }
+
+      document.getElementById("tour-step-pill").textContent = `Step ${tourState.index + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById("tour-closeup-pill").classList.toggle("show", step.mode === "closeup");
+      document.getElementById("tour-title").textContent = step.title;
+      document.getElementById("tour-body").textContent = step.body;
+
+      const heroEl = document.getElementById("tour-hero");
+      if (step.mode === "closeup" && step.agentId) {
+        const ag = AGENTS.find(a => a.id === step.agentId);
+        const meta = STATUS_META[ag.status];
+        document.getElementById("tour-hero-img").src = HERO_ASSETS[ag.id].portrait;
+        document.getElementById("tour-hero-name").textContent = ag.name;
+        document.getElementById("tour-hero-role").textContent = `${ag.occupation} · ${ag.aiRole}`;
+        document.getElementById("tour-hero-pill").className = `status-pill ${meta.pill}`;
+        document.getElementById("tour-hero-status").textContent = meta.label;
+        heroEl.classList.add("show");
+      } else {
+        heroEl.classList.remove("show");
+      }
+
+      document.getElementById("tour-dots").innerHTML = TOUR_STEPS.map((_, idx) =>
+        `<span class="tour-dot ${idx === tourState.index ? "active" : ""}"></span>`
+      ).join("");
+      document.getElementById("btn-tour-prev").style.display = tourState.index === 0 ? "none" : "inline-flex";
+      document.getElementById("btn-tour-next").textContent = tourState.index === TOUR_STEPS.length - 1 ? "Start Exploring" : "Next";
+
+      requestAnimationFrame(positionTourElements);
+    }
+
+    function positionTourElements() {
+      if (!tourState.active) return;
+      const step = TOUR_STEPS[tourState.index];
+      const spot = document.getElementById("tour-spotlight");
+      const card = document.getElementById("tour-card");
+      const pad = 16;
+      const cw = card.offsetWidth || 344;
+      const ch = card.offsetHeight || 220;
+
+      let rect;
+      if (step.mode === "closeup") {
+        const gc = document.getElementById("game-container").getBoundingClientRect();
+        const w = 236, h = 188;
+        rect = {
+          left: gc.left + (gc.width - w) / 2,
+          top: gc.top + (gc.height - h) / 2 - 12,
+          width: w,
+          height: h
+        };
+        spot.classList.add("closeup");
+      } else {
+        const el = document.querySelector(step.selector);
+        const raw = el ? el.getBoundingClientRect() : { left: 20, top: 80, width: 260, height: 300 };
+        rect = {
+          left: raw.left - 6,
+          top: raw.top - 6,
+          width: raw.width + 12,
+          height: raw.height + 12
+        };
+        spot.classList.remove("closeup");
+      }
+
+      spot.style.left = `${Math.round(rect.left)}px`;
+      spot.style.top = `${Math.round(rect.top)}px`;
+      spot.style.width = `${Math.round(rect.width)}px`;
+      spot.style.height = `${Math.round(rect.height)}px`;
+
+      let cardX, cardY;
+      const place = step.mode === "closeup" ? "right" : (step.placement || "bottom");
+      if (place === "right") {
+        cardX = rect.left + rect.width + 16;
+        cardY = rect.top + 12;
+        if (cardX + cw > window.innerWidth - pad) cardX = rect.left - cw - 16;
+      } else if (place === "left") {
+        cardX = rect.left - cw - 16;
+        cardY = rect.top + 24;
+        if (cardX < pad) cardX = rect.left + rect.width + 16;
+      } else {
+        cardX = rect.left + (rect.width - cw) / 2;
+        cardY = rect.top + rect.height + 16;
+      }
+
+      cardX = Math.max(pad, Math.min(window.innerWidth - cw - pad, cardX));
+      cardY = Math.max(pad, Math.min(window.innerHeight - ch - pad, cardY));
+      card.style.left = `${Math.round(cardX)}px`;
+      card.style.top = `${Math.round(cardY)}px`;
+    }
+
+    function applyTheme(nextTheme) {
+      state.theme = nextTheme === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = state.theme;
+      localStorage.setItem("virtual-helpers-theme", state.theme);
+      const btn = document.getElementById("btn-theme-toggle");
+      if (btn) btn.textContent = state.theme === "dark" ? "Light" : "Dark";
+      void LocalDbClient.idbPut("kv", state.theme, "theme");
+    }
+
+    document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+      applyTheme(state.theme === "dark" ? "light" : "dark");
+    });
+
+    document.getElementById("btn-start-tour").addEventListener("click", () => void startTour(0));
+    document.getElementById("btn-tour-skip").addEventListener("click", () => void endTour(true));
+    document.getElementById("btn-tour-next").addEventListener("click", nextTourStep);
+    document.getElementById("btn-tour-prev").addEventListener("click", prevTourStep);
+    window.addEventListener("resize", positionTourElements);
+
+    // === Boot ===
+    (async () => {
+      const savedLocalTheme = localStorage.getItem("virtual-helpers-theme");
+      applyTheme(savedLocalTheme === "dark" ? "dark" : "light");
+      const boot = await LocalDbClient.init();
+      const dot = document.getElementById("db-dot");
+      const lbl = document.getElementById("db-label");
+      if (LocalDbClient.mode === "sqlite") {
+        dot.classList.remove("offline");
+        lbl.textContent = "SQLite :4100";
+      } else {
+        dot.classList.add("offline");
+        lbl.textContent = "IndexedDB Local";
+      }
+      if (boot && boot.state) {
+        state.season = boot.state.season || "spring";
+        state.gold = boot.state.gold ?? 1240;
+        state.selectedAgentId = boot.state.selectedAgentId || "claude";
+        document.documentElement.setAttribute("data-season", state.season);
+        document.querySelectorAll("[data-season]").forEach(b => b.classList.toggle("active", b.dataset.season === state.season));
+      }
+      if (boot && Array.isArray(boot.agents)) {
+        for (const remote of boot.agents) {
+          const local = AGENTS.find(a => a.id === remote.id);
+          if (local) {
+            local.status = remote.status;
+            local.currentTicket = remote.currentTicket;
+            local.x = remote.posX ?? local.homeX;
+            local.y = remote.posY ?? local.homeY;
+            local.targetX = local.x;
+            local.targetY = local.y;
+          }
+        }
+      }
+      if (boot && boot.messageCounts) state.messageCounts = boot.messageCounts;
+      if (LocalDbClient.mode === "sqlite") {
+        try {
+          const khRes = await fetch(`${API_BASE}/api/knowledge-hub/brief`);
+          if (khRes.ok) {
+            const khData = await khRes.json();
+            if (khData.ok && khData.brief) {
+              state.khBrief = khData.brief;
+              state.khNotes = khData.notes || {};
+            }
+          }
+        } catch {}
+      }
+      await openAgentChat(state.selectedAgentId, false);
+      renderAll();
+      requestAnimationFrame(renderWorld);
+
+      const tourDone = await LocalDbClient.idbGet("kv", "onboarding_completed");
+      if (!tourDone) {
+        setTimeout(() => void startTour(0), 350);
+      }
+    })();
+  </script>
+</body>
+</html>

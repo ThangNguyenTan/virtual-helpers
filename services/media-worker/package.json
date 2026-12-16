@@ -1,0 +1,16 @@
+{
+  "name": "@virtual-office/media-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@virtual-office/shared-db": "workspace:*",
+    "@virtual-office/shared-types": "workspace:*"
+  }
+}
