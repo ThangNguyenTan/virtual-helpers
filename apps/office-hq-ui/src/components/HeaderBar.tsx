@@ -1,10 +1,13 @@
 import { type HqView, useHqStore } from '@virtual-office/hq-state';
 import { Badge, PillBar } from '@virtual-office/ui-kit';
 import {
+  Compass,
   Menu,
   Moon,
   Network,
   Palette,
+  PanelLeft,
+  PanelRight,
   Plus,
   RefreshCw,
   Search,
@@ -24,21 +27,23 @@ export function HeaderBar({
 }: {
   onOpenCommandPalette: () => void;
 }) {
-  const {
-    snapshot,
-    autoRefresh,
-    toggleAutoRefresh,
-    fetchDashboard,
-    simulateApproval,
-    lastSyncedAt,
-    error,
-    activeView,
-    setActiveView,
-    envState,
-    khConnected,
-    khBrief,
-    setTourActive,
-  } = useHqStore();
+  const snapshot = useHqStore((s) => s.snapshot);
+  const autoRefresh = useHqStore((s) => s.autoRefresh);
+  const toggleAutoRefresh = useHqStore((s) => s.toggleAutoRefresh);
+  const fetchDashboard = useHqStore((s) => s.fetchDashboard);
+  const simulateApproval = useHqStore((s) => s.simulateApproval);
+  const lastSyncedAt = useHqStore((s) => s.lastSyncedAt);
+  const error = useHqStore((s) => s.error);
+  const activeView = useHqStore((s) => s.activeView);
+  const setActiveView = useHqStore((s) => s.setActiveView);
+  const envState = useHqStore((s) => s.envState);
+  const khConnected = useHqStore((s) => s.khConnected);
+  const khBrief = useHqStore((s) => s.khBrief);
+  const setTourActive = useHqStore((s) => s.setTourActive);
+  const deckSidebarOpen = useHqStore((s) => s.deckSidebarOpen);
+  const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
+  const chatDrawerOpen = useHqStore((s) => s.chatDrawerOpen);
+  const toggleChatDrawer = useHqStore((s) => s.toggleChatDrawer);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
@@ -102,31 +107,43 @@ export function HeaderBar({
   const needsEnvDot = Boolean(envState && !envState.exists);
 
   return (
-    <header id="vh-top-nav" className="vo-header-glass sticky top-0 z-30">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-3">
-        {/* Left: Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => setActiveView('office')}
-          className="flex cursor-pointer items-center gap-2.5 text-left"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0075DE] text-[12px] font-bold tracking-tight text-white">
-            VH
-          </span>
-          <div className="hidden sm:block">
-            <span className="vo-display block text-[16px] font-bold tracking-tight text-[#191919]">
-              virtual office
+    <header id="vh-top-nav" className="vo-header-glass sticky top-0 z-30 h-14">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-6">
+        {/* Left: Sessions Toggle + Wordmark */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleDeckSidebar}
+            aria-label={deckSidebarOpen ? 'Hide sessions sidebar' : 'Show sessions sidebar'}
+            aria-pressed={deckSidebarOpen}
+            title="Toggle sessions sidebar (Ctrl+B)"
+            className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+              deckSidebarOpen
+                ? 'text-[#171717]'
+                : 'text-[#737373] hover:text-[#171717]'
+            }`}
+          >
+            <PanelLeft className="h-4 w-4 stroke-[1.5]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('office')}
+            className="inline-flex cursor-pointer items-center gap-2 text-left"
+          >
+            <img
+              src="/favicon.svg"
+              alt=""
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] shrink-0 rounded-[5px]"
+            />
+            <span className="text-[15px] font-medium text-[#171717]">
+              Virtual Helpers
             </span>
-            <span className="block text-[11px] font-medium text-[#615D59]">
-              {menuActiveLabel ? `${menuActiveLabel} · ` : 'HQ Studio'}
-              {lastSyncedAt
-                ? ` ${new Date(lastSyncedAt).toLocaleTimeString()}`
-                : ''}
-            </span>
-          </div>
-        </button>
+          </button>
+        </div>
 
-        {/* Center: Compact 3-Item Airbnb PillBar */}
+        {/* Center: Primary Navigation */}
         <PillBar
           activeId={activePill}
           onChange={(id) => setActiveView(id as HqView)}
@@ -147,35 +164,19 @@ export function HeaderBar({
             },
             { id: 'knowledge', label: 'Knowledge' },
           ]}
-          trailingAction={
-            <button
-              type="button"
-              onClick={() => {
-                if (activeView !== 'office' && activeView !== 'operations') {
-                  setActiveView('operations');
-                }
-                void simulateApproval();
-              }}
-              title="Simulate HITL Action"
-              aria-label="Simulate HITL Action"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[#0075DE] text-white transition-colors hover:bg-[#005BAB] active:scale-[0.96]"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          }
         />
 
-        {/* Right: KnowledgeHub Pill + Tour + Ctrl+K + Dark Mode + Menu */}
+        {/* Right: Quiet Utility Controls */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveView('knowledge')}
-            className="vo-control hidden cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#191919] transition lg:inline-flex"
+            className="vo-control hidden h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] lg:inline-flex"
             title="Open Live KnowledgeHub Work Graph (:4810)"
           >
             <span
-              className={`h-2 w-2 rounded-full ${
-                khConnected ? 'bg-[#1AAE39]' : 'bg-[#A39E98]'
+              className={`h-1.5 w-1.5 rounded-full ${
+                khConnected ? 'bg-[#16a34a]' : 'bg-[#8e8e93]'
               }`}
             />
             <span>
@@ -186,23 +187,12 @@ export function HeaderBar({
 
           <button
             type="button"
-            onClick={() => {
-              setActiveView('office');
-              setTourActive(true);
-            }}
-            className="vo-control hidden cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#31302E] transition md:inline-flex"
-          >
-            ? Tour
-          </button>
-
-          <button
-            type="button"
             onClick={onOpenCommandPalette}
-            className="vo-control hidden cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-[#6A6A6A] transition hover:text-[#191919] md:inline-flex"
+            className="vo-control hidden h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] md:inline-flex"
           >
-            <Search className="h-3.5 w-3.5" />
-            <span>Jump...</span>
-            <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#717171]">
+            <Search className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+            <span>Search</span>
+            <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-[#737373]">
               Ctrl K
             </kbd>
           </button>
@@ -212,13 +202,28 @@ export function HeaderBar({
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#222222] transition"
+            className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
           >
             {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-[#F59E0B]" />
+              <Sun className="h-4 w-4 stroke-[1.5]" />
             ) : (
-              <Moon className="h-4 w-4 text-[#475569]" />
+              <Moon className="h-4 w-4 stroke-[1.5]" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleChatDrawer}
+            aria-label={chatDrawerOpen ? 'Hide agent chat sidebar' : 'Show agent chat sidebar'}
+            aria-pressed={chatDrawerOpen}
+            title="Toggle agent chat sidebar (Ctrl+J)"
+            className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+              chatDrawerOpen
+                ? 'text-[#171717]'
+                : 'text-[#737373] hover:text-[#171717]'
+            }`}
+          >
+            <PanelRight className="h-4 w-4 stroke-[1.5]" />
           </button>
 
           <div ref={menuRef} className="relative">
@@ -227,32 +232,27 @@ export function HeaderBar({
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-label="Open Studio Menu"
-              className="vo-control inline-flex cursor-pointer items-center gap-2 rounded-lg py-1 pr-1.5 pl-2.5 transition"
+              className="vo-control inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
             >
-              <Menu className="h-4 w-4 text-[#222222]" />
+              <Menu className="h-4 w-4 stroke-[1.5] text-[#737373]" />
               {menuActiveLabel ? (
-                <span className="hidden text-xs font-semibold text-[#222222] lg:inline">
-                  {menuActiveLabel}
-                </span>
+                <span className="hidden lg:inline">{menuActiveLabel}</span>
               ) : null}
-              <span className="relative flex h-6 w-6 items-center justify-center rounded-md bg-[#222222] text-[10px] font-bold text-white">
-                HQ
-                <span
-                  className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ${
-                    error
-                      ? 'bg-[#C13515]'
-                      : needsEnvDot
-                        ? 'bg-[#D97706]'
-                        : 'bg-[#008A05]'
-                  }`}
-                />
-              </span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  error
+                    ? 'bg-[#dc2626]'
+                    : needsEnvDot
+                      ? 'bg-[#d97706]'
+                      : 'bg-[#16a34a]'
+                }`}
+              />
             </button>
 
             {menuOpen ? (
-              <div className="vo-shadow-float absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl bg-white py-2">
-                <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#717171]">
-                  System &amp; Docs
+              <div className="vo-shadow-float absolute right-0 mt-2 w-64 overflow-hidden rounded-xl bg-white py-2">
+                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
+                  System
                 </div>
                 <button
                   type="button"
@@ -260,11 +260,11 @@ export function HeaderBar({
                     setActiveView('architecture');
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-[#222222] hover:bg-[#F7F7F7]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <Network className="h-4 w-4 text-[#008A05]" />
-                    Architecture Diagram
+                    <Network className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                    Architecture
                   </span>
                   {activeView === 'architecture' ? (
                     <Badge tone="brand">Active</Badge>
@@ -277,11 +277,11 @@ export function HeaderBar({
                     setActiveView('uikit');
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-[#222222] hover:bg-[#F7F7F7]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <Palette className="h-4 w-4 text-[#D97706]" />
-                    UI Kit Gallery
+                    <Palette className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                    UI Kit
                   </span>
                   {activeView === 'uikit' ? (
                     <Badge tone="brand">Active</Badge>
@@ -290,7 +290,7 @@ export function HeaderBar({
 
                 <div className="my-1.5" />
 
-                <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#717171]">
+                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
                   Configuration
                 </div>
                 <button
@@ -299,10 +299,10 @@ export function HeaderBar({
                     setActiveView('settings');
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-[#222222] hover:bg-[#F7F7F7]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <SlidersHorizontal className="h-4 w-4 text-[#222222]" />
+                    <SlidersHorizontal className="h-4 w-4 stroke-[1.5] text-[#737373]" />
                     Environment (.env)
                   </span>
                   {needsEnvDot ? (
@@ -314,15 +314,41 @@ export function HeaderBar({
 
                 <div className="my-1.5" />
 
-                <div className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#717171]">
-                  Live Controls
+                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
+                  Controls
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('office');
+                    setTourActive(true);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                >
+                  <Compass className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                  Guided Tour
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeView !== 'office' && activeView !== 'operations') {
+                      setActiveView('operations');
+                    }
+                    void simulateApproval();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                >
+                  <Plus className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                  Simulate HITL Action
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     toggleAutoRefresh();
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-medium text-[#222222] hover:bg-[#F7F7F7]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
                 >
                   <span>Auto-Poll (5s)</span>
                   <Badge tone={autoRefresh ? 'success' : 'neutral'}>
@@ -335,15 +361,15 @@ export function HeaderBar({
                     void fetchDashboard();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-medium text-[#222222] hover:bg-[#F7F7F7]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <RefreshCw className="h-3.5 w-3.5 text-[#6A6A6A]" />
-                    Refresh SQLite Now
+                  <span className="inline-flex items-center gap-2.5">
+                    <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                    Refresh SQLite
                   </span>
                 </button>
 
-                <div className="mt-1.5 flex items-center justify-between bg-[#F5F4F0] px-4 py-2.5">
+                <div className="mt-1.5 flex items-center justify-between bg-[#F4F4F5] px-4 py-2.5">
                   <Badge tone={error ? 'danger' : 'success'} dot>
                     {error ? 'API Offline' : 'SQLite Live'}
                   </Badge>
@@ -353,7 +379,7 @@ export function HeaderBar({
                       setMenuOpen(false);
                       onOpenCommandPalette();
                     }}
-                    className="cursor-pointer font-mono text-[11px] font-semibold text-[#6A6A6A] hover:text-[#222222]"
+                    className="cursor-pointer font-mono text-[11px] font-medium text-[#737373] hover:text-[#171717]"
                   >
                     Ctrl+K
                   </button>

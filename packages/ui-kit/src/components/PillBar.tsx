@@ -26,7 +26,7 @@ export function PillBar({
     <nav
       aria-label="Primary sections"
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-xl bg-[#EAE8E3] p-1 transition-shadow duration-150',
+        'inline-flex items-center gap-1',
         className,
       )}
     >
@@ -38,21 +38,21 @@ export function PillBar({
             type="button"
             onClick={() => onChange(item.id)}
             className={cn(
-              'relative inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm transition-all duration-150',
+              'relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
               isActive
-                ? 'vo-shadow-pill bg-white font-semibold text-[#191919]'
-                : 'font-medium text-[#615D59] hover:bg-white/50 hover:text-[#191919]',
+                ? 'vo-shadow-pill bg-[#F4F4F5] text-[#171717]'
+                : 'text-[#737373] hover:bg-black/[0.04] hover:text-[#171717]',
             )}
           >
             <span>{item.label}</span>
             {item.dot ? (
-              <span className="h-2 w-2 rounded-full bg-[#0075DE]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
             ) : null}
           </button>
         );
       })}
       {trailingAction ? (
-        <div className="ml-1 flex items-center pl-0.5">{trailingAction}</div>
+        <div className="ml-1 flex items-center pl-1">{trailingAction}</div>
       ) : null}
     </nav>
   );

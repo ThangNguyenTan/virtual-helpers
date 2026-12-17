@@ -15,7 +15,7 @@ const ELEVATION_CLASSES: Record<CardElevation, string> = {
   flat: 'bg-white',
   subtle: 'bg-white vo-shadow-card',
   floating: 'bg-white vo-shadow-float',
-  tinted: 'bg-[#F5F4F0]',
+  tinted: 'bg-[#F4F4F5]',
 };
 
 const PADDING_CLASSES: Record<CardPadding, string> = {
@@ -37,15 +37,15 @@ export function SurfaceCard({
   return (
     <div
       className={cn(
-        'rounded-2xl transition-all duration-150',
+        'rounded-xl transition-colors duration-150',
         selected
-          ? 'bg-[#0075DE]/10 vo-shadow-card'
+          ? 'vo-shadow-pill bg-[#F4F4F5]'
           : ELEVATION_CLASSES[elevation],
         PADDING_CLASSES[padding],
         interactive &&
           (selected
-            ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(0,0,0,0.06)]'
-            : 'cursor-pointer hover:-translate-y-0.5 hover:bg-[#FAFAFA] hover:shadow-[0_6px_20px_rgba(0,0,0,0.06)]'),
+            ? 'cursor-pointer'
+            : 'cursor-pointer hover:bg-[#FAFAFA]'),
         className,
       )}
       {...rest}

@@ -61,13 +61,13 @@ function MfeLoadingFallback({ fullPage = false }: { fullPage?: boolean }) {
     <div
       className={
         fullPage
-          ? 'flex h-[calc(100vh-61px)] w-full items-center justify-center bg-[#F3F2EF]'
+          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[#FAFAFA]'
           : 'flex items-center justify-center py-20'
       }
     >
-      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#222222]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#0075DE]" />
-        Loading workspace...
+      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-[#171717]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#737373]" />
+        Loading workspace
       </div>
     </div>
   );
@@ -136,19 +136,19 @@ class MfeErrorBoundary extends Component<
 }
 
 export function App() {
-  const {
-    activeView,
-    autoRefresh,
-    fetchDashboard,
-    fetchEnv,
-    fetchKnowledge,
-    fetchKnowledgeHubBrief,
-    fetchOmniRouteStatus,
-    fetchRealAgents,
-    fetchSources,
-    setActiveView,
-    error,
-  } = useHqStore();
+  const activeView = useHqStore((s) => s.activeView);
+  const autoRefresh = useHqStore((s) => s.autoRefresh);
+  const fetchDashboard = useHqStore((s) => s.fetchDashboard);
+  const fetchEnv = useHqStore((s) => s.fetchEnv);
+  const fetchKnowledge = useHqStore((s) => s.fetchKnowledge);
+  const fetchKnowledgeHubBrief = useHqStore((s) => s.fetchKnowledgeHubBrief);
+  const fetchOmniRouteStatus = useHqStore((s) => s.fetchOmniRouteStatus);
+  const fetchRealAgents = useHqStore((s) => s.fetchRealAgents);
+  const fetchSources = useHqStore((s) => s.fetchSources);
+  const setActiveView = useHqStore((s) => s.setActiveView);
+  const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
+  const toggleChatDrawer = useHqStore((s) => s.toggleChatDrawer);
+  const error = useHqStore((s) => s.error);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -206,17 +206,33 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'k') {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+      if (isEditable) return;
+      if (key === 'b') {
+        e.preventDefault();
+        toggleDeckSidebar();
+      } else if (key === 'j') {
+        e.preventDefault();
+        toggleChatDrawer();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [toggleChatDrawer, toggleDeckSidebar]);
 
   return (
-    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[#F3F2EF] text-[#191919]">
+    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[#FAFAFA] text-[#171717]">
       <HeaderBar onOpenCommandPalette={() => setPaletteOpen(true)} />
       <CommandPalette
         open={paletteOpen}

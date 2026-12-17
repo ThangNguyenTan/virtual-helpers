@@ -37,6 +37,8 @@ export interface RealAgentProfileDto {
   workspaceDir?: string;
   modified?: string;
   size?: string;
+  customName?: string;
+  originalTitle?: string;
 }
 
 const SPRITE_SLOTS: Array<{
@@ -137,10 +139,16 @@ export async function buildRealAgentRoster(
     const status: VillageAgentStatus = live.status;
     const posX = saved?.posX ?? homeX;
     const posY = saved?.posY ?? homeY;
+    const savedCustomName =
+      typeof saved?.metadata?.customName === 'string' &&
+      saved.metadata.customName.trim().length > 0
+        ? saved.metadata.customName.trim()
+        : undefined;
+    const displayName = savedCustomName ?? conv.title;
 
     upsertAgentRow(db, {
       id,
-      name: conv.title,
+      name: displayName,
       occupation: slot.occupation,
       aiRole: 'AGY Session',
       zone: slot.zone,
@@ -158,13 +166,15 @@ export async function buildRealAgentRoster(
         workspaceDir,
         modified: conv.modified,
         size: conv.size,
+        originalTitle: conv.title,
+        ...(savedCustomName ? { customName: savedCustomName } : {}),
       },
     });
 
     roster.push({
       id,
       kind: 'agy',
-      name: conv.title,
+      name: displayName,
       occupation: slot.occupation,
       aiRole: 'AGY Session',
       zone: slot.zone,
@@ -180,6 +190,8 @@ export async function buildRealAgentRoster(
       workspaceDir,
       modified: conv.modified,
       size: conv.size,
+      customName: savedCustomName,
+      originalTitle: conv.title,
     });
   });
 

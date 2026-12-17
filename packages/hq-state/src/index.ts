@@ -297,6 +297,8 @@ export interface RealAgentDto {
   workspaceDir?: string;
   modified?: string;
   size?: string;
+  customName?: string;
+  originalTitle?: string;
 }
 
 export interface AgentChatMessageDto {
@@ -418,6 +420,8 @@ export interface HqState {
   agyAvailable: boolean;
   agyTotalConversations: number;
   selectedVillageAgentId: string | null;
+  agentFocusNonce: number;
+  deckSidebarOpen: boolean;
   chatDrawerOpen: boolean;
   agentChatMessages: Record<string, AgentChatMessageDto[]>;
   agentChatCounts: Record<string, number>;
@@ -551,11 +555,24 @@ export interface HqState {
   cancelAgyTurn: (conversationId: string) => Promise<void>;
   openAgentChat: (agentId: string) => Promise<void>;
   closeAgentChat: () => void;
+  setDeckSidebarOpen: (open: boolean) => void;
+  toggleDeckSidebar: () => void;
+  toggleChatDrawer: () => void;
   sendVillageAgentMessage: (agentId: string, content: string) => Promise<void>;
   setVillageSeason: (season: VillageSeason) => Promise<void>;
   updateVillageAgentPos: (agentId: string, posX: number, posY: number) => Promise<void>;
+  renameVillageAgent: (agentId: string, name: string) => Promise<boolean>;
   setTourActive: (open: boolean) => void;
 }
+
+const readInitialDeckOpen = (): boolean => {
+  try {
+    if (typeof window === 'undefined') return true;
+    return window.localStorage.getItem('vh-deck-open') !== 'false';
+  } catch {
+    return true;
+  }
+};
 
 export const useHqStore = create<HqState>((set, get) => ({
   snapshot: null,
@@ -592,6 +609,8 @@ export const useHqStore = create<HqState>((set, get) => ({
   agyAvailable: false,
   agyTotalConversations: 0,
   selectedVillageAgentId: null,
+  agentFocusNonce: 0,
+  deckSidebarOpen: readInitialDeckOpen(),
   chatDrawerOpen: false,
   agentChatMessages: {},
   agentChatCounts: {},
@@ -1509,7 +1528,7 @@ export const useHqStore = create<HqState>((set, get) => ({
   fetchAgyTranscript: async (conversationId, opts) => {
     if (!conversationId) return;
     const limit =
-      opts?.limit ?? get().agyTranscriptLimits[conversationId] ?? 80;
+      opts?.limit ?? get().agyTranscriptLimits[conversationId] ?? 40;
     if (!opts?.silent) {
       set({ agyTranscriptLoading: true });
     }
@@ -1648,17 +1667,18 @@ export const useHqStore = create<HqState>((set, get) => ({
   },
 
   openAgentChat: async (agentId) => {
-    set({
+    set((s) => ({
       selectedVillageAgentId: agentId,
+      agentFocusNonce: s.agentFocusNonce + 1,
       chatDrawerOpen: true,
       agentChatError: null,
-    });
+    }));
     const convId = agentId.startsWith('agy:')
       ? agentId.slice(4)
       : get().realAgents.find((a) => a.id === agentId)?.conversationId;
     if (convId) {
       void get().fetchAgyTranscript(convId, {
-        limit: get().agyTranscriptLimits[convId] ?? 80,
+        limit: get().agyTranscriptLimits[convId] ?? 40,
       });
     }
     try {
@@ -1695,6 +1715,34 @@ export const useHqStore = create<HqState>((set, get) => ({
 
   closeAgentChat: () => {
     set({ chatDrawerOpen: false });
+  },
+
+  setDeckSidebarOpen: (open) => {
+    set({ deckSidebarOpen: open });
+    try {
+      window.localStorage.setItem('vh-deck-open', String(open));
+    } catch {
+      // Ignore storage errors
+    }
+  },
+
+  toggleDeckSidebar: () => {
+    const next = !get().deckSidebarOpen;
+    get().setDeckSidebarOpen(next);
+  },
+
+  toggleChatDrawer: () => {
+    const s = get();
+    if (s.chatDrawerOpen) {
+      set({ chatDrawerOpen: false });
+      return;
+    }
+    const targetId = s.selectedVillageAgentId ?? s.realAgents[0]?.id ?? null;
+    if (targetId) {
+      void s.openAgentChat(targetId);
+    } else {
+      set({ chatDrawerOpen: true });
+    }
   },
 
   sendVillageAgentMessage: async (agentId, content) => {
@@ -1827,6 +1875,53 @@ export const useHqStore = create<HqState>((set, get) => ({
       });
     } catch {
       // ignore
+    }
+  },
+
+  renameVillageAgent: async (agentId, rawName) => {
+    const trimmed = rawName.trim().slice(0, 80);
+    set((s) => ({
+      realAgents: s.realAgents.map((a) =>
+        a.id === agentId
+          ? {
+              ...a,
+              name: trimmed || a.originalTitle || a.name,
+              customName: trimmed || undefined,
+            }
+          : a,
+      ),
+    }));
+    try {
+      const res = await fetch(`/api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed || null }),
+      });
+      if (!res.ok) {
+        void get().fetchRealAgents();
+        return false;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        agent?: { name?: string };
+      };
+      if (data.ok && data.agent?.name) {
+        set((s) => ({
+          realAgents: s.realAgents.map((a) =>
+            a.id === agentId
+              ? {
+                  ...a,
+                  name: data.agent!.name!,
+                  customName: trimmed || undefined,
+                }
+              : a,
+          ),
+        }));
+      }
+      return Boolean(data.ok);
+    } catch {
+      void get().fetchRealAgents();
+      return false;
     }
   },
 

@@ -220,7 +220,7 @@ function renderInline(
       );
     } else if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       nodes.push(
-        <em key={k} className="italic text-[#333333]">
+        <em key={k} className="not-italic text-[#171717]">
           {token.slice(1, -1)}
         </em>,
       );
@@ -305,7 +305,7 @@ export function MarkdownContent({
           className="my-3 overflow-hidden rounded-xl bg-[#F4F3EF]"
         >
           {lang ? (
-            <div className="bg-black/[0.04] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase text-[#6A6A6A]">
+            <div className="bg-black/[0.04] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#525252]">
               {lang}
             </div>
           ) : null}
@@ -332,10 +332,10 @@ export function MarkdownContent({
       const body = hMatch[2] ?? '';
       const headingCls =
         level === 1
-          ? 'vo-display mt-4 mb-1.5 text-base font-bold text-[#222222] first:mt-0'
+          ? 'vo-display mt-4 mb-1.5 text-base font-semibold text-[#171717] first:mt-0'
           : level === 2
-            ? 'vo-display mt-3.5 mb-1 text-sm font-bold text-[#222222] first:mt-0'
-            : 'mt-3 mb-1 text-xs font-bold uppercase tracking-wide text-[#484848] first:mt-0';
+            ? 'vo-display mt-3.5 mb-1 text-sm font-semibold text-[#171717] first:mt-0'
+            : 'mt-3 mb-1 text-xs font-medium text-[#525252] first:mt-0';
       blocks.push(
         <h4 key={`h-${i}`} className={headingCls}>
           {renderInline(body, jiraBaseUrl, `h-${i}`)}

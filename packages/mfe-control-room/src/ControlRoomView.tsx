@@ -33,12 +33,12 @@ export function ControlRoomView() {
               : 'KnowledgeHub Offline'}
           </Badge>
           {khBrief ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#484848]">
-              <span className="font-semibold text-[#C13515]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#525252]">
+              <span className="font-medium text-[#dc2626]">
                 Must Act: {khBrief.buckets.must_act_today.length}
               </span>
               <span>·</span>
-              <span className="font-semibold text-[#92400E]">
+              <span className="font-medium text-[#d97706]">
                 PRs &amp; Reviews: {khBrief.buckets.prs_and_reviews.length}
               </span>
               <span>·</span>

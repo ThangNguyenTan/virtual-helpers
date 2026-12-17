@@ -1444,6 +1444,46 @@ export function createHqApiServer(
         return;
       }
 
+      const agentProfileMatch = pathname.match(/^\/api\/agents\/([^/]+)$/);
+      if (method === 'PATCH' && agentProfileMatch) {
+        const agentId = decodeURIComponent(agentProfileMatch[1] ?? '');
+        const rawBody = await readJsonBody(req);
+        const parsed = z
+          .object({ name: z.string().max(80).nullable() })
+          .safeParse(rawBody);
+        if (!parsed.success) {
+          sendJson(res, 400, {
+            ok: false,
+            error: 'Invalid agent rename payload',
+            issues: parsed.error.issues,
+          });
+          return;
+        }
+        const existing = db.village.getAgent(agentId);
+        if (!existing) {
+          sendJson(res, 404, { ok: false, error: 'Agent not found' });
+          return;
+        }
+        const trimmed = parsed.data.name?.trim() ?? '';
+        const originalTitle =
+          typeof existing.metadata?.originalTitle === 'string' &&
+          existing.metadata.originalTitle.trim().length > 0
+            ? existing.metadata.originalTitle.trim()
+            : existing.name;
+        const updated =
+          trimmed.length > 0
+            ? db.village.updateAgent(agentId, {
+                name: trimmed,
+                metadata: { customName: trimmed, originalTitle },
+              })
+            : db.village.updateAgent(agentId, {
+                name: originalTitle,
+                metadata: { customName: null, originalTitle },
+              });
+        sendJson(res, 200, { ok: true, agent: updated });
+        return;
+      }
+
       const agentMessagesMatch = pathname.match(
         /^\/api\/agents\/([^/]+)\/messages$/,
       );

@@ -8,7 +8,7 @@ import {
 import { cn } from './cn.js';
 
 const INPUT_BASE_CLASS =
-  'w-full rounded-lg bg-[#EFEDE8] px-3.5 py-2.5 text-sm text-[#191919] placeholder-[#717171] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0075DE]/40';
+  'w-full rounded-lg bg-[#F4F4F5] px-3.5 py-2 text-sm text-[#171717] placeholder-[#737373] transition-colors duration-150 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]/35';
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -30,7 +30,7 @@ export function TextField({
   return (
     <div className="space-y-1.5">
       {label ? (
-        <label className="block text-xs font-semibold text-[#222222]">
+        <label className="block text-xs font-medium text-[#525252]">
           {label}
         </label>
       ) : null}
@@ -77,7 +77,7 @@ export function SelectField({
   return (
     <div className="space-y-1.5">
       {label ? (
-        <label className="block text-xs font-semibold text-[#222222]">
+        <label className="block text-xs font-medium text-[#525252]">
           {label}
         </label>
       ) : null}
@@ -115,7 +115,7 @@ export function SecretField({
   return (
     <div className="space-y-1.5">
       {label ? (
-        <label className="block text-xs font-semibold text-[#222222]">
+        <label className="block text-xs font-medium text-[#525252]">
           {label}
         </label>
       ) : null}

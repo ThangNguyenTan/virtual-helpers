@@ -111,7 +111,7 @@ export function LiveWorkGraphPanel() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="vo-display text-lg font-bold text-[#222222]">
+              <h2 className="text-xl font-medium text-[#171717]">
                 Live Work Graph ({khBaseUrl})
               </h2>
               <Badge tone={khConnected ? 'success' : 'danger'} dot>
@@ -165,17 +165,17 @@ export function LiveWorkGraphPanel() {
             className="flex items-center gap-2 lg:col-span-8"
           >
             <div className="relative flex-1">
-              <MessageSquare className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#0075DE]" />
+              <MessageSquare className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[#737373]" />
               <input
                 type="text"
                 value={askInput}
                 onChange={(e) => setAskInput(e.target.value)}
-                placeholder="Ask KnowledgeHub work graph (e.g. What PRs need attention today?)..."
-                className="w-full rounded-lg bg-[#EFEDE8] py-2 pr-4 pl-9 text-xs text-[#222222] outline-none focus:ring-2 focus:ring-[#0075DE]"
+                placeholder="Ask work graph"
+                className="w-full rounded-lg bg-[#F4F4F5] py-2 pr-4 pl-9 text-xs text-[#171717] outline-none focus:ring-2 focus:ring-[#2563eb]/35"
               />
             </div>
             <Button type="submit" variant="primary" size="sm" disabled={khAskBusy}>
-              {khAskBusy ? 'Asking...' : 'Ask Graph'}
+              {khAskBusy ? 'Asking' : 'Ask Graph'}
             </Button>
           </form>
 
@@ -191,8 +191,8 @@ export function LiveWorkGraphPanel() {
               type="text"
               value={ticketInput}
               onChange={(e) => setTicketInput(e.target.value)}
-              placeholder="Sync Jira key (e.g. SCOWFM-36378)"
-              className="flex-1 rounded-lg bg-[#EFEDE8] px-3.5 py-2 font-mono text-xs text-[#222222] outline-none focus:ring-2 focus:ring-[#0075DE]"
+              placeholder="Sync Jira key"
+              className="flex-1 rounded-lg bg-[#F4F4F5] px-3.5 py-2 font-mono text-xs text-[#171717] outline-none focus:ring-2 focus:ring-[#2563eb]/35"
             />
             <Button type="submit" variant="subtle" size="sm" disabled={khSyncing}>
               Sync Key
@@ -201,9 +201,9 @@ export function LiveWorkGraphPanel() {
         </div>
 
         {khAskAnswer ? (
-          <div className="rounded-xl bg-[#F5F4F0] p-4">
-            <div className="mb-1.5 text-[11px] font-bold tracking-wide text-[#717171] uppercase">
-              Work Graph Answer
+          <div className="rounded-xl bg-[#F4F4F5] p-4">
+            <div className="mb-1.5 text-xs font-medium text-[#737373]">
+              Work graph answer
             </div>
             <MarkdownContent content={khAskAnswer} />
           </div>
@@ -227,10 +227,10 @@ export function LiveWorkGraphPanel() {
                 key={b}
                 type="button"
                 onClick={() => setBucket(b)}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                   active
-                    ? 'bg-[#0075DE] text-white'
-                    : 'vo-control text-[#484848]'
+                    ? 'vo-btn-primary'
+                    : 'vo-control text-[#525252]'
                 }`}
               >
                 {BUCKET_LABELS[b]} ({count})
@@ -240,24 +240,24 @@ export function LiveWorkGraphPanel() {
         </div>
 
         <div className="relative w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#717171]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[#737373]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter clusters..."
-            className="w-full rounded-lg bg-[#EFEDE8] py-1.5 pr-3 pl-8 text-xs text-[#222222] outline-none focus:ring-2 focus:ring-[#0075DE]"
+            placeholder="Filter clusters"
+            className="w-full rounded-lg bg-[#F4F4F5] py-1.5 pr-3 pl-9 text-xs text-[#171717] outline-none focus:ring-2 focus:ring-[#2563eb]/35"
           />
         </div>
       </div>
 
       {/* 5/7 Master-Detail Split */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <SurfaceCard elevation="subtle" padding="sm" className="max-h-[640px] space-y-1.5 overflow-y-auto lg:col-span-5">
+        <SurfaceCard elevation="subtle" padding="sm" className="max-h-[640px] space-y-1 overflow-y-auto lg:col-span-5">
           {clusters.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#717171]">
+            <div className="p-8 text-center text-xs text-[#737373]">
               {khLoading
-                ? 'Loading live clusters from KnowledgeHub...'
+                ? 'Loading live clusters from KnowledgeHub'
                 : 'No clusters match the current filter.'}
             </div>
           ) : (
@@ -268,10 +268,10 @@ export function LiveWorkGraphPanel() {
                   key={c.cluster_key}
                   type="button"
                   onClick={() => setSelectedKey(c.cluster_key)}
-                  className={`w-full cursor-pointer rounded-xl p-3.5 text-left transition ${
+                  className={`w-full cursor-pointer rounded-lg p-3.5 text-left transition-colors duration-150 ${
                     isActive
-                      ? 'bg-[#0075DE]/10'
-                      : 'hover:bg-[#F5F4F0]'
+                      ? 'vo-shadow-pill bg-[#F4F4F5]'
+                      : 'hover:bg-[#FAFAFA]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -279,18 +279,18 @@ export function LiveWorkGraphPanel() {
                       <Badge tone={bucketTone(c.bucket)}>
                         {BUCKET_LABELS[c.bucket]}
                       </Badge>
-                      <span className="font-mono text-[11px] font-semibold text-[#484848]">
+                      <span className="font-mono text-xs font-medium text-[#525252]">
                         {c.display_id}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#717171]">
+                    <span className="font-mono text-xs text-[#737373] tabular-nums">
                       score {c.score}
                     </span>
                   </div>
-                  <div className="mt-1.5 text-sm font-semibold text-[#222222]">
+                  <div className="mt-1.5 text-sm font-medium text-[#171717]">
                     {c.title}
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#717171]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#737373] tabular-nums">
                     <span>Jira {c.counts.jira}</span>
                     <span>·</span>
                     <span>PRs {c.counts.bitbucket}</span>
@@ -323,7 +323,7 @@ export function LiveWorkGraphPanel() {
                     </span>
                     <Badge tone="neutral">{selected.status}</Badge>
                   </div>
-                  <h3 className="vo-display mt-2 text-lg font-bold text-[#222222]">
+                  <h3 className="mt-2 text-lg font-medium text-[#171717]">
                     {selected.title}
                   </h3>
                 </div>
@@ -331,17 +331,17 @@ export function LiveWorkGraphPanel() {
                   href={selected.primary_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="vo-control inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#222222]"
+                  className="vo-control inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#171717]"
                 >
                   Open Source
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3.5 w-3.5 stroke-[1.5] text-[#737373]" />
                 </a>
               </div>
 
               {/* Triage State Buttons */}
               <div className="flex flex-wrap items-center gap-2 py-1">
-                <span className="mr-1 text-xs font-semibold text-[#6A6A6A]">
-                  Triage State:
+                <span className="mr-1 text-xs font-medium text-[#737373]">
+                  Triage state
                 </span>
                 {(
                   [
@@ -357,10 +357,10 @@ export function LiveWorkGraphPanel() {
                     onClick={() =>
                       void updateKhClusterState(selected.cluster_key, st)
                     }
-                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                       selected.user_state === st
-                        ? 'bg-[#0075DE] text-white'
-                        : 'vo-control text-[#484848]'
+                        ? 'vo-btn-primary'
+                        : 'vo-control text-[#525252]'
                     }`}
                   >
                     {lbl}
@@ -369,21 +369,21 @@ export function LiveWorkGraphPanel() {
                 <Button
                   variant="subtle"
                   size="sm"
-                  leftIcon={<FileText className="h-3.5 w-3.5" />}
+                  leftIcon={<FileText className="h-4 w-4 stroke-[1.5] text-[#737373]" />}
                   onClick={() =>
                     void generateKhRequirementMd(selected.cluster_key, false)
                   }
                   disabled={khReqMdBusy}
                 >
-                  {khReqMdBusy ? 'Generating...' : 'Generate Requirement MD'}
+                  {khReqMdBusy ? 'Generating' : 'Generate Requirement MD'}
                 </Button>
               </div>
 
               {/* Linked Items & Events */}
               {selected.items.length > 0 ? (
                 <div className="space-y-2">
-                  <div className="text-xs font-bold tracking-wide text-[#717171] uppercase">
-                    Linked Items ({selected.items.length})
+                  <div className="text-xs font-medium text-[#737373]">
+                    Linked items ({selected.items.length})
                   </div>
                   <div className="space-y-1.5">
                     {selected.items.map((it) => (
@@ -392,19 +392,19 @@ export function LiveWorkGraphPanel() {
                         href={it.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-xl bg-[#F5F4F0] px-3.5 py-2.5 text-xs hover:bg-[#EAE8E2]"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F4F5] px-3.5 py-2.5 text-xs transition-colors duration-150 hover:bg-[#EAEAEA]"
                       >
-                        <span className="flex items-center gap-2 font-medium text-[#222222]">
+                        <span className="flex items-center gap-2 font-medium text-[#171717]">
                           {it.source === 'bitbucket' ? (
-                            <GitPullRequest className="h-3.5 w-3.5 text-[#D97706]" />
+                            <GitPullRequest className="h-4 w-4 stroke-[1.5] text-[#737373]" />
                           ) : it.source === 'jira' ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#2563EB]" />
+                            <CheckCircle2 className="h-4 w-4 stroke-[1.5] text-[#737373]" />
                           ) : (
-                            <Clock className="h-3.5 w-3.5 text-[#717171]" />
+                            <Clock className="h-4 w-4 stroke-[1.5] text-[#737373]" />
                           )}
                           {it.title}
                         </span>
-                        <span className="font-mono text-[11px] text-[#717171]">
+                        <span className="font-mono text-xs text-[#737373]">
                           {it.status}
                         </span>
                       </a>
@@ -415,15 +415,15 @@ export function LiveWorkGraphPanel() {
 
               {/* Cluster Note */}
               <div className="space-y-2">
-                <div className="text-xs font-bold tracking-wide text-[#717171] uppercase">
-                  Cluster Note (Saved to KnowledgeHub)
+                <div className="text-xs font-medium text-[#737373]">
+                  Cluster note
                 </div>
                 <textarea
                   rows={3}
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
-                  placeholder="Add working notes for this cluster..."
-                  className="w-full rounded-xl bg-[#F5F4F0] p-3.5 text-xs text-[#222222] outline-none focus:ring-2 focus:ring-[#0075DE]"
+                  placeholder="Add working notes"
+                  className="w-full rounded-lg bg-[#F4F4F5] p-3.5 text-xs text-[#171717] outline-none focus:ring-2 focus:ring-[#2563eb]/35"
                 />
                 <Button
                   variant="subtle"
@@ -437,9 +437,9 @@ export function LiveWorkGraphPanel() {
               </div>
 
               {khReqMdByCluster[selected.cluster_key] ? (
-                <div className="rounded-2xl bg-[#F6F5F1] p-6">
-                  <div className="mb-3 text-xs font-bold tracking-wide text-[#717171] uppercase">
-                    Generated Requirement Markdown
+                <div className="rounded-xl bg-[#F4F4F5] p-6">
+                  <div className="mb-3 text-xs font-medium text-[#737373]">
+                    Requirement markdown
                   </div>
                   <MarkdownContent
                     content={khReqMdByCluster[selected.cluster_key] ?? ''}

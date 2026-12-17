@@ -9,6 +9,7 @@ import { MarkdownContent } from '@virtual-office/ui-kit';
 import {
   AlertCircle,
   Brain,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -16,21 +17,21 @@ import {
   Eye,
   EyeOff,
   FileText,
-  FolderOpen,
   Globe,
   ListChecks,
   Loader2,
   Maximize2,
   Minimize2,
   Pencil,
-  RefreshCw,
   Send,
   Square,
   Terminal,
   Wrench,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+const EMPTY_ENTRIES: AgyTranscriptEntryDto[] = [];
 
 function formatTime(iso: string): string {
   if (!iso) return '';
@@ -41,21 +42,21 @@ function formatTime(iso: string): string {
 
 function ToolIcon({ name }: { name: string }) {
   if (name === 'run_command' || name === 'manage_task') {
-    return <Terminal className="h-3.5 w-3.5 shrink-0 text-[#0075DE]" />;
+    return <Terminal className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
   if (name === 'read_file') {
-    return <FileText className="h-3.5 w-3.5 shrink-0 text-[#615D59]" />;
+    return <FileText className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
   if (name === 'edit_file' || name === 'write_file') {
-    return <Pencil className="h-3.5 w-3.5 shrink-0 text-[#DD5B00]" />;
+    return <Pencil className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
   if (name === 'update_steps') {
-    return <ListChecks className="h-3.5 w-3.5 shrink-0 text-[#1AAE39]" />;
+    return <ListChecks className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
   if (name === 'search_web') {
-    return <Globe className="h-3.5 w-3.5 shrink-0 text-[#0075DE]" />;
+    return <Globe className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
-  return <Wrench className="h-3.5 w-3.5 shrink-0 text-[#615D59]" />;
+  return <Wrench className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
 }
 
 function ChecklistView({ steps }: { steps: AgyChecklistStepDto[] }) {
@@ -100,19 +101,19 @@ function ToolCallCard({ call }: { call: AgyToolCallDto }) {
   const hasDetails = Boolean(call.output) || argEntries.length > 0;
 
   return (
-    <div className="overflow-hidden rounded-xl bg-[#EFEDE8]">
+    <div className="overflow-hidden rounded-lg bg-[#F4F4F5]">
       <button
         type="button"
         onClick={() => hasDetails && setOpen((v) => !v)}
         disabled={!hasDetails}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-[11px] transition hover:bg-black/[0.04] disabled:cursor-default"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-150 hover:bg-black/[0.04] disabled:cursor-default"
       >
         <div className="flex min-w-0 items-center gap-2">
           <ToolIcon name={call.name} />
-          <span className="shrink-0 font-mono font-semibold text-[#191919]">
+          <span className="shrink-0 font-mono font-medium text-[#171717]">
             {call.name}
           </span>
-          <span className="truncate font-mono text-[#615D59]">
+          <span className="truncate font-mono text-[#737373]">
             {call.summary}
           </span>
         </div>
@@ -236,35 +237,125 @@ function SystemEventRow({ entry }: { entry: AgyTranscriptEntryDto }) {
   );
 }
 
+const TranscriptEntryRow = memo(function TranscriptEntryRow({
+  entry,
+  showToolsAndThinking,
+}: {
+  entry: AgyTranscriptEntryDto;
+  showToolsAndThinking: boolean;
+}) {
+  if (entry.kind === 'user') {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <div className="vo-btn-primary max-w-[92%] rounded-xl rounded-br-sm px-3.5 py-2.5 text-xs leading-relaxed">
+          <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] opacity-70">
+            <span>&gt;</span>
+            <span>#{entry.stepIndex}</span>
+            <span>·</span>
+            <span>{formatTime(entry.createdAt)}</span>
+          </div>
+          <div className="whitespace-pre-wrap">{entry.content}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    entry.kind === 'system' ||
+    entry.kind === 'checkpoint' ||
+    entry.kind === 'error'
+  ) {
+    if (!showToolsAndThinking && entry.kind !== 'error') {
+      return null;
+    }
+    return <SystemEventRow entry={entry} />;
+  }
+
+  const hasTools = Boolean(entry.toolCalls && entry.toolCalls.length > 0);
+  const hasThinking = Boolean(entry.thinking);
+  const hasContent = Boolean(entry.content);
+  if (
+    !hasContent &&
+    (!showToolsAndThinking || (!hasTools && !hasThinking))
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] text-[#737373]">
+        <Terminal className="h-3.5 w-3.5 stroke-[1.5] text-[#737373]" />
+        <span>{entry.model ?? 'agy'}</span>
+        <span>·</span>
+        <span>#{entry.stepIndex}</span>
+        {typeof entry.outputTokens === 'number' && entry.outputTokens > 0 ? (
+          <>
+            <span>·</span>
+            <span>{entry.outputTokens.toLocaleString('en-US')} out</span>
+          </>
+        ) : null}
+        <span>·</span>
+        <span>{formatTime(entry.createdAt)}</span>
+      </div>
+
+      {showToolsAndThinking && entry.thinking ? (
+        <ThinkingBlock thinking={entry.thinking} />
+      ) : null}
+
+      {showToolsAndThinking && entry.toolCalls && entry.toolCalls.length > 0 ? (
+        <div className="space-y-1.5">
+          {entry.toolCalls.map((tc, tcIdx) => (
+            <ToolCallCard key={`${entry.id}-tc-${tcIdx}`} call={tc} />
+          ))}
+        </div>
+      ) : null}
+
+      {showToolsAndThinking && entry.checklist && entry.checklist.length > 0 ? (
+        <div className="rounded-xl bg-white p-3">
+          <ChecklistView steps={entry.checklist} />
+        </div>
+      ) : null}
+
+      {entry.content ? (
+        <div className="vo-shadow-card rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-xs text-[#191919]">
+          <MarkdownContent content={entry.content} />
+        </div>
+      ) : null}
+    </div>
+  );
+});
+
 export function AgentChatSidebar() {
-  const {
-    realAgents,
-    selectedVillageAgentId,
-    chatDrawerOpen,
-    agentChatMessages,
-    agentChatSending,
-    agentChatError,
-    agyTranscripts,
-    agyTranscriptLoading,
-    agyTranscriptLimits,
-    agyActiveTurns,
-    agyPendingPrompts,
-    agyStreamConnected,
-    closeAgentChat,
-    sendVillageAgentMessage,
-    cancelAgyTurn,
-    fetchAgyTranscript,
-    applyAgyTranscriptStream,
-    setAgyTurnState,
-    setAgyStreamConnected,
-  } = useHqStore();
+  const realAgents = useHqStore((s) => s.realAgents);
+  const selectedVillageAgentId = useHqStore((s) => s.selectedVillageAgentId);
+  const chatDrawerOpen = useHqStore((s) => s.chatDrawerOpen);
+  const agentChatMessages = useHqStore((s) => s.agentChatMessages);
+  const agentChatSending = useHqStore((s) => s.agentChatSending);
+  const agentChatError = useHqStore((s) => s.agentChatError);
+  const agyTranscripts = useHqStore((s) => s.agyTranscripts);
+  const agyTranscriptLoading = useHqStore((s) => s.agyTranscriptLoading);
+  const agyTranscriptLimits = useHqStore((s) => s.agyTranscriptLimits);
+  const agyActiveTurns = useHqStore((s) => s.agyActiveTurns);
+  const agyPendingPrompts = useHqStore((s) => s.agyPendingPrompts);
+  const closeAgentChat = useHqStore((s) => s.closeAgentChat);
+  const sendVillageAgentMessage = useHqStore((s) => s.sendVillageAgentMessage);
+  const cancelAgyTurn = useHqStore((s) => s.cancelAgyTurn);
+  const fetchAgyTranscript = useHqStore((s) => s.fetchAgyTranscript);
+  const applyAgyTranscriptStream = useHqStore((s) => s.applyAgyTranscriptStream);
+  const setAgyTurnState = useHqStore((s) => s.setAgyTurnState);
+  const setAgyStreamConnected = useHqStore((s) => s.setAgyStreamConnected);
+  const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
 
   const [draft, setDraft] = useState('');
   const [expandedWidth, setExpandedWidth] = useState(false);
   const [showToolsAndThinking, setShowToolsAndThinking] = useState(true);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const skipBlurSaveRef = useRef(false);
   const feedRef = useRef<HTMLDivElement | null>(null);
-  const shouldScrollBottomRef = useRef(true);
+  const pinnedToBottomRef = useRef(true);
+  const programmaticScrollRef = useRef(false);
 
   const agent =
     realAgents.find((a) => a.id === selectedVillageAgentId) ?? null;
@@ -272,8 +363,8 @@ export function AgentChatSidebar() {
   const transcript = convId ? agyTranscripts[convId] : undefined;
   const activeTurn = convId ? agyActiveTurns[convId] ?? null : null;
   const pendingPrompt = convId ? agyPendingPrompts[convId] ?? null : null;
-  const streamConnected = convId ? Boolean(agyStreamConnected[convId]) : false;
-  const currentLimit = convId ? agyTranscriptLimits[convId] ?? 80 : 80;
+  const currentLimit = convId ? agyTranscriptLimits[convId] ?? 40 : 40;
+  const deferredEntries = useDeferredValue(transcript?.entries ?? EMPTY_ENTRIES);
   const sqliteMessages = agent ? agentChatMessages[agent.id] ?? [] : [];
   const workspaceDir = transcript?.workspaceDir ?? agent?.workspaceDir;
   const workspaceName = workspaceDir
@@ -286,10 +377,13 @@ export function AgentChatSidebar() {
     return sqliteMessages;
   }, [sqliteMessages, transcript?.exists]);
 
-  // Reset scroll flag when switching agents
+  // Reset scroll & rename state when switching agents or opening drawer
   useEffect(() => {
-    shouldScrollBottomRef.current = true;
-  }, [agent?.id]);
+    if (chatDrawerOpen) {
+      pinnedToBottomRef.current = true;
+    }
+    setEditingName(false);
+  }, [agent?.id, chatDrawerOpen]);
 
   // Real-time 2-way SSE stream (fs.watch + turn state events)
   useEffect(() => {
@@ -333,21 +427,31 @@ export function AgentChatSidebar() {
     setAgyStreamConnected,
   ]);
 
-  // Smart auto-scroll to bottom
-  useEffect(() => {
+  // Keep chat pinned to bottom by default unless the user scrolls up
+  useLayoutEffect(() => {
+    if (!chatDrawerOpen || !pinnedToBottomRef.current) return;
     const el = feedRef.current;
     if (!el) return;
-    if (shouldScrollBottomRef.current) {
+    const scrollToEnd = () => {
+      programmaticScrollRef.current = true;
       el.scrollTop = el.scrollHeight;
-      shouldScrollBottomRef.current = false;
-    }
+      requestAnimationFrame(() => {
+        programmaticScrollRef.current = false;
+      });
+    };
+    scrollToEnd();
+    const raf = requestAnimationFrame(scrollToEnd);
+    return () => cancelAnimationFrame(raf);
   }, [
-    transcript?.entries.length,
+    chatDrawerOpen,
+    agent?.id,
+    deferredEntries,
     transcript?.totalSteps,
     fallbackLocalMessages.length,
     pendingPrompt?.sentAtMs,
     activeTurn?.running,
     agentChatSending,
+    showToolsAndThinking,
   ]);
 
   useEffect(() => {
@@ -365,18 +469,37 @@ export function AgentChatSidebar() {
   }
 
   const handleScroll = () => {
+    if (programmaticScrollRef.current) return;
     const el = feedRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    shouldScrollBottomRef.current = distanceFromBottom < 120;
+    pinnedToBottomRef.current = distanceFromBottom < 120;
   };
 
   const handleSend = async (text = draft) => {
     const trimmed = text.trim();
     if (!trimmed || agentChatSending) return;
     if (text === draft) setDraft('');
-    shouldScrollBottomRef.current = true;
+    pinnedToBottomRef.current = true;
     await sendVillageAgentMessage(agent.id, trimmed);
+  };
+
+  const startEditingName = () => {
+    setNameDraft(agent.name);
+    skipBlurSaveRef.current = false;
+    setEditingName(true);
+  };
+
+  const commitRename = () => {
+    setEditingName(false);
+    const trimmed = nameDraft.trim();
+    if (trimmed === agent.name && trimmed.length > 0) return;
+    void renameVillageAgent(agent.id, nameDraft);
+  };
+
+  const cancelRename = () => {
+    skipBlurSaveRef.current = true;
+    setEditingName(false);
   };
 
   const checklist = transcript?.latestChecklist ?? [];
@@ -384,50 +507,120 @@ export function AgentChatSidebar() {
 
   return (
     <aside
-      className={`vo-rail flex h-[calc(100vh-61px)] shrink-0 flex-col transition-all duration-150 ${
-        expandedWidth ? 'w-[680px]' : 'w-[480px]'
+      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col ${
+        expandedWidth ? 'w-[680px]' : 'w-[464px]'
       }`}
       aria-label="Antigravity Session Terminal"
     >
       {/* Header */}
-      <div className="p-3.5 pb-2.5">
+      <div className="p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/[0.05] p-0.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/[0.05] p-0.5">
               <img
                 src={`/assets/stardew-villagers/portraits/${agent.spriteId}-portrait.png`}
                 alt={agent.name}
-                width={36}
-                height={36}
+                width={32}
+                height={32}
                 className="h-full w-full object-contain"
                 style={{ imageRendering: 'pixelated' }}
               />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h2 className="truncate text-[13px] font-bold text-[#191919]">
-                  {agent.name}
-                </h2>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                {editingName ? (
+                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                    <input
+                      type="text"
+                      value={nameDraft}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          commitRename();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          cancelRename();
+                        }
+                      }}
+                      onBlur={() => {
+                        if (skipBlurSaveRef.current) {
+                          skipBlurSaveRef.current = false;
+                          return;
+                        }
+                        commitRename();
+                      }}
+                      maxLength={80}
+                      placeholder={agent.originalTitle ?? 'Agent name'}
+                      aria-label="Agent name"
+                      autoFocus
+                      className="vo-input h-7 min-w-0 flex-1 rounded-md px-2 text-sm font-medium text-[#171717]"
+                    />
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={commitRename}
+                      aria-label="Save name"
+                      title="Save name"
+                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#16a34a]"
+                    >
+                      <Check className="h-3.5 w-3.5 stroke-[2]" />
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={cancelRename}
+                      aria-label="Cancel rename"
+                      title="Cancel"
+                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#737373]"
+                    >
+                      <X className="h-3.5 w-3.5 stroke-[2]" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="group flex min-w-0 items-center gap-1">
+                    <h2
+                      onDoubleClick={startEditingName}
+                      title={
+                        agent.originalTitle && agent.originalTitle !== agent.name
+                          ? `${agent.name} (original: ${agent.originalTitle})`
+                          : agent.name
+                      }
+                      className="truncate text-sm font-medium text-[#171717]"
+                    >
+                      {agent.name}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={startEditingName}
+                      aria-label="Rename agent"
+                      title="Rename agent (clear to reset)"
+                      className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#737373] opacity-60 transition-opacity duration-150 hover:text-[#171717] hover:opacity-100"
+                    >
+                      <Pencil className="h-3 w-3 stroke-[1.75]" />
+                    </button>
+                  </div>
+                )}
                 {(() => {
                   const isWorking =
                     agentChatSending ||
                     Boolean(activeTurn?.running) ||
                     Boolean(transcript?.isRunning) ||
                     agent.status === 'working';
-                  const badgeCls = isWorking
-                    ? 'bg-[#1AAE39]/15 text-[#137A29]'
+                  const textCls = isWorking
+                    ? 'text-[#16a34a]'
                     : agent.status === 'input'
-                      ? 'bg-[#F59E0B]/18 text-[#92400E]'
+                      ? 'text-[#d97706]'
                       : agent.status === 'alert'
-                        ? 'bg-[#C13515]/15 text-[#C13515]'
-                        : 'bg-[#62AEF0]/18 text-[#005BAB]';
+                        ? 'text-[#dc2626]'
+                        : 'text-[#2563eb]';
                   const dotCls = isWorking
-                    ? 'animate-pulse bg-[#1AAE39]'
+                    ? 'animate-pulse bg-[#16a34a]'
                     : agent.status === 'input'
-                      ? 'animate-pulse bg-[#F59E0B]'
+                      ? 'animate-pulse bg-[#d97706]'
                       : agent.status === 'alert'
-                        ? 'bg-[#C13515]'
-                        : 'bg-[#0075DE]';
+                        ? 'bg-[#dc2626]'
+                        : 'bg-[#2563eb]';
                   const label = isWorking
                     ? 'Working'
                     : agent.status === 'input'
@@ -437,7 +630,7 @@ export function AgentChatSidebar() {
                         : 'Active';
                   return (
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${textCls}`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
                       {label}
@@ -445,38 +638,19 @@ export function AgentChatSidebar() {
                   );
                 })()}
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#615D59]">
-                {convId ? <span>{convId.slice(0, 8)}</span> : null}
-                {workspaceName ? (
-                  <>
-                    <span>·</span>
-                    <span
-                      title={workspaceDir}
-                      className="inline-flex items-center gap-1"
-                    >
-                      <FolderOpen className="h-3 w-3" />
-                      {workspaceName}
-                    </span>
-                  </>
-                ) : null}
-                {transcript?.latestModel ? (
-                  <>
-                    <span>·</span>
-                    <span>{transcript.latestModel}</span>
-                  </>
-                ) : null}
-                {transcript?.totalSteps ? (
-                  <>
-                    <span>·</span>
-                    <span>{transcript.totalSteps} steps</span>
-                  </>
-                ) : null}
-                {streamConnected ? (
-                  <>
-                    <span>·</span>
-                    <span className="text-[#137A29]">2-Way Live</span>
-                  </>
-                ) : null}
+              <div
+                className="mt-0.5 truncate font-mono text-[11px] text-[#737373]"
+                title={[
+                  workspaceDir,
+                  convId ? `Session ${convId}` : null,
+                  transcript?.latestModel,
+                  transcript?.totalSteps ? `${transcript.totalSteps} steps` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              >
+                {workspaceName ?? 'Session'}
+                {transcript?.latestModel ? ` · ${transcript.latestModel}` : ''}
               </div>
             </div>
           </div>
@@ -495,14 +669,14 @@ export function AgentChatSidebar() {
                   ? 'Hide tool calls & thinking'
                   : 'Show tool calls & thinking'
               }
-              className={`vo-control cursor-pointer rounded-lg p-1.5 ${
-                showToolsAndThinking ? 'text-[#0075DE]' : 'text-[#615D59]'
+              className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+                showToolsAndThinking ? 'text-[#2563eb]' : 'text-[#737373]'
               }`}
             >
               {showToolsAndThinking ? (
-                <Eye className="h-3.5 w-3.5" />
+                <Eye className="h-4 w-4 stroke-[1.5]" />
               ) : (
-                <EyeOff className="h-3.5 w-3.5" />
+                <EyeOff className="h-4 w-4 stroke-[1.5]" />
               )}
             </button>
             <button
@@ -510,35 +684,21 @@ export function AgentChatSidebar() {
               onClick={() => setExpandedWidth((v) => !v)}
               aria-label={expandedWidth ? 'Compact width' : 'Expand width'}
               title={expandedWidth ? 'Compact width' : 'Expand width'}
-              className="vo-control cursor-pointer rounded-lg p-1.5 text-[#615D59] hover:text-[#191919]"
+              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
             >
               {expandedWidth ? (
-                <Minimize2 className="h-3.5 w-3.5" />
+                <Minimize2 className="h-4 w-4 stroke-[1.5]" />
               ) : (
-                <Maximize2 className="h-3.5 w-3.5" />
+                <Maximize2 className="h-4 w-4 stroke-[1.5]" />
               )}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                convId &&
-                void fetchAgyTranscript(convId, { limit: currentLimit })
-              }
-              aria-label="Refresh transcript"
-              title="Refresh transcript"
-              className="vo-control cursor-pointer rounded-lg p-1.5 text-[#615D59] hover:text-[#191919]"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${agyTranscriptLoading ? 'animate-spin' : ''}`}
-              />
             </button>
             <button
               type="button"
               onClick={closeAgentChat}
               aria-label="Close terminal chatbox"
-              className="vo-control cursor-pointer rounded-lg p-1.5 text-[#615D59] hover:text-[#191919]"
+              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 stroke-[1.5]" />
             </button>
           </div>
         </div>
@@ -580,11 +740,12 @@ export function AgentChatSidebar() {
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                pinnedToBottomRef.current = false;
                 void fetchAgyTranscript(convId, {
                   limit: currentLimit + 120,
-                })
-              }
+                });
+              }}
               className="vo-control cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-medium text-[#31302E]"
             >
               Load earlier steps (showing last {transcript.entries.length} of{' '}
@@ -600,95 +761,13 @@ export function AgentChatSidebar() {
           </div>
         ) : null}
 
-        {transcript?.entries.map((entry) => {
-          if (entry.kind === 'user') {
-            return (
-              <div key={entry.id} className="flex flex-col items-end gap-1">
-                <div className="max-w-[92%] rounded-2xl rounded-br-sm bg-[#0075DE] px-3.5 py-2.5 text-xs leading-relaxed text-white">
-                  <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] text-white/80">
-                    <span>&gt;</span>
-                    <span>Step #{entry.stepIndex}</span>
-                    <span>·</span>
-                    <span>{formatTime(entry.createdAt)}</span>
-                  </div>
-                  <div className="whitespace-pre-wrap">{entry.content}</div>
-                </div>
-              </div>
-            );
-          }
-
-          if (
-            entry.kind === 'system' ||
-            entry.kind === 'checkpoint' ||
-            entry.kind === 'error'
-          ) {
-            if (!showToolsAndThinking && entry.kind !== 'error') {
-              return null;
-            }
-            return <SystemEventRow key={entry.id} entry={entry} />;
-          }
-
-          // Assistant turn (may have thinking, toolCalls, checklist, and/or final content)
-          const hasTools = Boolean(entry.toolCalls && entry.toolCalls.length > 0);
-          const hasThinking = Boolean(entry.thinking);
-          const hasContent = Boolean(entry.content);
-          if (
-            !hasContent &&
-            (!showToolsAndThinking || (!hasTools && !hasThinking))
-          ) {
-            return null;
-          }
-
-          return (
-            <div key={entry.id} className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[10px] text-[#615D59]">
-                <Terminal className="h-3 w-3 text-[#0075DE]" />
-                <span>{entry.model ?? 'agy'}</span>
-                <span>·</span>
-                <span>#{entry.stepIndex}</span>
-                {typeof entry.outputTokens === 'number' &&
-                entry.outputTokens > 0 ? (
-                  <>
-                    <span>·</span>
-                    <span>
-                      {entry.outputTokens.toLocaleString('en-US')} out
-                    </span>
-                  </>
-                ) : null}
-                <span>·</span>
-                <span>{formatTime(entry.createdAt)}</span>
-              </div>
-
-              {showToolsAndThinking && entry.thinking ? (
-                <ThinkingBlock thinking={entry.thinking} />
-              ) : null}
-
-              {showToolsAndThinking &&
-              entry.toolCalls &&
-              entry.toolCalls.length > 0 ? (
-                <div className="space-y-1.5">
-                  {entry.toolCalls.map((tc, tcIdx) => (
-                    <ToolCallCard key={`${entry.id}-tc-${tcIdx}`} call={tc} />
-                  ))}
-                </div>
-              ) : null}
-
-              {showToolsAndThinking &&
-              entry.checklist &&
-              entry.checklist.length > 0 ? (
-                <div className="rounded-xl bg-white p-3">
-                  <ChecklistView steps={entry.checklist} />
-                </div>
-              ) : null}
-
-              {entry.content ? (
-                <div className="vo-shadow-card rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-xs text-[#191919]">
-                  <MarkdownContent content={entry.content} />
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+        {deferredEntries.map((entry) => (
+          <TranscriptEntryRow
+            key={entry.id}
+            entry={entry}
+            showToolsAndThinking={showToolsAndThinking}
+          />
+        ))}
 
         {/* Fallback local messages only when no transcript exists */}
         {fallbackLocalMessages.map((m) => (
@@ -723,10 +802,10 @@ export function AgentChatSidebar() {
         {/* Optimistic prompt while syncing into transcript.jsonl */}
         {pendingPrompt ? (
           <div className="flex flex-col items-end gap-1">
-            <div className="max-w-[92%] rounded-2xl rounded-br-sm bg-[#0075DE] px-3.5 py-2.5 text-xs leading-relaxed text-white">
-              <div className="mb-1 flex items-center gap-1.5 font-mono text-[10px] text-white/80">
+            <div className="vo-btn-primary max-w-[92%] rounded-xl rounded-br-sm px-3.5 py-2.5 text-xs leading-relaxed">
+              <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] opacity-70">
                 <span>&gt;</span>
-                <span>Syncing to terminal...</span>
+                <span>Syncing</span>
               </div>
               <div className="whitespace-pre-wrap">{pendingPrompt.text}</div>
             </div>
@@ -738,23 +817,22 @@ export function AgentChatSidebar() {
         transcript.entries.length === 0 &&
         fallbackLocalMessages.length === 0 &&
         !pendingPrompt ? (
-          <div className="vo-shadow-card rounded-2xl bg-white p-4 text-xs text-[#615D59]">
-            This Antigravity session has no steps yet. Send a message below to
-            run in this session.
+          <div className="vo-shadow-card rounded-xl bg-white p-4 text-xs text-[#737373]">
+            No steps yet. Send a prompt below to start in this session.
           </div>
         ) : null}
 
         {agentChatSending || activeTurn?.running || transcript?.isRunning ? (
-          <div className="vo-shadow-card inline-flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2 text-xs text-[#615D59]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0075DE]" />
+          <div className="vo-shadow-card inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs text-[#737373]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5] text-[#737373]" />
             {activeTurn?.running || agentChatSending
-              ? `Running in ${workspaceName ?? 'session'}...`
-              : 'AGY session is currently running...'}
+              ? `Running in ${workspaceName ?? 'session'}`
+              : 'Session running'}
           </div>
         ) : null}
 
         {agentChatError ? (
-          <div className="rounded-xl bg-[#FFF1F2] p-3 text-xs text-[#C13515]">
+          <div className="rounded-xl bg-[#FFF1F2] p-3 text-xs text-[#dc2626]">
             {agentChatError}
           </div>
         ) : null}
@@ -772,15 +850,15 @@ export function AgentChatSidebar() {
               void handleSend();
             }
           }}
-          placeholder={`Message ${agent.name}${workspaceName ? ` (${workspaceName})` : ''}...`}
-          className="max-h-28 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-[#191919] outline-none"
+          placeholder={`Message ${agent.name}`}
+          className="max-h-28 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-[#171717] outline-none"
         />
         {activeTurn?.running && convId ? (
           <button
             type="button"
             onClick={() => void cancelAgyTurn(convId)}
             aria-label="Stop running AGY turn"
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#C13515]/15 px-3 py-2 text-xs font-semibold text-[#C13515] transition hover:bg-[#C13515]/25"
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#dc2626]/12 px-3 text-xs font-medium text-[#dc2626] transition-colors duration-150 hover:bg-[#dc2626]/20"
           >
             <Square className="h-3.5 w-3.5 fill-current" />
             Stop
@@ -793,9 +871,9 @@ export function AgentChatSidebar() {
             agentChatSending || Boolean(activeTurn?.running) || !draft.trim()
           }
           aria-label="Send message to AGY session"
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0075DE] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#005BAB] disabled:opacity-50"
+          className="vo-btn-primary inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 disabled:opacity-45"
         >
-          <Send className="h-3.5 w-3.5" />
+          <Send className="h-3.5 w-3.5 stroke-[1.5]" />
           Send
         </button>
       </div>

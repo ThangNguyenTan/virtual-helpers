@@ -642,3 +642,67 @@ test('HQ API /api/env/auto-detect fills local paths/secrets, open-portal enforce
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('HQ API PATCH /api/agents/:id renames an agent and resets when cleared', async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vo-rename-test-'));
+  const dbPath = path.join(tempDir, 'test.db');
+  const db = openDatabase(dbPath);
+  const seeded = db.village.seedDefaultsIfEmpty();
+  const target = seeded.agents[0];
+  assert.ok(target);
+  const originalName = target.name;
+  const server = createHqApiServer(db, {
+    envFilePath: path.join(tempDir, '.env'),
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+
+  try {
+    const addr = server.address();
+    assert.ok(addr && typeof addr === 'object');
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    const renameRes = await fetch(
+      `${baseUrl}/api/agents/${encodeURIComponent(target.id)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Checkout Bugfix' }),
+      },
+    );
+    assert.equal(renameRes.status, 200);
+    const renamed = (await renameRes.json()) as {
+      ok: boolean;
+      agent: { name: string; metadata: Record<string, unknown> };
+    };
+    assert.equal(renamed.ok, true);
+    assert.equal(renamed.agent.name, 'Checkout Bugfix');
+    assert.equal(renamed.agent.metadata.customName, 'Checkout Bugfix');
+    assert.equal(renamed.agent.metadata.originalTitle, originalName);
+
+    const resetRes = await fetch(
+      `${baseUrl}/api/agents/${encodeURIComponent(target.id)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: null }),
+      },
+    );
+    assert.equal(resetRes.status, 200);
+    const resetBody = (await resetRes.json()) as {
+      ok: boolean;
+      agent: { name: string; metadata: Record<string, unknown> };
+    };
+    assert.equal(resetBody.ok, true);
+    assert.equal(resetBody.agent.name, originalName);
+    assert.equal(resetBody.agent.metadata.customName, null);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+    db.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

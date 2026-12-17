@@ -23,23 +23,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   brand:
-    'bg-[#0075DE] text-white shadow-xs hover:bg-[#005BAB] focus-visible:ring-[#0075DE]/40',
+    'vo-btn-primary focus-visible:ring-[#2563eb]/35',
   primary:
-    'bg-[#0075DE] text-white hover:bg-[#005BAB] focus-visible:ring-[#0075DE]/40',
+    'vo-btn-primary focus-visible:ring-[#2563eb]/35',
   secondary:
-    'bg-[#EAE8E3] text-[#191919] hover:bg-[#DFDDD7] focus-visible:ring-[#0075DE]/35',
+    'vo-control text-[#171717] focus-visible:ring-[#2563eb]/35',
   subtle:
-    'bg-[#EFEDE8] text-[#191919] hover:bg-[#E5E2DC] focus-visible:ring-[#0075DE]/35',
+    'vo-control text-[#171717] focus-visible:ring-[#2563eb]/35',
   ghost:
-    'bg-transparent text-[#31302E] hover:bg-black/5 focus-visible:ring-[#0075DE]/35',
+    'bg-transparent text-[#525252] hover:bg-black/[0.05] hover:text-[#171717] focus-visible:ring-[#2563eb]/35',
   danger:
-    'bg-[#C13515] text-white hover:bg-[#A32B10] focus-visible:ring-[#C13515]/30',
+    'bg-[#dc2626] text-white hover:bg-[#b91c1c] focus-visible:ring-[#dc2626]/30',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3.5 text-xs gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-12 px-6 text-[15px] gap-2',
+  sm: 'h-8 px-3 text-xs gap-1.5',
+  md: 'h-9 px-4 text-sm gap-2',
+  lg: 'h-11 px-5 text-sm gap-2',
 };
 
 export function Button({
@@ -60,7 +60,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
+        'inline-flex cursor-pointer items-center justify-center font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
         pill ? 'rounded-full' : 'rounded-lg',
         fullWidth && 'w-full',
         VARIANT_CLASSES[variant],

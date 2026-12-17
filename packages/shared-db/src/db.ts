@@ -511,6 +511,7 @@ export interface VirtualOfficeDb {
     updateAgent(
       id: string,
       patch: {
+        name?: string;
         status?: VillageAgentStatus;
         currentTicket?: string;
         posX?: number;
@@ -2643,6 +2644,10 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         const current = dbApi.village.getAgent(id);
         if (!current) return null;
         const now = nowIso();
+        const nextName =
+          typeof patch.name === 'string' && patch.name.trim().length > 0
+            ? patch.name.trim()
+            : current.name;
         const nextStatus = patch.status ?? current.status;
         const nextTicket = patch.currentTicket ?? current.currentTicket;
         const nextPosX =
@@ -2655,10 +2660,11 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         sqlite
           .prepare(
             `UPDATE agent_profiles
-             SET status = ?, current_ticket = ?, pos_x = ?, pos_y = ?, metadata_json = ?, updated_at = ?
+             SET name = ?, status = ?, current_ticket = ?, pos_x = ?, pos_y = ?, metadata_json = ?, updated_at = ?
              WHERE id = ?`,
           )
           .run(
+            nextName,
             nextStatus,
             nextTicket,
             nextPosX,

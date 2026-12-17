@@ -58,65 +58,65 @@ export function CommandPalette({
       {
         id: 'nav-office',
         group: 'Workspaces',
-        label: 'Virtual Office (3D Studio)',
-        hint: 'Walking agents & sunlit loft',
-        icon: <Box className="h-4 w-4 text-[#FF385C]" />,
+        label: 'Virtual Office (Village)',
+        hint: 'Pixel village & live sessions',
+        icon: <Box className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('office'),
       },
       {
         id: 'nav-mail',
         group: 'Workspaces',
-        label: 'Mail & AI Briefings',
+        label: 'Mail & Briefings',
         hint: 'Read Outlook emails & summarize',
-        icon: <Mail className="h-4 w-4 text-[#0066CC]" />,
+        icon: <Mail className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('mail'),
       },
       {
         id: 'nav-sources',
         group: 'Workspaces',
-        label: 'Sources & Intelligence Hub',
-        hint: 'Jira, Bitbucket, Outlook & AI search',
-        icon: <Database className="h-4 w-4 text-[#4F46E5]" />,
+        label: 'Sources Hub',
+        hint: 'Jira, Bitbucket & Outlook search',
+        icon: <Database className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('sources'),
       },
       {
         id: 'nav-ops',
         group: 'Workspaces',
-        label: 'Operations (Control Room)',
+        label: 'Operations',
         hint: 'Approvals, diffs & telemetry',
-        icon: <LayoutDashboard className="h-4 w-4 text-[#222222]" />,
+        icon: <LayoutDashboard className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('operations'),
       },
       {
         id: 'nav-know',
         group: 'Workspaces',
-        label: 'Knowledge Hub & Hybrid RAG',
-        hint: 'Upload docs & search chunks',
-        icon: <BookOpen className="h-4 w-4 text-[#7C3AED]" />,
+        label: 'KnowledgeHub',
+        hint: 'Work graph & hybrid RAG',
+        icon: <BookOpen className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('knowledge'),
       },
       {
         id: 'nav-arch',
         group: 'Workspaces',
-        label: 'Architecture Diagram & E2E Flows',
-        hint: 'System map & implementation status',
-        icon: <Network className="h-4 w-4 text-[#008A05]" />,
+        label: 'Architecture',
+        hint: 'System map & E2E flows',
+        icon: <Network className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('architecture'),
       },
       {
         id: 'nav-env',
         group: 'Workspaces',
-        label: 'Environment (.env) Setup',
+        label: 'Environment (.env)',
         hint: 'Tokens, Telegram & local paths',
-        icon: <SlidersHorizontal className="h-4 w-4 text-[#6A6A6A]" />,
+        icon: <SlidersHorizontal className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('settings'),
       },
       {
         id: 'nav-uikit',
         group: 'Workspaces',
-        label: 'UI Kit Gallery',
-        hint: 'Airbnb-inspired tokens & components',
-        icon: <Palette className="h-4 w-4 text-[#D97706]" />,
+        label: 'UI Kit',
+        hint: 'Design tokens & components',
+        icon: <Palette className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('uikit'),
       },
       {
@@ -124,7 +124,7 @@ export function CommandPalette({
         group: 'Quick Actions',
         label: 'Simulate HITL Approval',
         hint: 'Queue test PR comment action',
-        icon: <Play className="h-4 w-4 text-[#0075DE]" />,
+        icon: <Play className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => void simulateApproval(),
       },
       {
@@ -132,7 +132,7 @@ export function CommandPalette({
         group: 'Quick Actions',
         label: 'Refresh SQLite Snapshot',
         hint: 'Sync approvals, runs & telemetry',
-        icon: <RefreshCw className="h-4 w-4 text-[#222222]" />,
+        icon: <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => void fetchDashboard(),
       },
       {
@@ -140,7 +140,7 @@ export function CommandPalette({
         group: 'Quick Actions',
         label: `Turn Auto-Poll ${autoRefresh ? 'Off' : 'On'}`,
         hint: '5s background SQLite sync',
-        icon: <RefreshCw className="h-4 w-4 text-[#6A6A6A]" />,
+        icon: <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => toggleAutoRefresh(),
       },
     ];
@@ -198,8 +198,8 @@ export function CommandPalette({
         className="vo-shadow-float w-full max-w-xl overflow-hidden rounded-2xl bg-white"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 bg-[#F5F4F0] px-4 py-3.5">
-          <Search className="h-4 w-4 text-[#0075DE]" />
+        <div className="flex items-center gap-3 bg-[#F4F4F5] px-4 py-3.5">
+          <Search className="h-4 w-4 stroke-[1.5] text-[#737373]" />
           <input
             ref={inputRef}
             type="text"
@@ -222,10 +222,10 @@ export function CommandPalette({
                 execute(items[activeIndex]);
               }
             }}
-            placeholder="Jump to workspace, playbook, or action..."
-            className="w-full bg-transparent text-sm text-[#222222] placeholder-[#717171] focus:outline-none"
+            placeholder="Jump to workspace or action"
+            className="w-full bg-transparent text-sm text-[#171717] placeholder-[#737373] focus:outline-none"
           />
-          <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#6A6A6A]">
+          <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-[#737373]">
             ESC
           </kbd>
         </div>
@@ -253,7 +253,7 @@ export function CommandPalette({
                       {item.icon}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#222222]">
+                      <p className="truncate text-sm font-medium text-[#171717]">
                         {item.label}
                       </p>
                       <p className="truncate text-xs text-[#6A6A6A]">
