@@ -3,6 +3,7 @@ import {
   type AgyToolCallDto,
   type AgyTranscriptDto,
   type AgyTranscriptEntryDto,
+  LOL_CHAMPIONS,
   useHqStore,
 } from '@virtual-office/hq-state';
 import { MarkdownContent } from '@virtual-office/ui-kit';
@@ -345,6 +346,7 @@ export function AgentChatSidebar() {
   const setAgyTurnState = useHqStore((s) => s.setAgyTurnState);
   const setAgyStreamConnected = useHqStore((s) => s.setAgyStreamConnected);
   const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
+  const setVillageAgentSprite = useHqStore((s) => s.setVillageAgentSprite);
 
   const [draft, setDraft] = useState('');
   const [expandedWidth, setExpandedWidth] = useState(false);
@@ -352,7 +354,9 @@ export function AgentChatSidebar() {
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const [champPickerOpen, setChampPickerOpen] = useState(false);
   const skipBlurSaveRef = useRef(false);
+  const champPickerRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
   const pinnedToBottomRef = useRef(true);
   const programmaticScrollRef = useRef(false);
@@ -377,13 +381,38 @@ export function AgentChatSidebar() {
     return sqliteMessages;
   }, [sqliteMessages, transcript?.exists]);
 
-  // Reset scroll & rename state when switching agents or opening drawer
+  // Reset scroll, rename & champion picker state when switching agents or opening drawer
   useEffect(() => {
     if (chatDrawerOpen) {
       pinnedToBottomRef.current = true;
     }
     setEditingName(false);
+    setChampPickerOpen(false);
   }, [agent?.id, chatDrawerOpen]);
+
+  // Close champion picker on outside click or Escape
+  useEffect(() => {
+    if (!champPickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        champPickerRef.current &&
+        !champPickerRef.current.contains(e.target as Node)
+      ) {
+        setChampPickerOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setChampPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [champPickerOpen]);
 
   // Real-time 2-way SSE stream (fs.watch + turn state events)
   useEffect(() => {
@@ -516,15 +545,70 @@ export function AgentChatSidebar() {
       <div className="p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/[0.05] p-0.5">
-              <img
-                src={`/assets/stardew-villagers/portraits/${agent.spriteId}-portrait.png`}
-                alt={agent.name}
-                width={32}
-                height={32}
-                className="h-full w-full object-contain"
-                style={{ imageRendering: 'pixelated' }}
-              />
+            <div ref={champPickerRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setChampPickerOpen((v) => !v)}
+                aria-label="Switch champion model"
+                title="Switch champion model"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-md bg-[#1B1F27] transition-transform duration-150 hover:scale-105"
+              >
+                <img
+                  src={`/assets/lol-champions/portraits/${agent.spriteId}-portrait.png`}
+                  alt={agent.name}
+                  width={32}
+                  height={32}
+                  className="h-full w-full object-contain"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </button>
+              {champPickerOpen ? (
+                <div className="vo-shadow-float absolute top-10 left-0 z-40 w-64 rounded-xl bg-white p-2">
+                  <div className="px-2 py-1 text-[11px] font-medium text-[#737373]">
+                    Melee Champion Model (10)
+                  </div>
+                  <div className="mt-1 grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto">
+                    {LOL_CHAMPIONS.map((c) => {
+                      const active = agent.spriteId === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setChampPickerOpen(false);
+                            void setVillageAgentSprite(agent.id, c.id);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ${
+                            active
+                              ? 'bg-[#2563eb]/12 text-[#171717]'
+                              : 'text-[#171717] hover:bg-black/[0.05]'
+                          }`}
+                        >
+                          <img
+                            src={`/assets/lol-champions/portraits/${c.id}-portrait.png`}
+                            alt={c.name}
+                            width={28}
+                            height={28}
+                            className="h-7 w-7 shrink-0 rounded bg-[#1B1F27] object-contain"
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-medium text-[#171717]">
+                              {c.name}
+                            </div>
+                            <div className="truncate font-mono text-[10px] text-[#737373]">
+                              {c.weapon}
+                            </div>
+                          </div>
+                          {active ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#2563eb]" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">

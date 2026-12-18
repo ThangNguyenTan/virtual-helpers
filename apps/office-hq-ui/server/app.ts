@@ -58,6 +58,7 @@ import {
   updateKnowledgeHubClusterState,
 } from './knowledge-hub-bridge.js';
 import {
+  LOL_CHAMPION_IDS,
   buildRealAgentRoster,
   cancelAgyConversationTurn,
   getActiveAgyTurn,
@@ -83,6 +84,10 @@ const MIME_TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
 
@@ -138,6 +143,7 @@ function tryServeStatic(
   const ext = path.extname(targetFile).toLowerCase();
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
   });
   fs.createReadStream(targetFile).pipe(res);
   return true;
@@ -1449,12 +1455,19 @@ export function createHqApiServer(
         const agentId = decodeURIComponent(agentProfileMatch[1] ?? '');
         const rawBody = await readJsonBody(req);
         const parsed = z
-          .object({ name: z.string().max(80).nullable() })
+          .object({
+            name: z.string().max(80).nullable().optional(),
+            spriteId: z.enum(LOL_CHAMPION_IDS).optional(),
+          })
+          .refine(
+            (v) => v.name !== undefined || v.spriteId !== undefined,
+            { message: 'Provide name and/or spriteId' },
+          )
           .safeParse(rawBody);
         if (!parsed.success) {
           sendJson(res, 400, {
             ok: false,
-            error: 'Invalid agent rename payload',
+            error: 'Invalid agent profile patch payload',
             issues: parsed.error.issues,
           });
           return;
@@ -1464,22 +1477,33 @@ export function createHqApiServer(
           sendJson(res, 404, { ok: false, error: 'Agent not found' });
           return;
         }
-        const trimmed = parsed.data.name?.trim() ?? '';
         const originalTitle =
           typeof existing.metadata?.originalTitle === 'string' &&
           existing.metadata.originalTitle.trim().length > 0
             ? existing.metadata.originalTitle.trim()
             : existing.name;
-        const updated =
-          trimmed.length > 0
-            ? db.village.updateAgent(agentId, {
-                name: trimmed,
-                metadata: { customName: trimmed, originalTitle },
-              })
-            : db.village.updateAgent(agentId, {
-                name: originalTitle,
-                metadata: { customName: null, originalTitle },
-              });
+        const metadataPatch: Record<string, unknown> = { originalTitle };
+        let nextName: string | undefined;
+
+        if (parsed.data.name !== undefined) {
+          const trimmed = parsed.data.name?.trim() ?? '';
+          if (trimmed.length > 0) {
+            nextName = trimmed;
+            metadataPatch.customName = trimmed;
+          } else {
+            nextName = originalTitle;
+            metadataPatch.customName = null;
+          }
+        }
+        if (parsed.data.spriteId !== undefined) {
+          metadataPatch.customSpriteId = parsed.data.spriteId;
+          metadataPatch.spriteId = parsed.data.spriteId;
+        }
+
+        const updated = db.village.updateAgent(agentId, {
+          ...(nextName !== undefined ? { name: nextName } : {}),
+          metadata: metadataPatch,
+        });
         sendJson(res, 200, { ok: true, agent: updated });
         return;
       }

@@ -1,147 +1,16 @@
 import {
+  LOL_CHAMPIONS,
+  RUNETERRA_REGIONS,
   type RealAgentDto,
-  type VillageSeason,
+  type RuneterraRegionDef,
+  type RuneterraRegionId,
   useHqStore,
 } from '@virtual-office/hq-state';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const TILE = 16;
-const MAP_W = 96;
-const MAP_H = 64;
-
-const SEASONS: Record<
-  VillageSeason,
-  {
-    grassA: string;
-    grassB: string;
-    dirt: string;
-    dirtDark: string;
-    shore: string;
-    shallow: string;
-    waterA: string;
-    waterB: string;
-    treeDk: string;
-    treeMid: string;
-    treeHi: string;
-    blossom: string;
-    riceA: string;
-    riceB: string;
-    particle: string;
-  }
-> = {
-  spring: {
-    grassA: '#68b848',
-    grassB: '#5ca83e',
-    dirt: '#d49b62',
-    dirtDark: '#ad7642',
-    shore: '#d6b078',
-    shallow: '#4cb8e8',
-    waterA: '#2f86cf',
-    waterB: '#78d4ff',
-    treeDk: '#357828',
-    treeMid: '#4ea83b',
-    treeHi: '#7ad660',
-    blossom: '#f59ec0',
-    riceA: '#4eb83e',
-    riceB: '#7de067',
-    particle: '#ffc4d8',
-  },
-  summer: {
-    grassA: '#4ea63c',
-    grassB: '#429432',
-    dirt: '#deb068',
-    dirtDark: '#b58540',
-    shore: '#e0be79',
-    shallow: '#42c2f5',
-    waterA: '#2280c9',
-    waterB: '#8ae0ff',
-    treeDk: '#22661d',
-    treeMid: '#2f8527',
-    treeHi: '#54b842',
-    blossom: '#ffd24a',
-    riceA: '#389c2e',
-    riceB: '#5cd14d',
-    particle: '#ffe875',
-  },
-  autumn: {
-    grassA: '#cc8838',
-    grassB: '#b8732a',
-    dirt: '#b87d4b',
-    dirtDark: '#8a582e',
-    shore: '#bd8b55',
-    shallow: '#4c96cc',
-    waterA: '#2b6ca3',
-    waterB: '#7ab4e6',
-    treeDk: '#9e311a',
-    treeMid: '#d44d2b',
-    treeHi: '#f29f24',
-    blossom: '#ffd24a',
-    riceA: '#d99b26',
-    riceB: '#f7cb4d',
-    particle: '#e85d2e',
-  },
-  winter: {
-    grassA: '#dceef5',
-    grassB: '#c5dfeb',
-    dirt: '#9fb5c4',
-    dirtDark: '#788fa1',
-    shore: '#b5c9d6',
-    shallow: '#4a8cc2',
-    waterA: '#265c8c',
-    waterB: '#72b2e6',
-    treeDk: '#2c5445',
-    treeMid: '#3d6e5a',
-    treeHi: '#eef8fc',
-    blossom: '#ffffff',
-    riceA: '#b5a689',
-    riceB: '#e6edf2',
-    particle: '#ffffff',
-  },
-};
-
-const DISTRICTS = [
-  { id: 'square', label: 'Town Well', tx: 48, ty: 31 },
-  { id: 'paddies', label: 'Paddy Fields', tx: 21, ty: 46 },
-  { id: 'blacksmith', label: 'Blacksmith', tx: 18, ty: 18 },
-  { id: 'guildhall', label: 'Guild Hall', tx: 48, ty: 18 },
-  { id: 'postoffice', label: 'Post Office', tx: 71, ty: 26 },
-  { id: 'windmill', label: 'Windmill', tx: 81, ty: 15 },
-  { id: 'lake', label: 'Lake & Library', tx: 70, ty: 44 },
-];
-
-type HubViewTarget = 'operations' | 'mail' | 'knowledge' | 'settings';
-
-const BUILDINGS: Array<{
-  id: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  roofDk: string;
-  roof: string;
-  roofHi: string;
-  wall: string;
-  wallSh: string;
-  stone: boolean;
-  label: string;
-  view: HubViewTarget | null;
-}> = [
-  { id: 'forge', x: 11, y: 10, w: 14, h: 10, roofDk: '#3b3742', roof: '#5b5563', roofHi: '#7d7687', wall: '#9e8c7a', wallSh: '#7a6a5b', stone: true, label: 'BLACKSMITH', view: 'operations' },
-  { id: 'cottage1', x: 29, y: 12, w: 9, h: 7, roofDk: '#822e22', roof: '#b84a39', roofHi: '#db6856', wall: '#f0d9b5', wallSh: '#cfb48c', stone: false, label: 'COTTAGE', view: null },
-  { id: 'guildhall', x: 41, y: 9, w: 15, h: 10, roofDk: '#752218', roof: '#a8382b', roofHi: '#cf5446', wall: '#ebd5ad', wallSh: '#c7ae83', stone: false, label: 'GUILD HALL', view: 'operations' },
-  { id: 'cottage2', x: 29, y: 24, w: 9, h: 7, roofDk: '#325435', roof: '#4e7a51', roofHi: '#6da170', wall: '#f0d9b5', wallSh: '#cfb48c', stone: false, label: 'BAKERY', view: null },
-  { id: 'postoffice', x: 64, y: 20, w: 13, h: 9, roofDk: '#1b407a', roof: '#2c64b8', roofHi: '#4c87de', wall: '#f5e3c1', wallSh: '#cfb88e', stone: false, label: 'POST OFFICE', view: 'mail' },
-  { id: 'cottage3', x: 80, y: 24, w: 9, h: 7, roofDk: '#7d421a', roof: '#b8682e', roofHi: '#d9884c', wall: '#f0d9b5', wallSh: '#cfb48c', stone: false, label: 'INN', view: null },
-  { id: 'windmill', x: 76, y: 8, w: 10, h: 9, roofDk: '#5c2e0f', roof: '#8c4a1d', roofHi: '#b36530', wall: '#e3d6c1', wallSh: '#bfb099', stone: true, label: 'WINDMILL', view: 'settings' },
-  { id: 'farmhouse', x: 10, y: 31, w: 11, h: 8, roofDk: '#2d5924', roof: '#48853c', roofHi: '#66ad57', wall: '#f2dcb8', wallSh: '#ccb28a', stone: false, label: 'FARMHOUSE', view: 'knowledge' },
-  { id: 'library', x: 56, y: 31, w: 12, h: 8, roofDk: '#234738', roof: '#3c6e58', roofHi: '#569478', wall: '#ead4ae', wallSh: '#c4ab82', stone: false, label: 'KNOWLEDGE HUB', view: 'knowledge' },
-];
-
-const TREES: Array<[number, number]> = [
-  [4, 4], [7, 6], [5, 16], [4, 24], [8, 27], [36, 5], [39, 7], [58, 6],
-  [62, 9], [69, 6], [90, 6], [92, 14], [91, 20], [92, 34], [5, 59], [18, 60],
-  [36, 59], [53, 48], [56, 57], [28, 5], [60, 16], [41, 40], [45, 42], [53, 24],
-];
+const MAP_W = 128;
+const MAP_H = 80;
 
 const STATUS_WORLD_COLOR: Record<string, string> = {
   working: '#1aae39',
@@ -151,168 +20,647 @@ const STATUS_WORLD_COLOR: Record<string, string> = {
   alert: '#ef4444',
 };
 
-function isLake(tx: number, ty: number): boolean {
-  const dx = (tx - 77) / 16.5;
-  const dy = (ty - 49.5) / 10.5;
-  if (dx * dx + dy * dy <= 1.0) return true;
-  if (tx >= 36 && tx <= 63 && ty >= 44 && ty <= 45) return true;
-  return false;
+const CHAMPION_ACCENT: Record<string, string> = Object.fromEntries(
+  LOL_CHAMPIONS.map((c) => [c.id, c.accent]),
+);
+
+const SEA_LANES: ReadonlyArray<readonly [RuneterraRegionId, RuneterraRegionId]> = [
+  ['demacia', 'icathia'],
+  ['icathia', 'noxus'],
+  ['demacia', 'shurima'],
+  ['shurima', 'ionia'],
+  ['ionia', 'shadowisles'],
+  ['icathia', 'ionia'],
+  ['noxus', 'shadowisles'],
+];
+
+const REGION_OFFSETS: Record<RuneterraRegionId, ReadonlyArray<readonly [number, number]>> = {
+  demacia: [[-12, -6], [-13, 3], [8, -7], [11, -1], [10, 6], [-8, 8]],
+  ionia: [[-13, -4], [-11, 5], [-4, -8], [3, -8], [12, -2], [11, 7]],
+  noxus: [[-12, 5], [-8, 8], [9, -6], [12, -1], [10, 7], [-1, -8]],
+  shurima: [[-10, 2], [-9, 6], [-3, 6], [-12, -6], [12, 5], [1, -7]],
+  icathia: [[-12, 4], [-9, 8], [8, -6], [11, 1], [8, 7], [-6, -8]],
+  shadowisles: [[-12, 1], [-10, 6], [-5, 8], [10, -7], [12, 0], [-1, -8]],
+};
+
+const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeInOutQuad = (t: number) => {
+  const x = clamp01(t);
+  return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+};
+
+function computeRegionShape(reg: RuneterraRegionDef, tx: number, ty: number): number {
+  const nx = (tx - reg.cx) / reg.rx;
+  const ny = (ty - reg.cy) / reg.ry;
+  const ang = Math.atan2(ny, nx);
+
+  if (reg.id === 'demacia') {
+    const shieldW = ny < 0.15 ? 1.0 : Math.max(0.32, 1.0 - (ny - 0.15) * 0.72);
+    const box = Math.max(Math.abs(nx / shieldW) * 0.92, Math.abs(ny) * 0.96);
+    return box * 0.65 + ((nx / shieldW) ** 2 + ny ** 2) * 0.35 + Math.sin(tx * 0.45) * 0.025;
+  }
+  if (reg.id === 'icathia') {
+    const shard = Math.sin(ang * 5 + 0.6) * 0.13 + Math.cos(tx * 0.48 - ty * 0.36) * 0.07;
+    return nx * nx + ny * ny + shard;
+  }
+  if (reg.id === 'noxus') {
+    const facet = Math.max(
+      Math.abs(nx) * 0.92 + Math.abs(ny) * 0.34,
+      Math.abs(ny) * 0.95 + Math.abs(nx) * 0.28,
+    );
+    const spurs = Math.sin(ang * 6) * 0.07 + Math.cos(tx * 0.52 + ty * 0.44) * 0.05;
+    return facet + spurs;
+  }
+  if (reg.id === 'shurima') {
+    const bayIndent = nx < -0.12 && ny > 0.18 ? 0.48 : 0;
+    const dune = Math.sin(tx * 0.24 + ty * 0.16) * 0.07;
+    return nx * nx * 0.94 + ny * ny + bayIndent + dune;
+  }
+  if (reg.id === 'ionia') {
+    const pinch = Math.exp(-nx * nx * 10) * 0.16;
+    const organic = Math.sin(ang * 3 + 0.4) * 0.06 + Math.cos(tx * 0.31 - ty * 0.29) * 0.05;
+    return nx * nx * 0.88 + ny * ny + pinch + organic;
+  }
+  // shadowisles
+  const cove = nx > 0.18 && ny > -0.35 && ny < 0.48 ? 0.65 : 0;
+  const spikes = Math.sin(ang * 7) * 0.12 + Math.cos(tx * 0.55 + ty * 0.41) * 0.06;
+  return nx * nx + ny * ny + cove + spikes;
 }
 
-function isShoreBank(tx: number, ty: number): boolean {
-  if (isLake(tx, ty)) return false;
-  return isLake(tx - 1, ty) || isLake(tx + 1, ty) || isLake(tx, ty - 1) || isLake(tx, ty + 1);
+const regionGrid: Array<RuneterraRegionDef | null> = new Array(MAP_W * MAP_H).fill(null);
+for (let ty = 0; ty < MAP_H; ty++) {
+  for (let tx = 0; tx < MAP_W; tx++) {
+    let best: RuneterraRegionDef | null = null;
+    let bestScore = 999;
+    for (const reg of RUNETERRA_REGIONS) {
+      const d = computeRegionShape(reg, tx, ty);
+      if (d <= 1.0 && d < bestScore) {
+        bestScore = d;
+        best = reg;
+      }
+    }
+    regionGrid[ty * MAP_W + tx] = best;
+  }
 }
 
-function isPaddy(tx: number, ty: number): boolean {
-  if (tx < 6 || tx > 35 || ty < 40 || ty > 57) return false;
-  if (tx === 15 || tx === 25 || ty === 45 || ty === 51) return false;
-  return true;
+function regionAt(tx: number, ty: number): RuneterraRegionDef | null {
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return null;
+  return regionGrid[ty * MAP_W + tx] ?? null;
 }
 
-function isRoad(tx: number, ty: number): boolean {
-  if (tx >= 41 && tx <= 55 && ty >= 26 && ty <= 36) return true;
-  if ((ty === 29 || ty === 30) && tx >= 16 && tx <= 84) return true;
-  if ((tx === 47 || tx === 48) && ty >= 19 && ty <= 56) return true;
-  if ((tx === 18 || tx === 19) && ty >= 20 && ty <= 29) return true;
-  if ((tx === 70 || tx === 71) && ty >= 17 && ty <= 29) return true;
-  if ((ty === 17 || ty === 18) && tx >= 70 && tx <= 81) return true;
-  if (tx === 15 && ty >= 30 && ty <= 57) return true;
-  if (tx === 25 && ty >= 40 && ty <= 57) return true;
-  if ((ty === 45 || ty === 51) && tx >= 6 && tx <= 35) return true;
-  if (tx === 62 && ty >= 30 && ty <= 43) return true;
-  return false;
+const isEdgeTile = new Uint8Array(MAP_W * MAP_H);
+for (let ty = 0; ty < MAP_H; ty++) {
+  for (let tx = 0; tx < MAP_W; tx++) {
+    const reg = regionAt(tx, ty);
+    if (!reg) continue;
+    if (
+      regionAt(tx - 1, ty) !== reg ||
+      regionAt(tx + 1, ty) !== reg ||
+      regionAt(tx, ty - 1) !== reg ||
+      regionAt(tx, ty + 1) !== reg
+    ) {
+      isEdgeTile[ty * MAP_W + tx] = 1;
+    }
+  }
 }
 
 function isWalkable(tx: number, ty: number): boolean {
-  if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return false;
-  if ((tx === 47 || tx === 48) && (ty === 44 || ty === 45)) return true;
-  if (isLake(tx, ty)) return false;
-  if (tx >= 47 && tx <= 49 && ty >= 30 && ty <= 32) return false;
-  for (const b of BUILDINGS) {
-    if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) return false;
+  const reg = regionAt(tx, ty);
+  if (!reg) return false;
+  if (isEdgeTile[ty * MAP_W + tx] === 1) return false;
+  const dx = tx - reg.cx;
+  const dy = ty - reg.cy;
+  if (reg.id === 'icathia') {
+    const onBridge = Math.abs(dy - 2) <= 1 && Math.abs(dx) <= 4;
+    if (!onBridge && Math.abs(dx * 0.65 + dy * 0.75) <= 1.45) return false;
+  } else if (reg.id === 'noxus') {
+    const lavaCenter = -dx * 0.55 + Math.sin(tx * 0.35) * 1.4;
+    const onIronBridge = Math.abs(dx) <= 2 && Math.abs(dy) <= 1;
+    if (!onIronBridge && Math.abs(dy - lavaCenter) <= 1.25) return false;
+  } else if (reg.id === 'shurima') {
+    if (((dx + 6) ** 2) / 22 + ((dy - 3.5) ** 2) / 10 <= 1.0) return false;
+  } else if (reg.id === 'ionia') {
+    const riverX = Math.sin(dy * 0.42) * 1.4;
+    const onBridge = Math.abs(dy - 2) <= 1 && Math.abs(dx) <= 2;
+    if (!onBridge && Math.abs(dx - riverX) <= 1.25) return false;
   }
   return true;
 }
 
-const PADDY_TILES: Array<[number, number]> = [];
-const LAKE_TILES: Array<[number, number]> = [];
-for (let ty = 0; ty < MAP_H; ty++) {
-  for (let tx = 0; tx < MAP_W; tx++) {
-    if (isLake(tx, ty)) LAKE_TILES.push([tx, ty]);
-    else if (isPaddy(tx, ty)) PADDY_TILES.push([tx, ty]);
+function hitRegionLandmark(tx: number, ty: number): RuneterraRegionDef | null {
+  const reg = regionAt(tx, ty);
+  if (!reg || !reg.view) return null;
+  const dx = tx - reg.cx;
+  const dy = ty - reg.cy;
+  if (reg.id === 'demacia' && dx >= -5 && dx <= 5 && dy >= -9 && dy <= -1) return reg;
+  if (reg.id === 'shurima' && dx >= 2 && dx <= 11 && dy >= -8 && dy <= 0) return reg;
+  if (reg.id === 'noxus' && dx >= -11 && dx <= -1 && dy >= -9 && dy <= -1) return reg;
+  if (reg.id === 'icathia' && dx >= -4 && dx <= 4 && dy >= -9 && dy <= -2) return reg;
+  if (reg.id === 'shadowisles' && dx >= 1 && dx <= 10 && dy >= -8 && dy <= 0) return reg;
+  return null;
+}
+
+const REGION_TREES: Array<{ tx: number; ty: number; reg: RuneterraRegionDef }> = [];
+for (const reg of RUNETERRA_REGIONS) {
+  const offsets = REGION_OFFSETS[reg.id] ?? [];
+  for (const [ox, oy] of offsets) {
+    const tx = reg.cx + ox;
+    const ty = reg.cy + oy;
+    if (regionAt(tx, ty) === reg) {
+      REGION_TREES.push({ tx, ty, reg });
+    }
   }
 }
 
-function buildTerrainCache(season: VillageSeason): HTMLCanvasElement {
-  const pal = SEASONS[season];
+function buildWorldCache(): HTMLCanvasElement {
   const off = document.createElement('canvas');
   off.width = MAP_W * TILE;
   off.height = MAP_H * TILE;
   const c = off.getContext('2d', { alpha: false });
   if (!c) return off;
-  c.imageSmoothingEnabled = false;
+  const ctx2d = c;
+  ctx2d.imageSmoothingEnabled = false;
   const fill = (x: number, y: number, w: number, h: number, color: string) => {
-    c.fillStyle = color;
-    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    ctx2d.fillStyle = color;
+    ctx2d.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
 
   for (let ty = 0; ty < MAP_H; ty++) {
     for (let tx = 0; tx < MAP_W; tx++) {
       const px = tx * TILE;
       const py = ty * TILE;
-      if (isLake(tx, ty)) {
-        const edge = !isLake(tx, ty - 1) || !isLake(tx - 1, ty) || !isLake(tx + 1, ty) || !isLake(tx, ty + 1);
-        fill(px, py, TILE, TILE, edge ? pal.shallow : pal.waterA);
-      } else if (isPaddy(tx, ty)) {
-        fill(px, py, TILE, TILE, '#2d6fa3');
-        fill(px + 1, py + 1, TILE - 2, TILE - 2, '#4698d6');
-      } else if (isRoad(tx, ty)) {
-        const plaza = tx >= 41 && tx <= 55 && ty >= 26 && ty <= 36;
-        fill(px, py, TILE, TILE, plaza ? '#a89d8e' : pal.dirt);
-        if (plaza) {
-          fill(px + 1, py + 1, 6, 6, '#cfc5b6');
-          fill(px + 8, py + 8, 6, 6, '#bfb4a4');
-        } else if ((tx + ty) % 3 === 0) {
-          fill(px + 3, py + 5, 4, 3, pal.dirtDark);
+      const reg = regionAt(tx, ty);
+      if (!reg) {
+        const deep = (tx + ty) % 2 === 0 ? '#0d1e33' : '#10243d';
+        fill(px, py, TILE, TILE, deep);
+        if ((tx * 19 + ty * 37) % 41 === 0) fill(px + 4, py + 7, 7, 2, '#1e3a5f');
+        continue;
+      }
+
+      const edge = isEdgeTile[ty * MAP_W + tx] === 1;
+      const dx = tx - reg.cx;
+      const dy = ty - reg.cy;
+
+      if (edge) {
+        fill(px, py, TILE, TILE, reg.shore);
+        fill(px + 2, py + 2, TILE - 4, TILE - 4, reg.grassB);
+      } else if (reg.id === 'demacia') {
+        const inCourt = Math.abs(dx) <= 6 && dy >= 0 && dy <= 7;
+        const onPath = (Math.abs(dx) <= 1 && dy >= -2 && dy <= 9) || (Math.abs(dy - 4) <= 1 && Math.abs(dx) <= 9);
+        const isFountain = Math.abs(dx) <= 1 && Math.abs(dy - 2) <= 1;
+        const isSunburst = inCourt && (Math.abs(dx) === Math.abs(dy - 4) || dx === 0 || dy === 4);
+        if (isFountain) {
+          fill(px, py, TILE, TILE, '#cbd5e1');
+          fill(px + 2, py + 2, TILE - 4, TILE - 4, '#38bdf8');
+          fill(px + 5, py + 5, TILE - 10, TILE - 10, '#bae6fd');
+        } else if (inCourt || onPath) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, isSunburst ? '#facc15' : reg.road);
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 17 + ty * 31) % 23 === 3) fill(px + 6, py + 6, 3, 3, reg.accent);
+        }
+      } else if (reg.id === 'icathia') {
+        const chasmDiag = dx * 0.65 + dy * 0.75;
+        const onBridge = Math.abs(dy - 2) <= 1 && Math.abs(dx) <= 4;
+        const inChasm = !onBridge && Math.abs(chasmDiag) <= 1.45;
+        const inCrater = !inChasm && (dx + 4) ** 2 + (dy - 4) ** 2 <= 7;
+        if (inChasm) {
+          fill(px, py, TILE, TILE, '#17092b');
+          fill(px + 2, py + 2, TILE - 4, TILE - 4, '#4c1d95');
+          if ((tx + ty) % 2 === 0) fill(px + 5, py + 5, 6, 6, '#c084fc');
+        } else if (onBridge || inCrater) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, reg.road);
+          if (onBridge && (dy === 1 || dy === 3)) fill(px, py + 1, TILE, 2, '#a855f7');
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 13 + ty * 7) % 27 === 0) {
+            fill(px + 3, py + 5, 10, 4, '#7e22ce');
+            fill(px + 5, py + 6, 6, 2, '#d8b4fe');
+          }
+        }
+      } else if (reg.id === 'noxus') {
+        const lavaCenter = -dx * 0.55 + Math.sin(tx * 0.35) * 1.4;
+        const onIronBridge = Math.abs(dx) <= 2 && Math.abs(dy) <= 1;
+        const inLava = !onIronBridge && Math.abs(dy - lavaCenter) <= 1.25;
+        const onRoad = (Math.abs(dy - 2) <= 1 && dx >= -7 && dx <= 2) || (Math.abs(dx - 4) <= 1 && dy >= -5 && dy <= 3);
+        if (inLava) {
+          fill(px, py, TILE, TILE, '#7c2d12');
+          fill(px + 2, py + 2, TILE - 4, TILE - 4, '#ea580c');
+          if ((tx + ty) % 3 === 0) fill(px + 4, py + 5, 7, 4, '#fde047');
+        } else if (onIronBridge) {
+          fill(px, py, TILE, TILE, '#18181b');
+          fill(px + 1, py + 2, TILE - 2, TILE - 4, '#52525b');
+          fill(px + 2, py + 1, TILE - 4, 2, '#ef4444');
+        } else if (onRoad) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, reg.road);
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 13 + ty * 7) % 29 === 0) {
+            fill(px + 3, py + 6, 10, 3, '#ea580c');
+            fill(px + 5, py + 7, 6, 1, '#fde047');
+          }
+        }
+      } else if (reg.id === 'shurima') {
+        const inLagoon = ((dx + 6) ** 2) / 22 + ((dy - 3.5) ** 2) / 10 <= 1.0;
+        const onAvenue = Math.abs(dy - 2) <= 1 && dx >= -4 && dx <= 8;
+        const onWestPath = Math.abs(dx + 7) <= 1 && dy >= -3 && dy <= 1;
+        if (inLagoon) {
+          fill(px, py, TILE, TILE, '#0e7490');
+          fill(px + 2, py + 2, TILE - 4, TILE - 4, '#14b8a6');
+          if ((tx + ty) % 4 === 0) fill(px + 4, py + 5, 6, 2, '#99f6e4');
+        } else if (onAvenue || onWestPath) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, reg.road);
+          if (onAvenue && dx % 4 === 0 && Math.abs(dy - 2) === 1) fill(px + 5, py + 5, 6, 6, '#facc15');
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 17 + ty * 31) % 23 === 3) fill(px + 6, py + 6, 3, 3, reg.accent);
+        }
+      } else if (reg.id === 'ionia') {
+        const riverX = Math.sin(dy * 0.42) * 1.4;
+        const onBridge = Math.abs(dy - 2) <= 1 && Math.abs(dx) <= 2;
+        const inRiver = !onBridge && Math.abs(dx - riverX) <= 1.25;
+        const onZen = dx >= 3 && dx <= 9 && dy >= 1 && dy <= 6;
+        const onBlossomPath =
+          (Math.abs(dy - 2) <= 1 && dx >= -8 && dx <= 4) ||
+          (Math.abs(dx + 6) <= 1 && dy >= -2 && dy <= 5);
+        if (inRiver) {
+          fill(px, py, TILE, TILE, '#0369a1');
+          fill(px + 2, py + 2, TILE - 4, TILE - 4, '#38bdf8');
+          if ((tx * 7 + ty * 13) % 5 === 0) fill(px + 5, py + 6, 5, 2, '#fb923c');
+        } else if (onBridge) {
+          fill(px, py, TILE, TILE, '#7f1d1d');
+          fill(px + 1, py + 2, TILE - 2, TILE - 4, '#dc2626');
+          fill(px + 2, py + 1, TILE - 4, 2, '#fde047');
+        } else if (onZen) {
+          fill(px, py, TILE, TILE, '#cbd5e1');
+          fill(px + 1, py + 2, TILE - 2, 2, '#94a3b8');
+          fill(px + 1, py + 8, TILE - 2, 2, '#94a3b8');
+        } else if (onBlossomPath) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, reg.road);
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 17 + ty * 31) % 23 === 3) fill(px + 6, py + 6, 3, 3, reg.accent);
         }
       } else {
-        fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? pal.grassA : pal.grassB);
-        if (isShoreBank(tx, ty)) fill(px + 2, py + 2, TILE - 4, TILE - 4, pal.shore);
-        else if ((tx * 17 + ty * 31) % 19 === 7) fill(px + 9, py + 9, 3, 3, pal.blossom);
+        // shadowisles
+        const onPier = dy === 3 && dx >= 1 && dx <= 6;
+        const onCobble =
+          (Math.abs(dx + 4) <= 3 && dy >= 1 && dy <= 5) ||
+          (Math.abs(dy - 2) <= 1 && dx >= -7 && dx <= 3);
+        if (onPier) {
+          fill(px, py, TILE, TILE, '#451a03');
+          fill(px + 1, py + 2, TILE - 2, TILE - 4, '#78350f');
+        } else if (onCobble) {
+          fill(px, py, TILE, TILE, reg.roadDark);
+          fill(px + 1, py + 1, TILE - 2, TILE - 2, reg.road);
+        } else {
+          fill(px, py, TILE, TILE, (tx + ty) % 2 === 0 ? reg.grassA : reg.grassB);
+          if ((tx * 11 + ty * 17) % 27 === 0) {
+            fill(px + 2, py + 4, 12, 8, '#065f46');
+            fill(px + 5, py + 6, 6, 4, '#34d399');
+          }
+        }
       }
     }
   }
 
-  // Bridge & Pier
-  fill(47 * TILE - 2, 44 * TILE, 36, 32, '#4d515c');
-  fill(47 * TILE, 44 * TILE + 2, 32, 28, '#b8ad9e');
-  fill(65 * TILE, 45 * TILE + 2, 6 * TILE, 18, '#3a1c0a');
-  for (let i = 0; i < 12; i++) fill(65 * TILE + i * 8 + 1, 45 * TILE + 3, 6, 16, '#b8682e');
+  // Sea lanes connecting regions
+  c.save();
+  c.setLineDash([4, 6]);
+  c.lineWidth = 1.5;
+  c.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+  for (const [aId, bId] of SEA_LANES) {
+    const ra = RUNETERRA_REGIONS.find((r) => r.id === aId);
+    const rb = RUNETERRA_REGIONS.find((r) => r.id === bId);
+    if (!ra || !rb) continue;
+    c.beginPath();
+    c.moveTo(ra.cx * TILE, ra.cy * TILE);
+    c.lineTo(rb.cx * TILE, rb.cy * TILE);
+    c.stroke();
+  }
+  c.restore();
 
-  // Wishing Well
-  const wx = 47 * TILE;
-  const wy = 30 * TILE;
-  fill(wx + 2, wy + 12, 44, 22, '#2e170b');
-  fill(wx + 4, wy + 14, 40, 18, '#8e99a6');
-  fill(wx + 8, wy + 16, 32, 9, '#2f86cf');
-  fill(wx + 6, wy - 7, 4, 23, '#6b3410');
-  fill(wx + 38, wy - 7, 4, 23, '#6b3410');
-  fill(wx, wy - 16, 48, 13, '#2e170b');
-  fill(wx + 2, wy - 14, 44, 9, '#a8382b');
+  function drawRegionCitadel(reg: RuneterraRegionDef) {
+    const cx = reg.cx * TILE;
+    const cy = reg.cy * TILE;
+    let topY = cy - 8 * TILE;
+    let plaqueCx = cx;
 
-  // Buildings (static structure & labels; windmill blades animate dynamically)
-  for (const b of BUILDINGS) {
-    const bx = b.x * TILE;
-    const by = b.y * TILE;
-    const bw = b.w * TILE;
-    const bh = b.h * TILE;
-    const roofH = Math.floor(bh * 0.46);
-    fill(bx + 4, by + 4, bw, bh, 'rgba(58,28,10,0.28)');
-    fill(bx, by, bw, bh, '#2e170b');
-    fill(bx + 2, by + roofH, bw - 4, bh - roofH - 2, b.wall);
-    fill(bx + 1, by + 1, bw - 2, roofH - 1, b.roof);
-    fill(bx + 2, by + 2, bw - 4, 5, b.roofHi);
-    if (season === 'winter') fill(bx + 2, by + 2, bw - 4, 6, '#eef8fc');
-    const dx = bx + Math.floor(bw / 2) - 10;
-    const dy = by + bh - 24;
-    fill(dx, dy, 20, 22, '#2e170b');
-    fill(dx + 2, dy + 2, 16, 20, '#8c4a1d');
-    const lw = b.label.length * 5 + 10;
-    const lx = bx + Math.floor((bw - lw) / 2);
-    const ly = by - 10;
-    fill(lx, ly, lw, 11, '#2e170b');
-    fill(lx + 1, ly + 1, lw - 2, 9, '#b8682e');
-    fill(lx + 2, ly + 2, lw - 4, 7, '#ffebc2');
-    c.fillStyle = '#3a1c0a';
-    c.font = 'bold 7px monospace';
-    c.fillText(b.label, lx + 5, ly + 8);
+    if (reg.id === 'demacia') {
+      const bx = cx - 72;
+      const by = cy - 8 * TILE;
+      const bw = 144;
+      const bh = 104;
+      topY = by - 26;
+      fill(bx + 6, by + 10, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
+      for (const sx of [bx - 4, bx + bw - 22]) {
+        fill(sx, by - 24, 26, bh + 18, '#10131a');
+        fill(sx + 2, by - 10, 22, bh + 2, '#e2e8f0');
+        fill(sx + 4, by - 10, 6, bh + 2, '#f8fafc');
+        fill(sx + 2, by - 22, 22, 12, '#1e40af');
+        fill(sx + 6, by - 26, 14, 6, '#f59e0b');
+        fill(sx + 11, by - 30, 4, 5, '#fde047');
+      }
+      fill(bx + 18, by, bw - 36, bh, '#10131a');
+      fill(bx + 20, by + 40, bw - 40, bh - 42, '#e2e8f0');
+      fill(bx + 20, by + bh - 10, bw - 40, 8, '#94a3b8');
+      fill(bx + 20, by + 2, bw - 40, 38, '#1d4ed8');
+      fill(bx + 24, by + 6, bw - 48, 6, '#3b82f6');
+      fill(bx + 20, by + 38, bw - 40, 4, '#f59e0b');
+      for (const px of [bx + 28, bx + 46, bx + bw - 54, bx + bw - 36]) {
+        fill(px, by + 42, 8, bh - 52, '#cbd5e1');
+        fill(px + 2, by + 42, 3, bh - 52, '#f8fafc');
+      }
+      fill(cx - 14, by + bh - 38, 28, 28, '#10131a');
+      fill(cx - 12, by + bh - 36, 24, 26, '#1e293b');
+      fill(cx - 8, by + bh - 46, 16, 6, '#f59e0b');
+
+      const ax = cx - 172;
+      const ay = cy - 4 * TILE;
+      fill(ax + 4, ay + 6, 76, 62, 'rgba(10, 13, 20, 0.38)');
+      fill(ax, ay, 76, 62, '#10131a');
+      fill(ax + 2, ay + 20, 72, 40, '#cbd5e1');
+      fill(ax + 2, ay + 2, 72, 18, '#1e40af');
+      fill(ax + 2, ay + 19, 72, 3, '#f59e0b');
+      fill(ax + 28, ay + 36, 20, 24, '#1e293b');
+      fill(ax + 10, ay + 28, 10, 12, '#38bdf8');
+    } else if (reg.id === 'ionia') {
+      const bx = cx - 176;
+      const by = cy - 6 * TILE;
+      const bw = 128;
+      const bh = 96;
+      topY = by - 24;
+      fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.42)');
+      fill(bx + 8, by + 40, bw - 16, bh - 40, '#10131a');
+      fill(bx + 12, by + 48, bw - 24, bh - 50, '#e7e5e4');
+      fill(bx - 4, by + 36, bw + 8, 12, '#10131a');
+      fill(bx - 2, by + 38, bw + 4, 8, '#be185d');
+      fill(bx + 2, by + 38, bw - 4, 2, '#f472b6');
+      fill(bx + 22, by + 12, bw - 44, 24, '#10131a');
+      fill(bx + 24, by + 20, bw - 48, 14, '#e7e5e4');
+      fill(bx + 12, by + 10, bw - 24, 12, '#10131a');
+      fill(bx + 14, by + 12, bw - 28, 8, '#be185d');
+      fill(bx + bw / 2 - 20, by - 12, 40, 22, '#10131a');
+      fill(bx + bw / 2 - 18, by - 10, 36, 18, '#9d174d');
+      fill(bx + bw / 2 - 3, by - 22, 6, 12, '#f59e0b');
+      fill(bx + bw / 2 - 10, by + bh - 28, 20, 26, '#10131a');
+      fill(bx + bw / 2 - 8, by + bh - 26, 16, 22, '#fde68a');
+
+      const dx2 = cx + 48;
+      const dy2 = cy - 6 * TILE;
+      fill(dx2 + 4, dy2 + 8, 108, 76, 'rgba(10, 13, 20, 0.38)');
+      fill(dx2, dy2 + 18, 108, 62, '#10131a');
+      fill(dx2 + 2, dy2 + 34, 104, 44, '#d6d3d1');
+      fill(dx2 - 6, dy2 + 14, 120, 20, '#10131a');
+      fill(dx2 - 4, dy2 + 16, 116, 16, '#065f46');
+      fill(dx2 - 2, dy2 + 16, 112, 4, '#34d399');
+      fill(dx2 + 42, dy2 + 48, 24, 30, '#292524');
+      fill(dx2 + 46, dy2 + 52, 16, 22, '#fde68a');
+
+      const tx2 = cx - 108;
+      const ty2 = cy + 3 * TILE;
+      fill(tx2, ty2, 8, 36, '#991b1b');
+      fill(tx2 + 32, ty2, 8, 36, '#991b1b');
+      fill(tx2 - 6, ty2 - 4, 52, 8, '#dc2626');
+      fill(tx2 - 2, ty2 + 6, 44, 5, '#b91c1c');
+    } else if (reg.id === 'noxus') {
+      const bx = cx - 164;
+      const by = cy - 8 * TILE;
+      const bw = 136;
+      const bh = 96;
+      topY = by - 20;
+      plaqueCx = cx - 40;
+      fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
+      fill(bx + 4, by + 8, bw - 8, bh - 8, '#10131a');
+      fill(bx + 8, by + 12, bw - 16, bh - 14, '#27272a');
+      fill(bx + bw / 2 - 26, by - 14, 52, 28, '#10131a');
+      fill(bx + bw / 2 - 24, by - 12, 48, 24, '#3f3f46');
+      for (let sx = bx + 10; sx < bx + bw - 16; sx += 20) {
+        fill(sx, by - 4, 10, 14, '#10131a');
+        fill(sx + 2, by - 2, 6, 10, '#52525b');
+      }
+      fill(bx + 20, by + 26, 12, 38, '#dc2626');
+      fill(bx + bw - 32, by + 26, 12, 38, '#dc2626');
+      fill(bx + bw / 2 - 14, by + bh - 36, 28, 36, '#10131a');
+      fill(bx + bw / 2 - 10, by + bh - 32, 20, 30, '#ea580c');
+      fill(bx + bw / 2 - 5, by + bh - 22, 10, 18, '#fde047');
+
+      const fx = cx + 44;
+      const fy = cy + 1 * TILE;
+      fill(fx + 4, fy + 6, 104, 68, 'rgba(10, 13, 20, 0.42)');
+      fill(fx, fy + 16, 104, 56, '#10131a');
+      fill(fx + 2, fy + 18, 100, 52, '#27272a');
+      fill(fx + 76, fy - 12, 18, 32, '#10131a');
+      fill(fx + 78, fy - 10, 14, 28, '#52525b');
+      fill(fx + 80, fy - 14, 10, 4, '#ea580c');
+      fill(fx + 24, fy + 38, 28, 32, '#7c2d12');
+      fill(fx + 28, fy + 44, 20, 22, '#f97316');
+    } else if (reg.id === 'shurima') {
+      const bx = cx + 32;
+      const by = cy - 7 * TILE;
+      const bw = 136;
+      const bh = 96;
+      topY = by - 16;
+      fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.42)');
+      fill(bx + 4, by + 48, bw - 8, bh - 48, '#10131a');
+      fill(bx + 6, by + 50, bw - 12, bh - 52, '#c29b53');
+      fill(bx + 18, by + 24, bw - 36, 26, '#10131a');
+      fill(bx + 20, by + 26, bw - 40, 22, '#d4b475');
+      fill(bx + 34, by + 4, bw - 68, 22, '#10131a');
+      fill(bx + 36, by + 6, bw - 72, 18, '#f59e0b');
+      for (const ox of [bx + 10, bx + bw - 24]) {
+        fill(ox, by + 10, 14, bh - 16, '#10131a');
+        fill(ox + 2, by + 12, 10, bh - 20, '#d97706');
+        fill(ox + 4, by + 20, 6, 20, '#2dd4bf');
+      }
+      fill(bx + bw / 2 - 14, by + bh - 34, 28, 34, '#10131a');
+      fill(bx + bw / 2 - 10, by + bh - 28, 20, 26, '#0e7490');
+
+      const wx = cx - 166;
+      const wy = cy - 5 * TILE;
+      fill(wx + 4, wy + 6, 88, 62, 'rgba(10, 13, 20, 0.38)');
+      fill(wx, wy + 12, 88, 56, '#10131a');
+      fill(wx + 2, wy + 14, 84, 52, '#d4b475');
+      fill(wx + 18, wy, 52, 16, '#f59e0b');
+      fill(wx + 32, wy + 34, 24, 32, '#0e7490');
+    } else if (reg.id === 'icathia') {
+      const bx = cx - 56;
+      const by = cy - 8 * TILE;
+      const bw = 120;
+      const bh = 88;
+      topY = by - 20;
+      fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
+      fill(bx + 10, by + 14, bw - 20, bh - 14, '#10131a');
+      fill(bx + 12, by + 16, bw - 24, bh - 18, '#584466');
+      fill(bx + bw / 2 - 18, by - 12, 36, 32, '#10131a');
+      fill(bx + bw / 2 - 16, by - 10, 32, 28, '#6b21a8');
+      fill(bx + bw / 2 - 5, by - 4, 10, 22, '#c084fc');
+      for (const lx of [bx + 2, bx + bw - 18]) {
+        fill(lx, by + 6, 16, bh - 10, '#10131a');
+        fill(lx + 2, by + 16, 12, bh - 22, '#78350f');
+        fill(lx + 3, by + 8, 10, 10, '#f59e0b');
+        fill(lx + 5, by + 10, 6, 6, '#fef08a');
+      }
+      fill(bx + bw / 2 - 12, by + bh - 32, 24, 32, '#10131a');
+      fill(bx + bw / 2 - 8, by + bh - 28, 16, 26, '#a855f7');
+
+      const rx2 = cx - 172;
+      const ry2 = cy - 3 * TILE;
+      for (const px of [rx2, rx2 + 26, rx2 + 52]) {
+        fill(px, ry2, 14, 48, '#10131a');
+        fill(px + 2, ry2 + 2, 10, 44, '#6b537d');
+        fill(px + 4, ry2 + 12, 6, 12, '#c084fc');
+      }
+      fill(rx2 - 4, ry2 - 4, 72, 10, '#4c1d95');
+    } else {
+      const bx = cx + 26;
+      const by = cy - 7 * TILE;
+      const bw = 132;
+      const bh = 96;
+      topY = by - 26;
+      fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
+      fill(bx + 10, by + 14, bw - 20, bh - 14, '#10131a');
+      fill(bx + 12, by + 16, bw - 24, bh - 18, '#1e293b');
+      for (const sx of [bx + 4, bx + bw / 2 - 9, bx + bw - 20]) {
+        const hBoost = sx === bx + bw / 2 - 9 ? 24 : 14;
+        fill(sx, by - hBoost, 16, bh + hBoost - 12, '#10131a');
+        fill(sx + 2, by - hBoost + 2, 12, bh + hBoost - 16, '#334155');
+        fill(sx + 5, by - hBoost + 6, 6, 12, '#10b981');
+      }
+      fill(bx + 24, by + 40, 10, 28, '#34d399');
+      fill(bx + bw - 34, by + 40, 10, 28, '#34d399');
+      fill(bx + bw / 2 - 12, by + bh - 34, 24, 34, '#10131a');
+      fill(bx + bw / 2 - 8, by + bh - 28, 16, 26, '#10b981');
+
+      const mx = cx - 156;
+      const my = cy - 5 * TILE;
+      fill(mx, my + 8, 68, 52, '#10131a');
+      fill(mx + 2, my + 10, 64, 48, '#334155');
+      fill(mx + 24, my - 4, 20, 14, '#065f46');
+      fill(mx + 26, my + 32, 16, 26, '#34d399');
+      for (const gx of [mx - 18, mx + 78, mx + 96]) {
+        fill(gx, my + 44, 10, 16, '#475569');
+        fill(gx + 3, my + 40, 4, 4, '#34d399');
+      }
+    }
+
+    const label = `${reg.name.toUpperCase()} · ${reg.repo}`;
+    const lw = label.length * 5.6 + 16;
+    const lx = plaqueCx - Math.floor(lw / 2);
+    const ly = topY - 18;
+    fill(lx, ly, lw, 14, '#10131a');
+    fill(lx + 1, ly + 1, lw - 2, 12, reg.accent);
+    fill(lx + 2, ly + 2, lw - 4, 10, '#141415');
+    ctx2d.fillStyle = '#f4f4f5';
+    ctx2d.font = 'bold 8px monospace';
+    ctx2d.fillText(label, lx + 8, ly + 10);
+  }
+
+  for (const reg of RUNETERRA_REGIONS) {
+    drawRegionCitadel(reg);
   }
 
   return off;
 }
 
-function buildMinimapCache(season: VillageSeason): HTMLCanvasElement {
-  const pal = SEASONS[season];
+function buildMinimapCache(): HTMLCanvasElement {
   const off = document.createElement('canvas');
   off.width = MAP_W;
   off.height = MAP_H;
   const mc = off.getContext('2d', { alpha: false });
   if (!mc) return off;
-  mc.fillStyle = pal.grassA;
-  mc.fillRect(0, 0, MAP_W, MAP_H);
-  mc.fillStyle = '#4698d6';
-  mc.fillRect(6, 40, 30, 18);
-  mc.fillStyle = pal.waterA;
-  mc.fillRect(62, 40, 30, 20);
-  mc.fillStyle = pal.dirt;
-  mc.fillRect(16, 29, 69, 2);
-  mc.fillRect(47, 19, 2, 38);
-  for (const b of BUILDINGS) {
-    mc.fillStyle = b.roof;
-    mc.fillRect(b.x, b.y, b.w, b.h);
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      const reg = regionAt(tx, ty);
+      mc.fillStyle = reg ? reg.grassA : '#0d1e33';
+      mc.fillRect(tx, ty, 1, 1);
+    }
+  }
+  for (const reg of RUNETERRA_REGIONS) {
+    mc.fillStyle = reg.accent;
+    mc.fillRect(reg.cx - 4, reg.cy - 6, 8, 5);
   }
   return off;
+}
+
+function drawPixelMonster(
+  ctx: CanvasRenderingContext2D,
+  mx: number,
+  my: number,
+  kind: number,
+  facingToChampion: number,
+  nowSec: number,
+  hitFlashRatio: number,
+  spawnScale: number,
+  hitSquash: number,
+) {
+  const breath = Math.sin(nowSec * 4.2);
+  const scaleY = spawnScale * (1 + breath * 0.045 + hitSquash * 0.14);
+  const scaleX = spawnScale * (1 - breath * 0.03 - hitSquash * 0.12);
+
+  ctx.save();
+  ctx.translate(mx, my);
+  ctx.scale(facingToChampion * scaleX, scaleY);
+
+  const pxr = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  if (kind === 0) {
+    pxr(-10, -24, 20, 22, '#10131a');
+    pxr(-9, -23, 18, 20, '#475569');
+    pxr(-7, -21, 14, 15, '#64748b');
+    pxr(-12, -18, 4, 11, '#334155');
+    pxr(8, -18, 4, 11, '#334155');
+    pxr(-5, -17, 3, 2, '#38bdf8');
+    pxr(2, -17, 3, 2, '#38bdf8');
+    pxr(-3, -12, 6, 5, '#2563eb');
+    pxr(-2, -11, 4, 3, '#7dd3fc');
+  } else if (kind === 1) {
+    pxr(-10, -25, 20, 23, '#10131a');
+    pxr(-9, -24, 18, 21, '#7f1d1d');
+    pxr(-7, -21, 14, 16, '#b91c1c');
+    pxr(-11, -28, 4, 5, '#fb923c');
+    pxr(7, -28, 4, 5, '#fb923c');
+    pxr(-5, -18, 3, 2, '#fde047');
+    pxr(2, -18, 3, 2, '#fde047');
+    pxr(-3, -13, 6, 4, '#f97316');
+  } else if (kind === 2) {
+    pxr(-10, -18, 20, 17, '#10131a');
+    pxr(-9, -17, 18, 15, '#581c87');
+    pxr(-7, -15, 14, 10, '#7e22ce');
+    pxr(-4, -14, 8, 4, '#a855f7');
+    pxr(-9, -7, 3, 4, '#cbd5e1');
+    pxr(6, -7, 3, 4, '#cbd5e1');
+    pxr(-5, -11, 3, 2, '#2dd4bf');
+    pxr(2, -11, 3, 2, '#2dd4bf');
+  } else {
+    pxr(-10, -19, 20, 18, '#10131a');
+    pxr(-9, -18, 18, 16, '#15803d');
+    pxr(-7, -16, 14, 11, '#22c55e');
+    pxr(-6, -21, 5, 4, '#16a34a');
+    pxr(1, -21, 5, 4, '#16a34a');
+    pxr(-5, -20, 3, 2, '#facc15');
+    pxr(2, -20, 3, 2, '#facc15');
+    pxr(-5, -11, 10, 4, '#bbf7d0');
+    pxr(4, -15, 2, 2, '#7e22ce');
+  }
+
+  if (hitFlashRatio > 0.02) {
+    ctx.globalAlpha = clamp01(hitFlashRatio) * 0.72;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-10, -24, 20, 22);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
 }
 
 interface AnimAgent extends RealAgentDto {
@@ -321,42 +669,41 @@ interface AnimAgent extends RealAgentDto {
   targetX: number;
   targetY: number;
   facing: number;
+  renderFacing: number;
+  phaseOffset: number;
   walking: boolean;
 }
 
 const TOUR_STEPS = [
   {
     mode: 'closeup' as const,
-    tx: 48,
-    ty: 31,
-    title: 'Welcome to Virtual Helpers Village',
-    body: 'This 96×64 Stardew-style pixel village is your live workspace. Drag or use WASD/Arrows to explore, or jump via the district chips.',
+    regionId: 'demacia' as RuneterraRegionId,
+    title: 'Welcome to the Runeterra World Atlas',
+    body: 'Each of your repositories now lives on its own canon Runeterra island. Drag, scroll to zoom, or click any region chip to explore.',
   },
   {
     mode: 'closeup' as const,
-    tx: 20,
-    ty: 42,
-    title: 'Close-Up: Terraced Paddy Fields & Real Agents',
-    body: 'Each villager represents a live AGY conversation or workspace service. Click any villager on the map to open their chatbox on the right.',
+    regionId: 'shurima' as RuneterraRegionId,
+    title: 'Close-Up: Shurima (KnowledgeHub)',
+    body: 'Click the Sun Disc Ziggurat or use the top Knowledge tab to inspect live Jira, Bitbucket, and Outlook clusters.',
   },
   {
     mode: 'closeup' as const,
-    tx: 62,
-    ty: 36,
-    title: 'Close-Up: Lakeside KnowledgeHub (:4810)',
-    body: 'Click the KnowledgeHub building (or the top Knowledge tab) to view all 24 live Jira, Bitbucket & Outlook clusters from C:\\KnowledgeHub.',
+    regionId: 'ionia' as RuneterraRegionId,
+    title: 'Close-Up: Ionia (ChiaTien)',
+    body: 'Champions match their canon regions and actively battle biome monsters while working on tasks. Click any champion to open their live chat.',
   },
   {
     mode: 'element' as const,
     selector: '#vh-agent-deck',
     title: 'Left Sidebar: Active AGY Sessions',
-    body: 'Lists only your currently active AGY CLI sessions. Selecting any session focuses the village camera and opens its chatbox.',
+    body: 'Lists your active AGY CLI sessions with their Runeterra region badge. Selecting any session focuses the camera and opens its chatbox.',
   },
   {
     mode: 'element' as const,
     selector: '#vh-top-nav',
-    title: 'Notion Warm Paper Control Room',
-    body: 'Switch seamlessly between Village, Mail, Sources, Operations, and KnowledgeHub, styled with Warm Paper and optional Dark Mode.',
+    title: 'Central Control Room',
+    body: 'Switch seamlessly between World Atlas, Mail, Sources, Operations, and KnowledgeHub.',
   },
 ];
 
@@ -364,10 +711,8 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
   const realAgents = useHqStore((s) => s.realAgents);
   const selectedVillageAgentId = useHqStore((s) => s.selectedVillageAgentId);
   const agentFocusNonce = useHqStore((s) => s.agentFocusNonce);
-  const villageSeason = useHqStore((s) => s.villageSeason);
   const tourActive = useHqStore((s) => s.tourActive);
   const openAgentChat = useHqStore((s) => s.openAgentChat);
-  const setVillageSeason = useHqStore((s) => s.setVillageSeason);
   const updateVillageAgentPos = useHqStore((s) => s.updateVillageAgentPos);
   const setActiveView = useHqStore((s) => s.setActiveView);
   const setTourActive = useHqStore((s) => s.setTourActive);
@@ -376,31 +721,99 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const miniRef = useRef<HTMLCanvasElement | null>(null);
   const coordsRef = useRef<HTMLSpanElement | null>(null);
+  const zoomTextRef = useRef<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState<2 | 3>(2);
-  const [activeDistrict, setActiveDistrict] = useState('square');
+
+  const [activeRegionId, setActiveRegionId] = useState<'world' | RuneterraRegionId>('world');
   const [tourIdx, setTourIdx] = useState(0);
-  const [tourRect, setTourRect] = useState<{ left: number; top: number; width: number; height: number; closeup: boolean } | null>(null);
+  const [tourRect, setTourRect] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    closeup: boolean;
+  } | null>(null);
 
   const camRef = useRef({
-    x: 48 * TILE,
-    y: 31 * TILE,
-    targetX: 48 * TILE,
-    targetY: 31 * TILE,
+    x: (MAP_W * TILE) / 2,
+    y: (MAP_H * TILE) / 2,
+    targetX: (MAP_W * TILE) / 2,
+    targetY: (MAP_H * TILE) / 2,
+    scale: 1.0,
+    targetScale: 1.0,
     follow: false,
   });
   const agentsRef = useRef<AnimAgent[]>([]);
-  const scaleRef = useRef(scale);
-  scaleRef.current = scale;
-  const seasonRef = useRef(villageSeason);
-  seasonRef.current = villageSeason;
+  const realAgentsRef = useRef(realAgents);
+  realAgentsRef.current = realAgents;
+  const lastFocusNonceRef = useRef(0);
   const selectedRef = useRef(selectedVillageAgentId);
   selectedRef.current = selectedVillageAgentId;
+
+  const regionCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const a of realAgents) {
+      const rid = a.regionId ?? RUNETERRA_REGIONS.find((r) => r.name === a.zone)?.id;
+      if (rid) counts[rid] = (counts[rid] ?? 0) + 1;
+    }
+    return counts;
+  }, [realAgents]);
+
+  const getEffectiveScale = useCallback((sc: number) => {
+    const box = containerRef.current?.getBoundingClientRect();
+    const minScale = box ? Math.min(box.width / (MAP_W * TILE), box.height / (MAP_H * TILE)) * 0.9 : 0.55;
+    return Math.max(Math.min(0.55, minScale), Math.min(3.0, sc));
+  }, []);
+
+  const focusWorldAtlas = useCallback(
+    (immediate = false) => {
+      setActiveRegionId('world');
+      camRef.current.follow = false;
+      const box = containerRef.current?.getBoundingClientRect();
+      const w = box ? Math.max(240, box.width - 20) : 960;
+      const h = box ? Math.max(180, box.height - 20) : 640;
+      const fitScale = Math.max(0.55, Math.min((w - 28) / (MAP_W * TILE), (h - 28) / (MAP_H * TILE)));
+      camRef.current.targetX = (MAP_W * TILE) / 2;
+      camRef.current.targetY = (MAP_H * TILE) / 2;
+      camRef.current.targetScale = fitScale;
+      if (immediate) {
+        camRef.current.x = camRef.current.targetX;
+        camRef.current.y = camRef.current.targetY;
+        camRef.current.scale = fitScale;
+      }
+    },
+    [],
+  );
+
+  const focusRegion = useCallback(
+    (regId: RuneterraRegionId, immediate = false) => {
+      const reg = RUNETERRA_REGIONS.find((r) => r.id === regId);
+      if (!reg) return;
+      setActiveRegionId(regId);
+      camRef.current.follow = false;
+      const box = containerRef.current?.getBoundingClientRect();
+      const w = box ? Math.max(240, box.width - 20) : 960;
+      const h = box ? Math.max(180, box.height - 20) : 640;
+      const fitZoom = Math.max(
+        1.15,
+        Math.min(2.35, Math.min((w - 64) / (reg.rx * 2.55 * TILE), (h - 96) / (reg.ry * 2.65 * TILE))),
+      );
+      camRef.current.targetX = reg.cx * TILE;
+      camRef.current.targetY = reg.cy * TILE;
+      camRef.current.targetScale = fitZoom;
+      if (immediate) {
+        camRef.current.x = camRef.current.targetX;
+        camRef.current.y = camRef.current.targetY;
+        camRef.current.scale = fitZoom;
+      }
+    },
+    [],
+  );
 
   // Sync realAgents into animation state
   useEffect(() => {
     const prevMap = new Map(agentsRef.current.map((a) => [a.id, a]));
-    agentsRef.current = realAgents.map((ra) => {
+    agentsRef.current = realAgents.map((ra, idx) => {
       const prev = prevMap.get(ra.id);
       if (prev) {
         return {
@@ -410,6 +823,8 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           targetX: ra.posX,
           targetY: ra.posY,
           facing: prev.facing,
+          renderFacing: prev.renderFacing,
+          phaseOffset: prev.phaseOffset,
           walking: prev.walking,
         };
       }
@@ -420,24 +835,38 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         targetX: ra.posX ?? ra.homeX,
         targetY: ra.posY ?? ra.homeY,
         facing: 1,
+        renderFacing: 1,
+        phaseOffset: (idx * 1.37) % (Math.PI * 2),
         walking: false,
       };
     });
   }, [realAgents]);
 
-  // Smoothly pan & lock camera onto the agent whenever selected or re-clicked
+  // Smoothly pan & lock camera onto the agent only when explicitly focused via nonce
   useEffect(() => {
-    if (!selectedVillageAgentId || agentFocusNonce === 0 || tourActive) return;
+    if (
+      !selectedVillageAgentId ||
+      agentFocusNonce === 0 ||
+      agentFocusNonce === lastFocusNonceRef.current ||
+      tourActive
+    ) {
+      return;
+    }
+    lastFocusNonceRef.current = agentFocusNonce;
     const anim = agentsRef.current.find((a) => a.id === selectedVillageAgentId);
-    const fallback = realAgents.find((a) => a.id === selectedVillageAgentId);
+    const fallback = realAgentsRef.current.find((a) => a.id === selectedVillageAgentId);
     const ax = anim ? anim.x : (fallback?.posX ?? fallback?.homeX);
     const ay = anim ? anim.y : (fallback?.posY ?? fallback?.homeY);
     if (ax == null || ay == null) return;
     camRef.current.targetX = ax * TILE;
-    camRef.current.targetY = ay * TILE - 12;
+    camRef.current.targetY = ay * TILE - 10;
+    camRef.current.targetScale = Math.max(camRef.current.targetScale, 2.0);
     camRef.current.follow = true;
-    setActiveDistrict('');
-  }, [selectedVillageAgentId, agentFocusNonce, tourActive, realAgents]);
+    const rid =
+      fallback?.regionId ??
+      regionAt(Math.round(ax), Math.round(ay))?.id;
+    if (rid) setActiveRegionId(rid);
+  }, [selectedVillageAgentId, agentFocusNonce, tourActive]);
 
   // First-time onboarding auto-start
   useEffect(() => {
@@ -460,12 +889,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     const step = TOUR_STEPS[tourIdx];
     if (!step) return;
     if (step.mode === 'closeup') {
-      setScale(3);
-      camRef.current.follow = false;
-      camRef.current.targetX = step.tx * TILE;
-      camRef.current.targetY = step.ty * TILE;
-      camRef.current.x = step.tx * TILE;
-      camRef.current.y = step.ty * TILE;
+      focusRegion(step.regionId, true);
       const gc = containerRef.current?.getBoundingClientRect();
       if (gc) {
         const w = 240;
@@ -479,7 +903,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         });
       }
     } else {
-      setScale(2);
+      focusWorldAtlas();
       const el = document.querySelector(step.selector);
       const r = el?.getBoundingClientRect();
       if (r) {
@@ -492,23 +916,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         });
       }
     }
-  }, [tourActive, tourIdx]);
-
-  // Sync canvas backing size when scale changes
-  useEffect(() => {
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    const box = container.getBoundingClientRect();
-    const w = Math.max(320, Math.floor((box.width - 24) / scale));
-    const h = Math.max(200, Math.floor((box.height - 24) / scale));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      if (ctx) ctx.imageSmoothingEnabled = false;
-    }
-  }, [scale]);
+  }, [tourActive, tourIdx, focusRegion, focusWorldAtlas]);
 
   // Main render loop + interactions
   useEffect(() => {
@@ -520,9 +928,8 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     const miniCtx = mini.getContext('2d', { alpha: false });
     if (!ctx || !miniCtx) return;
 
-    let cachedSeason: VillageSeason = seasonRef.current;
-    let terrainCache = buildTerrainCache(cachedSeason);
-    let miniCache = buildMinimapCache(cachedSeason);
+    const worldCache = buildWorldCache();
+    const miniCache = buildMinimapCache();
 
     let isDarkTheme = document.documentElement.dataset.theme === 'dark';
     const themeObs = new MutationObserver(() => {
@@ -534,50 +941,79 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     });
 
     const sprites: Record<string, HTMLImageElement> = {};
-    for (const sid of ['claude', 'leo', 'sage', 'aria', 'kai', 'mina']) {
+    for (const champ of LOL_CHAMPIONS) {
       const img = new Image();
-      img.src = `/assets/stardew-villagers/sprites/${sid}-sprite.png`;
-      sprites[sid] = img;
+      img.src = `/assets/lol-champions/sprites/${champ.id}-sprite.png`;
+      sprites[champ.id] = img;
     }
 
     const keysDown = new Set<string>();
     const dustPuffs: Array<{ x: number; y: number; life: number }> = [];
-    const chimneySmoke: Array<{ x: number; y: number; life: number }> = [];
     const forgeSparks: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
-    const ducks = [
-      { x: 72 * TILE, y: 47 * TILE, vx: 0.14 },
-      { x: 79 * TILE, y: 52 * TILE, vx: -0.11 },
-    ];
-    const weatherParticles = Array.from({ length: 55 }, (_, i) => ({
-      x: (i * 53) % (MAP_W * TILE),
-      y: (i * 31) % (MAP_H * TILE),
-      vx: 0.18 + (i % 3) * 0.08,
-      vy: 0.22 + (i % 4) * 0.07,
-      size: (i % 2) + 1,
-    }));
+    const battles = new Map<
+      string,
+      {
+        kind: number;
+        hp: number;
+        maxHp: number;
+        displayHp: number;
+        hitFlash: number;
+        recoil: number;
+        spawnProgress: number;
+        deathProgress: number;
+        respawnTimer: number;
+        lastSwingBucket: number;
+      }
+    >();
+    const slashArcs: Array<{
+      x: number;
+      y: number;
+      facing: number;
+      color: string;
+      life: number;
+      maxLife: number;
+    }> = [];
+    const combatPops: Array<{
+      x: number;
+      y: number;
+      text: string;
+      color: string;
+      life: number;
+      maxLife: number;
+    }> = [];
+
+    const ambientParticles = RUNETERRA_REGIONS.flatMap((reg) =>
+      Array.from({ length: 12 }, (_, i) => ({
+        reg,
+        x: (reg.cx + ((i * 7) % 20) - 10) * TILE,
+        y: (reg.cy + ((i * 5) % 16) - 8) * TILE,
+        vx: 0.14 + (i % 3) * 0.05,
+        vy: reg.id === 'noxus' || reg.id === 'shadowisles' ? -0.22 : 0.18,
+      })),
+    );
 
     const syncCanvasSize = () => {
       const box = container.getBoundingClientRect();
-      const sc = scaleRef.current;
-      const w = Math.max(320, Math.floor((box.width - 24) / sc));
-      const h = Math.max(200, Math.floor((box.height - 24) / sc));
+      const sc = getEffectiveScale(camRef.current.scale);
+      const w = Math.max(160, Math.floor((box.width - 20) / sc));
+      const h = Math.max(120, Math.floor((box.height - 20) / sc));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
       }
       ctx.imageSmoothingEnabled = false;
     };
+
+    focusWorldAtlas(true);
     syncCanvasSize();
     const resizeObs = new ResizeObserver(syncCanvasSize);
     resizeObs.observe(container);
 
     const clampCam = () => {
-      const hw = canvas.width / 2;
-      const hh = canvas.height / 2;
-      camRef.current.x = Math.max(hw * 0.4, Math.min(MAP_W * TILE - hw * 0.4, camRef.current.x));
-      camRef.current.y = Math.max(hh * 0.4, Math.min(MAP_H * TILE - hh * 0.4, camRef.current.y));
-      camRef.current.targetX = Math.max(hw * 0.4, Math.min(MAP_W * TILE - hw * 0.4, camRef.current.targetX));
-      camRef.current.targetY = Math.max(hh * 0.4, Math.min(MAP_H * TILE - hh * 0.4, camRef.current.targetY));
+      camRef.current.x = Math.max(0, Math.min(MAP_W * TILE, camRef.current.x));
+      camRef.current.y = Math.max(0, Math.min(MAP_H * TILE, camRef.current.y));
+      camRef.current.targetX = Math.max(0, Math.min(MAP_W * TILE, camRef.current.targetX));
+      camRef.current.targetY = Math.max(0, Math.min(MAP_H * TILE, camRef.current.targetY));
     };
 
     const r = (x: number, y: number, w: number, h: number, color: string) => {
@@ -587,9 +1023,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
 
     const hideTooltip = () => {
       const el = tooltipRef.current;
-      if (el && el.style.opacity !== '0') {
-        el.style.opacity = '0';
-      }
+      if (el && el.style.opacity !== '0') el.style.opacity = '0';
     };
     const showTooltip = (text: string, x: number, y: number) => {
       const el = tooltipRef.current;
@@ -603,24 +1037,17 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     let lastNow = performance.now();
     let lastCoordUpdate = 0;
     let lastCoordText = '';
-    let smokeAcc = 0;
+    let lastZoomText = '';
 
     const frame = (now: number) => {
       const dt = Math.min(Math.max((now - lastNow) / 1000, 0.001), 0.05);
       lastNow = now;
       const dt60 = dt * 60;
-      const tick = Math.floor(now / 16);
-
-      if (seasonRef.current !== cachedSeason) {
-        cachedSeason = seasonRef.current;
-        terrainCache = buildTerrainCache(cachedSeason);
-        miniCache = buildMinimapCache(cachedSeason);
-      }
-      const pal = SEASONS[cachedSeason];
+      const nowSec = now * 0.001;
 
       const activeTag = document.activeElement?.tagName;
       if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
-        const pan = 320 * dt;
+        const pan = (340 / Math.max(0.6, camRef.current.scale)) * dt;
         if (keysDown.has('w') || keysDown.has('ArrowUp')) { camRef.current.follow = false; camRef.current.targetY -= pan; }
         if (keysDown.has('s') || keysDown.has('ArrowDown')) { camRef.current.follow = false; camRef.current.targetY += pan; }
         if (keysDown.has('a') || keysDown.has('ArrowLeft')) { camRef.current.follow = false; camRef.current.targetX -= pan; }
@@ -631,11 +1058,21 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         const sel = agentsRef.current.find((a) => a.id === selectedRef.current);
         if (sel) {
           camRef.current.targetX = sel.x * TILE;
-          camRef.current.targetY = sel.y * TILE - 12;
+          camRef.current.targetY = sel.y * TILE - 10;
         }
       }
-      clampCam();
+
       const ease = 1 - Math.exp(-12 * dt);
+      const dScale = camRef.current.targetScale - camRef.current.scale;
+      if (Math.abs(dScale) > 0.0015) {
+        camRef.current.scale += dScale * ease;
+        syncCanvasSize();
+      } else if (camRef.current.scale !== camRef.current.targetScale) {
+        camRef.current.scale = camRef.current.targetScale;
+        syncCanvasSize();
+      }
+
+      clampCam();
       const dxCam = camRef.current.targetX - camRef.current.x;
       const dyCam = camRef.current.targetY - camRef.current.y;
       camRef.current.x = Math.abs(dxCam) < 0.25 ? camRef.current.targetX : camRef.current.x + dxCam * ease;
@@ -644,11 +1081,10 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       const ox = Math.floor(camRef.current.x - canvas.width / 2);
       const oy = Math.floor(camRef.current.y - canvas.height / 2);
 
-      // Single-blit static terrain, roads, plaza, bridge, pier, well, and buildings
       const worldW = MAP_W * TILE;
       const worldH = MAP_H * TILE;
       if (ox < 0 || oy < 0 || ox + canvas.width > worldW || oy + canvas.height > worldH) {
-        r(0, 0, canvas.width, canvas.height, pal.grassB);
+        r(0, 0, canvas.width, canvas.height, '#0b192b');
       }
       const sx = Math.max(0, ox);
       const sy = Math.max(0, oy);
@@ -657,106 +1093,126 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       const sw = ex - sx;
       const sh = ey - sy;
       if (sw > 0 && sh > 0) {
-        ctx.drawImage(terrainCache, sx, sy, sw, sh, sx - ox, sy - oy, sw, sh);
+        ctx.drawImage(worldCache, sx, sy, sw, sh, sx - ox, sy - oy, sw, sh);
       }
 
-      const minTx = Math.max(0, Math.floor(ox / TILE) - 1);
-      const maxTx = Math.min(MAP_W - 1, Math.ceil((ox + canvas.width) / TILE) + 1);
-      const minTy = Math.max(0, Math.floor(oy / TILE) - 1);
-      const maxTy = Math.min(MAP_H - 1, Math.ceil((oy + canvas.height) / TILE) + 1);
-
-      // Animated lake shimmer (viewport-culled)
-      if (maxTx >= 36 && maxTy >= 40) {
-        const shimmerStep = Math.floor(tick / 26);
-        ctx.fillStyle = pal.waterB;
-        for (let i = 0; i < LAKE_TILES.length; i++) {
-          const [tx, ty] = LAKE_TILES[i]!;
-          if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy) continue;
-          if ((tx + ty + shimmerStep) % 5 === 0) {
-            ctx.fillRect(tx * TILE - ox + 4, ty * TILE - oy + 7, 6, 2);
+      // Ocean shimmer
+      const shimmerStep = Math.floor(nowSec * 2.2);
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+      const minTx = Math.max(0, Math.floor(ox / TILE));
+      const maxTx = Math.min(MAP_W - 1, Math.ceil((ox + canvas.width) / TILE));
+      const minTy = Math.max(0, Math.floor(oy / TILE));
+      const maxTy = Math.min(MAP_H - 1, Math.ceil((oy + canvas.height) / TILE));
+      for (let ty = minTy; ty <= maxTy; ty += 2) {
+        for (let tx = minTx; tx <= maxTx; tx += 3) {
+          if (!regionAt(tx, ty) && (tx + ty + shimmerStep) % 7 === 0) {
+            ctx.fillRect(tx * TILE - ox + 3, ty * TILE - oy + 6, 7, 2);
           }
         }
       }
 
-      // Animated paddy rice sway (viewport-culled)
-      if (minTx <= 35 && maxTx >= 6 && minTy <= 57 && maxTy >= 40) {
-        const swayBase = tick * 0.06;
-        for (let i = 0; i < PADDY_TILES.length; i++) {
-          const [tx, ty] = PADDY_TILES[i]!;
-          if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy) continue;
-          const px = tx * TILE - ox;
-          const py = ty * TILE - oy;
-          const sway = Math.round(Math.sin(swayBase + tx * 0.6));
-          ctx.fillStyle = pal.riceA;
-          ctx.fillRect(px + 3 + sway, py + 4, 2, 7);
-          ctx.fillRect(px + 8 + sway, py + 4, 2, 7);
-          ctx.fillRect(px + 12 + sway, py + 4, 2, 7);
-          ctx.fillStyle = pal.riceB;
-          ctx.fillRect(px + 3 + sway, py + 3, 2, 3);
-          ctx.fillRect(px + 8 + sway, py + 3, 2, 3);
-          ctx.fillRect(px + 12 + sway, py + 3, 2, 3);
+      // Animated Shurima Sun Disc over Eastern Ziggurat Apex
+      const shur = RUNETERRA_REGIONS.find((reg) => reg.id === 'shurima');
+      if (shur) {
+        const hx = shur.cx * TILE + 100 - ox;
+        const hy = (shur.cy - 7) * TILE - 18 - oy;
+        if (hx > -48 && hy > -48 && hx < canvas.width + 48 && hy < canvas.height + 48) {
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.rotate(nowSec * 1.1);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 17, 0, Math.PI * 0.8);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 17, Math.PI, Math.PI * 1.8);
+          ctx.stroke();
+          ctx.rotate(-nowSec * 2.2);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0.2, Math.PI * 1.2);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-3, -3, 6, 6);
+          ctx.restore();
         }
       }
 
-      // Ducks
-      for (const d of ducks) {
-        d.x += d.vx * dt60;
-        if (d.x > 84 * TILE || d.x < 68 * TILE) d.vx *= -1;
-        const dxScreen = d.x - ox;
-        const dyScreen = d.y - oy;
-        if (dxScreen < -16 || dyScreen < -16 || dxScreen > canvas.width + 16 || dyScreen > canvas.height + 16) continue;
-        r(dxScreen, dyScreen, 7, 5, '#fff8e7');
-        r(dxScreen + (d.vx > 0 ? 5 : 0), dyScreen - 2, 3, 3, '#48c738');
-      }
-
-      // Windmill rotating blades (viewport-culled)
-      const wmBx = 76 * TILE - ox;
-      const wmBy = 8 * TILE - oy;
-      if (wmBx + 10 * TILE >= -48 && wmBy + 9 * TILE >= -48 && wmBx <= canvas.width + 48 && wmBy <= canvas.height + 48) {
-        const cx = wmBx + Math.floor((10 * TILE) / 2);
-        const cy = wmBy + 18;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(tick * 0.025);
-        for (let i = 0; i < 4; i++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.fillStyle = '#2e170b';
-          ctx.fillRect(-2, 0, 4, 36);
-          ctx.fillStyle = '#ffebc2';
-          ctx.fillRect(-6, 8, 12, 26);
+      // Biome-specific region foliage & landmarks
+      for (let i = 0; i < REGION_TREES.length; i++) {
+        const t = REGION_TREES[i]!;
+        const px = t.tx * TILE - ox;
+        const py = t.ty * TILE - oy;
+        if (px < -24 || py < -24 || px > canvas.width + 24 || py > canvas.height + 24) continue;
+        const sway = Math.sin(nowSec * 2.1 + i) * 0.8;
+        const rid = t.reg.id;
+        if (rid === 'noxus') {
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + 3, py - 4, 10, 22);
+          ctx.fillRect(px + 5, py - 9, 6, 6);
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(px + 4, py - 3, 8, 20);
+          ctx.fillStyle = '#ea580c';
+          ctx.fillRect(px + 7, py + 2, 2, 10);
+        } else if (rid === 'icathia') {
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + 4, py - 5, 8, 22);
+          ctx.fillStyle = '#7e22ce';
+          ctx.fillRect(px + 5, py - 4, 6, 20);
+          ctx.fillStyle = '#d8b4fe';
+          ctx.fillRect(px + 6, py - 2, 2, 14);
+        } else if (rid === 'shurima') {
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + 6, py + 2, 4, 16);
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(px + 7, py + 3, 2, 14);
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(px + sway, py - 1, 16, 4);
+          ctx.fillRect(px + sway + 3, py - 4, 10, 4);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(px + sway + 2, py - 3, 6, 2);
+        } else if (rid === 'shadowisles') {
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + 6, py + 2, 4, 16);
+          ctx.fillRect(px + 2, py + 4, 12, 3);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(px + 7, py + 3, 2, 14);
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(px + 6 + sway, py - 3, 4, 4);
+        } else {
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + 5, py + 9, 6, 10);
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(px + 6, py + 9, 4, 9);
+          ctx.fillStyle = '#10131a';
+          ctx.fillRect(px + sway - 2, py - 5, 20, 16);
+          ctx.fillStyle = t.reg.treeDk;
+          ctx.fillRect(px + sway - 1, py - 4, 18, 14);
+          ctx.fillStyle = t.reg.treeMid;
+          ctx.fillRect(px + sway, py - 4, 16, 11);
+          ctx.fillStyle = t.reg.treeHi;
+          ctx.fillRect(px + sway + 1, py - 5, 9, 6);
         }
-        ctx.restore();
       }
 
-      // Trees (viewport-culled)
-      for (let i = 0; i < TREES.length; i++) {
-        const [tx, ty] = TREES[i]!;
-        const px = tx * TILE - ox;
-        const py = ty * TILE - oy;
-        if (px + 22 < 0 || py + 22 < 0 || px - 6 > canvas.width || py - 10 > canvas.height) continue;
-        const sway = Math.round(Math.sin(tick * 0.04 + i) * 0.7);
-        r(px + 5, py + 9, 6, 10, '#3a1c0a');
-        r(px + 6, py + 9, 4, 9, '#6b3410');
-        r(px + sway - 2, py - 5, 20, 16, '#2e170b');
-        r(px + sway - 1, py - 4, 18, 14, pal.treeDk);
-        r(px + sway, py - 4, 16, 11, pal.treeMid);
-        r(px + sway + 1, py - 5, 9, 6, pal.treeHi);
+      // Ambient particles per region
+      for (const p of ambientParticles) {
+        p.x += p.vx * dt60;
+        p.y += p.vy * dt60;
+        if (Math.abs(p.x / TILE - p.reg.cx) > p.reg.rx) p.x = (p.reg.cx - p.reg.rx + 2) * TILE;
+        if (Math.abs(p.y / TILE - p.reg.cy) > p.reg.ry) {
+          p.y = (p.reg.cy - (p.vy < 0 ? -p.reg.ry + 2 : p.reg.ry - 2)) * TILE;
+        }
+        const sxp = p.x - ox;
+        const syp = p.y - oy;
+        if (sxp >= 0 && syp >= 0 && sxp <= canvas.width && syp <= canvas.height) {
+          ctx.fillStyle = p.reg.particle;
+          ctx.fillRect(Math.round(sxp), Math.round(syp), 2, 2);
+        }
       }
 
-      smokeAcc += dt60;
-      if (smokeAcc >= 16) {
-        smokeAcc -= 16;
-        chimneySmoke.push({ x: (11 + 12) * TILE + 6, y: 10 * TILE - 14, life: 52 });
-      }
-      ctx.fillStyle = 'rgba(240,232,224,0.65)';
-      for (let i = chimneySmoke.length - 1; i >= 0; i--) {
-        const s = chimneySmoke[i]!;
-        s.y -= 0.28 * dt60;
-        s.x += 0.14 * dt60;
-        s.life -= dt60;
-        if (s.life <= 0) chimneySmoke.splice(i, 1);
-        else ctx.fillRect(Math.round(s.x - ox), Math.round(s.y - oy), 5, 5);
-      }
+      // Forge sparks
       ctx.fillStyle = '#ffd24a';
       for (let i = forgeSparks.length - 1; i >= 0; i--) {
         const sp = forgeSparks[i]!;
@@ -770,65 +1226,353 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
 
       // Agents
       const sorted = [...agentsRef.current].sort((a, b) => a.y - b.y);
+      const facingEase = 1 - Math.exp(-18 * dt);
       for (const a of sorted) {
         const dx = a.targetX - a.x;
         const dy = a.targetY - a.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 0.08) {
+        if (dist > 0.04) {
           a.walking = true;
-          const step = Math.min(dist, 0.095 * dt60);
+          const speed = Math.min(0.11, 0.03 + dist * 0.08) * dt60;
+          const step = Math.min(dist, speed);
           a.x += (dx / dist) * step;
           a.y += (dy / dist) * step;
-          a.facing = dx < 0 ? -1 : 1;
-          if (tick % 10 === 0) dustPuffs.push({ x: a.x * TILE, y: a.y * TILE + 2, life: 14 });
+          if (Math.abs(dx) > 0.01) a.facing = dx < 0 ? -1 : 1;
+          if (Math.floor(now / 16) % 10 === 0) {
+            dustPuffs.push({ x: a.x * TILE, y: a.y * TILE + 2, life: 14 });
+          }
         } else {
           a.x = a.targetX;
           a.y = a.targetY;
           a.walking = false;
         }
+        a.renderFacing += (a.facing - a.renderFacing) * facingEase;
+        const drawFacing =
+          Math.abs(a.renderFacing) < 0.08
+            ? Math.sign(a.facing || 1) * 0.08
+            : a.renderFacing;
+
         const px = a.x * TILE - ox;
         const py = a.y * TILE - oy;
-        if (px < -40 || py < -48 || px > canvas.width + 40 || py > canvas.height + 40) continue;
+        if (px < -48 || py < -56 || px > canvas.width + 48 || py > canvas.height + 48) continue;
         const isSelectedAgent = selectedRef.current === a.id;
         if (isSelectedAgent) {
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
-          ctx.fillRect(Math.round(px - 9), Math.round(py - 4), 18, 9);
-          ctx.strokeStyle = '#2563eb';
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.24)';
+          ctx.fillRect(Math.round(px - 11), Math.round(py - 4), 22, 9);
+          ctx.strokeStyle = '#60a5fa';
           ctx.lineWidth = 1;
-          ctx.strokeRect(Math.round(px - 9), Math.round(py - 4), 18, 9);
+          ctx.strokeRect(Math.round(px - 11), Math.round(py - 4), 22, 9);
         }
-        r(px - 7, py + 1, 14, 3, 'rgba(58,28,10,0.32)');
+
         const img = sprites[a.spriteId];
         let frm = 0;
-        if (a.walking) frm = [2, 3, 4, 3][Math.floor(tick / 7) % 4] ?? 0;
-        else if (a.status === 'working') frm = Math.floor(tick / 24) % 4 === 3 ? 5 : 0;
-        else frm = tick % 120 < 8 ? 1 : 0;
+        let offsetX = 0;
+        let offsetY = 0;
+        let scaleX = 1;
+        let scaleY = 1;
+        let rot = 0;
+        let showGhost = false;
+        let strikeReady = false;
+        let swingBucket = 0;
+
+        if (a.walking) {
+          const wPhase = nowSec * 11.5 + a.phaseOffset;
+          const wIdx = Math.floor((wPhase / Math.PI) * 2) & 3;
+          frm = [2, 3, 4, 3][wIdx] ?? 3;
+          const lift = Math.abs(Math.sin(wPhase));
+          offsetY = -lift * 2.8;
+          rot = Math.sin(wPhase) * 0.065;
+          scaleY = 1 + (lift - 0.35) * 0.07;
+          scaleX = 1 - (lift - 0.35) * 0.05;
+        } else if (a.status === 'working') {
+          const combatTime = now + a.phaseOffset * 140;
+          const cycleT = (combatTime % 1100) / 1100;
+          swingBucket = Math.floor(combatTime / 1100);
+          if (cycleT < 0.28) {
+            const p = easeInOutQuad(cycleT / 0.28);
+            frm = 1;
+            offsetX = -3.2 * p;
+            offsetY = 0.6 * p;
+            scaleX = 1 + 0.06 * p;
+            scaleY = 1 - 0.08 * p;
+            rot = -0.1 * p;
+          } else if (cycleT < 0.44) {
+            const p = easeOutCubic((cycleT - 0.28) / 0.16);
+            frm = 5;
+            offsetX = -3.2 + 12.2 * p;
+            offsetY = -3.2 * Math.sin(p * Math.PI);
+            scaleX = 1.09 - 0.04 * p;
+            scaleY = 0.93 + 0.05 * p;
+            rot = -0.1 + 0.21 * p;
+            showGhost = cycleT >= 0.3;
+            strikeReady = cycleT >= 0.35;
+          } else if (cycleT < 0.64) {
+            const p = easeOutCubic((cycleT - 0.44) / 0.2);
+            frm = 5;
+            offsetX = 9.0 - 4.5 * p;
+            scaleX = 1.05 - 0.05 * p;
+            scaleY = 0.98 + 0.02 * p;
+            rot = 0.11 - 0.07 * p;
+            strikeReady = true;
+          } else {
+            const p = easeInOutQuad((cycleT - 0.64) / 0.36);
+            frm = p < 0.35 ? 5 : 0;
+            offsetX = 4.5 * (1 - p);
+            rot = 0.04 * (1 - p);
+          }
+        } else {
+          const breath = Math.sin(nowSec * 3.1 + a.phaseOffset);
+          frm = 0;
+          scaleY = 1 + breath * 0.032;
+          scaleX = 1 - breath * 0.018;
+          rot = Math.sin(nowSec * 1.55 + a.phaseOffset) * 0.022;
+        }
+
+        const shadowScale = clamp01(1 + offsetY * 0.06);
+        const shadowW = Math.max(8, 18 * shadowScale);
+        ctx.fillStyle = `rgba(10,13,20,${(0.38 * shadowScale).toFixed(2)})`;
+        ctx.fillRect(px + a.facing * offsetX - shadowW / 2, py + 1, shadowW, 3);
+
         if (img && img.complete && img.naturalWidth > 0) {
+          if (showGhost) {
+            ctx.save();
+            ctx.globalAlpha = 0.24;
+            ctx.translate(px + a.facing * (offsetX - 4.5), py + offsetY);
+            ctx.scale(drawFacing * scaleX, scaleY);
+            ctx.rotate(rot * 0.65);
+            ctx.drawImage(img, frm * 48, 0, 48, 48, -24, -44, 48, 48);
+            ctx.restore();
+          }
           ctx.save();
-          ctx.translate(Math.round(px), Math.round(py));
-          ctx.scale(a.facing, 1);
-          ctx.drawImage(img, frm * 24, 0, 24, 32, -12, -30, 24, 32);
+          ctx.translate(px + a.facing * offsetX, py + offsetY);
+          ctx.scale(drawFacing * scaleX, scaleY);
+          ctx.rotate(rot);
+          ctx.drawImage(img, frm * 48, 0, 48, 48, -24, -44, 48, 48);
           ctx.restore();
         }
-        // Status bubble
-        const bx = Math.round(px - 6);
-        const by = Math.round(py - 39);
-        r(bx, by, 13, 10, '#3a1c0a');
-        r(bx + 1, by + 1, 11, 8, '#ffebc2');
+
+        const bubbleFloat = Math.sin(nowSec * 3.0 + a.phaseOffset) * 1.1;
+        const bx = Math.round(px + a.facing * offsetX * 0.5 - 6);
+        const by = Math.round(py - 51 + offsetY * 0.5 + bubbleFloat);
+        r(bx, by, 13, 10, '#10131a');
+        r(bx + 1, by + 1, 11, 8, '#f8fafc');
         r(bx + 4, by + 3, 5, 4, STATUS_WORLD_COLOR[a.status] ?? '#62aef0');
 
-        if (isSelectedAgent) {
+        if (a.status === 'working' && !a.walking) {
+          const agentReg = regionAt(Math.round(a.x), Math.round(a.y));
+          let b = battles.get(a.id);
+          if (!b) {
+            let hash = 0;
+            for (let k = 0; k < a.id.length; k++) {
+              hash = (hash * 31 + a.id.charCodeAt(k)) | 0;
+            }
+            b = {
+              kind: agentReg?.monsterKind ?? Math.abs(hash) % 4,
+              hp: 4,
+              maxHp: 4,
+              displayHp: 4,
+              hitFlash: 0,
+              recoil: 0,
+              spawnProgress: 0,
+              deathProgress: 0,
+              respawnTimer: 0,
+              lastSwingBucket: swingBucket,
+            };
+            battles.set(a.id, b);
+          }
+
+          const mWorldX = a.x * TILE + a.facing * 24;
+          const mWorldY = a.y * TILE;
+
+          if (b.respawnTimer > 0) {
+            b.respawnTimer -= dt;
+            if (b.respawnTimer <= 0) {
+              b.kind = agentReg?.monsterKind ?? (b.kind + 1) % 4;
+              b.hp = b.maxHp;
+              b.displayHp = b.maxHp;
+              b.hitFlash = 0;
+              b.recoil = 0;
+              b.spawnProgress = 0;
+              b.deathProgress = 0;
+              for (let p = 0; p < 4; p++) {
+                dustPuffs.push({
+                  x: mWorldX + (p - 1.5) * 4,
+                  y: mWorldY - 2,
+                  life: 16,
+                });
+              }
+            }
+          } else if (b.deathProgress > 0) {
+            b.deathProgress = Math.min(1, b.deathProgress + dt * 5.0);
+            const fadeScale = Math.max(0.05, 1 - easeInOutQuad(b.deathProgress));
+            const mx = px + a.facing * (24 + b.recoil);
+            const my = py;
+            ctx.save();
+            ctx.globalAlpha = 1 - b.deathProgress;
+            drawPixelMonster(ctx, mx, my, b.kind, -a.facing, nowSec, b.hitFlash / 0.18, fadeScale, 0);
+            ctx.restore();
+            if (b.deathProgress >= 1) {
+              b.deathProgress = 0;
+              b.respawnTimer = 0.65;
+            }
+          } else {
+            b.spawnProgress = Math.min(1, b.spawnProgress + dt * 4.2);
+            if (strikeReady && b.lastSwingBucket !== swingBucket) {
+              b.lastSwingBucket = swingBucket;
+              b.hp -= 1;
+              b.hitFlash = 0.18;
+              b.recoil = 4.2;
+
+              slashArcs.push({
+                x: mWorldX - a.facing * 8,
+                y: mWorldY - 14,
+                facing: a.facing,
+                color: CHAMPION_ACCENT[a.spriteId] ?? '#fde047',
+                life: 0.24,
+                maxLife: 0.24,
+              });
+
+              for (let s = 0; s < 5; s++) {
+                const ang = (s - 2) * 0.45;
+                forgeSparks.push({
+                  x: mWorldX,
+                  y: mWorldY - 12,
+                  vx: a.facing * (0.9 + Math.cos(ang) * 0.8),
+                  vy: -1.1 - Math.abs(Math.sin(ang)) * 0.9,
+                  life: 18,
+                });
+              }
+              const isKill = b.hp <= 0;
+              const dmg = 135 + ((swingBucket * 37 + b.kind * 29) % 115);
+              combatPops.push({
+                x: mWorldX,
+                y: mWorldY - 26,
+                text: isKill ? 'CRIT!' : `-${dmg}`,
+                color: isKill ? '#fde047' : '#ffffff',
+                life: 36,
+                maxLife: 36,
+              });
+              if (isKill) {
+                for (let s = 0; s < 7; s++) {
+                  const ang = (Math.PI * 2 * s) / 7;
+                  forgeSparks.push({
+                    x: mWorldX,
+                    y: mWorldY - 12,
+                    vx: Math.cos(ang) * 1.3,
+                    vy: Math.sin(ang) * 1.1 - 0.6,
+                    life: 24,
+                  });
+                }
+                combatPops.push({
+                  x: mWorldX,
+                  y: mWorldY - 34,
+                  text: '+25g',
+                  color: '#facc15',
+                  life: 44,
+                  maxLife: 44,
+                });
+                b.deathProgress = 0.01;
+              }
+            }
+
+            b.hitFlash = Math.max(0, b.hitFlash - dt);
+            b.recoil = Math.max(0, b.recoil - 18 * dt);
+            b.displayHp += (Math.max(0, b.hp) - b.displayHp) * (1 - Math.exp(-10 * dt));
+
+            if (b.hp > 0) {
+              const mx = px + a.facing * (24 + b.recoil);
+              const my = py;
+              const spawnScale = easeOutCubic(b.spawnProgress);
+              const hitSquash = clamp01(b.recoil / 4.2);
+              r(mx - 8, my + 1, 16, 3, 'rgba(10,13,20,0.38)');
+              drawPixelMonster(
+                ctx,
+                mx,
+                my,
+                b.kind,
+                -a.facing,
+                nowSec,
+                b.hitFlash / 0.18,
+                spawnScale,
+                hitSquash,
+              );
+              const barX = Math.round(mx - 9);
+              const barY = Math.round(my - 30);
+              r(barX, barY, 18, 3, '#10131a');
+              const trailW = Math.max(0, Math.round((16 * b.displayHp) / b.maxHp));
+              if (trailW > 0) r(barX + 1, barY + 1, trailW, 1, '#fef2f2');
+              const fillW = Math.max(1, Math.round((16 * b.hp) / b.maxHp));
+              r(barX + 1, barY + 1, fillW, 1, b.hp === 1 ? '#f59e0b' : '#ef4444');
+            }
+          }
+        } else {
+          battles.delete(a.id);
+        }
+
+        if (isSelectedAgent || camRef.current.scale >= 1.35) {
           const label = a.name.length > 18 ? `${a.name.slice(0, 17)}…` : a.name;
           ctx.font = 'bold 6px monospace';
           const tw = Math.ceil(ctx.measureText(label).width);
           const tagW = tw + 6;
           const tagX = Math.round(px - tagW / 2);
           const tagY = Math.round(py + 7);
-          ctx.fillStyle = 'rgba(20, 20, 21, 0.84)';
+          ctx.fillStyle = isSelectedAgent ? 'rgba(37, 99, 235, 0.92)' : 'rgba(20, 20, 21, 0.84)';
           ctx.fillRect(tagX, tagY, tagW, 9);
           ctx.fillStyle = '#fafafa';
           ctx.fillText(label, tagX + 3, tagY + 6.5);
         }
+      }
+
+      if (slashArcs.length > 0) {
+        for (let i = slashArcs.length - 1; i >= 0; i--) {
+          const sa = slashArcs[i]!;
+          sa.life -= dt;
+          if (sa.life <= 0) {
+            slashArcs.splice(i, 1);
+            continue;
+          }
+          const prog = 1 - sa.life / sa.maxLife;
+          const alpha = 1 - easeInOutQuad(prog);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(sa.x - ox, sa.y - oy);
+          ctx.scale(sa.facing, 1);
+          ctx.strokeStyle = sa.color;
+          ctx.lineWidth = 2.5 - prog * 1.2;
+          ctx.beginPath();
+          ctx.arc(-4, 0, 11 + prog * 5, -0.95, 0.85);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(-4, 0, 12 + prog * 5, -0.7, 0.65);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      if (combatPops.length > 0) {
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        for (let i = combatPops.length - 1; i >= 0; i--) {
+          const pop = combatPops[i]!;
+          pop.y -= 0.24 * dt60;
+          pop.life -= dt60;
+          if (pop.life <= 0) {
+            combatPops.splice(i, 1);
+            continue;
+          }
+          const alpha = Math.min(1, pop.life / 12);
+          ctx.globalAlpha = alpha;
+          const sxp = Math.round(pop.x - ox);
+          const syp = Math.round(pop.y - oy);
+          ctx.fillStyle = '#10131a';
+          ctx.fillText(pop.text, sxp + 1, syp + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, sxp, syp);
+        }
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
       }
 
       ctx.fillStyle = '#fff8e7';
@@ -839,23 +1583,12 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         else ctx.fillRect(Math.round(p.x - ox), Math.round(p.y - oy), 2, 2);
       }
 
-      ctx.fillStyle = pal.particle;
-      for (const wp of weatherParticles) {
-        wp.x = (wp.x + wp.vx * dt60) % worldW;
-        wp.y = (wp.y + wp.vy * dt60) % worldH;
-        const wpx = wp.x - ox;
-        const wpy = wp.y - oy;
-        if (wpx >= 0 && wpy >= 0 && wpx <= canvas.width && wpy <= canvas.height) {
-          ctx.fillRect(Math.round(wpx), Math.round(wpy), wp.size, wp.size);
-        }
-      }
-
       if (isDarkTheme) {
-        ctx.fillStyle = 'rgba(10, 18, 42, 0.22)';
+        ctx.fillStyle = 'rgba(10, 14, 24, 0.06)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      // Minimap (1 blit + agent dots + viewport rect)
+      // Minimap
       miniCtx.drawImage(miniCache, 0, 0);
       for (const a of agentsRef.current) {
         miniCtx.fillStyle = STATUS_WORLD_COLOR[a.status] ?? '#62aef0';
@@ -870,14 +1603,20 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         Math.round(canvas.height / TILE),
       );
 
-      if (now - lastCoordUpdate > 180) {
+      if (now - lastCoordUpdate > 120) {
         lastCoordUpdate = now;
         const nextCoord = `${Math.round(camRef.current.x / TILE)}, ${Math.round(camRef.current.y / TILE)}`;
         if (nextCoord !== lastCoordText && coordsRef.current) {
           lastCoordText = nextCoord;
           coordsRef.current.textContent = nextCoord;
         }
+        const nextZoom = `${camRef.current.scale.toFixed(1)}x`;
+        if (nextZoom !== lastZoomText && zoomTextRef.current) {
+          lastZoomText = nextZoom;
+          zoomTextRef.current.textContent = nextZoom;
+        }
       }
+
       rafId = requestAnimationFrame(frame);
     };
 
@@ -887,11 +1626,24 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     let camStart = { x: 0, y: 0 };
     let didDrag = false;
 
+    const clientToTile = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const ox = Math.floor(camRef.current.x - canvas.width / 2);
+      const oy = Math.floor(camRef.current.y - canvas.height / 2);
+      const sx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+      const sy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+      return {
+        tx: Math.floor((sx + ox) / TILE),
+        ty: Math.floor((sy + oy) / TILE),
+      };
+    };
+
     const onDown = (e: PointerEvent) => {
       dragStart = { x: e.clientX, y: e.clientY };
       camStart = { x: camRef.current.targetX, y: camRef.current.targetY };
       didDrag = false;
     };
+
     const onMove = (e: PointerEvent) => {
       if (dragStart) {
         const dx = e.clientX - dragStart.x;
@@ -899,8 +1651,9 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         if (Math.hypot(dx, dy) > 4) {
           didDrag = true;
           camRef.current.follow = false;
-          camRef.current.targetX = camStart.x - dx / scaleRef.current;
-          camRef.current.targetY = camStart.y - dy / scaleRef.current;
+          const sc = getEffectiveScale(camRef.current.scale);
+          camRef.current.targetX = camStart.x - dx / sc;
+          camRef.current.targetY = camStart.y - dy / sc;
           hideTooltip();
           return;
         }
@@ -910,47 +1663,50 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         hideTooltip();
         return;
       }
-      const ox = Math.floor(camRef.current.x - canvas.width / 2);
-      const oy = Math.floor(camRef.current.y - canvas.height / 2);
-      const tx = Math.floor(((e.clientX - rect.left) / scaleRef.current + ox) / TILE);
-      const ty = Math.floor(((e.clientY - rect.top) / scaleRef.current + oy) / TILE);
+      const { tx, ty } = clientToTile(e.clientX, e.clientY);
       const hitAgent = agentsRef.current.find((a) => Math.hypot(a.x - tx, a.y - ty) <= 1.8);
       if (hitAgent) {
-        showTooltip(`${hitAgent.name} · ${hitAgent.aiRole}`, e.clientX + 12, e.clientY - 28);
+        showTooltip(`${hitAgent.name} · ${hitAgent.occupation} (${hitAgent.zone})`, e.clientX + 12, e.clientY - 28);
         return;
       }
-      const hitBld = BUILDINGS.find((b) => b.view && tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h);
-      if (hitBld) {
-        showTooltip(`${hitBld.label}: Click to open`, e.clientX + 12, e.clientY - 28);
+      const landmarkReg = hitRegionLandmark(tx, ty);
+      if (landmarkReg?.view) {
+        showTooltip(`${landmarkReg.landmark} · Click to open ${landmarkReg.view}`, e.clientX + 12, e.clientY - 28);
+        return;
+      }
+      const hoverReg = regionAt(tx, ty);
+      if (hoverReg) {
+        showTooltip(`${hoverReg.name} · ${hoverReg.repo}`, e.clientX + 12, e.clientY - 28);
         return;
       }
       hideTooltip();
     };
+
     const onUp = (e: PointerEvent) => {
       if (!dragStart) return;
       const wasDrag = didDrag;
       dragStart = null;
       if (wasDrag) return;
-      const rect = canvas.getBoundingClientRect();
-      const ox = Math.floor(camRef.current.x - canvas.width / 2);
-      const oy = Math.floor(camRef.current.y - canvas.height / 2);
-      const tx = Math.floor(((e.clientX - rect.left) / scaleRef.current + ox) / TILE);
-      const ty = Math.floor(((e.clientY - rect.top) / scaleRef.current + oy) / TILE);
+      const { tx, ty } = clientToTile(e.clientX, e.clientY);
 
       const hitAgent = agentsRef.current.find((a) => Math.hypot(a.x - tx, a.y - ty) <= 1.8);
       if (hitAgent) {
         camRef.current.targetX = hitAgent.x * TILE;
-        camRef.current.targetY = hitAgent.y * TILE - 12;
+        camRef.current.targetY = hitAgent.y * TILE - 10;
+        camRef.current.targetScale = Math.max(camRef.current.targetScale, 2.0);
         camRef.current.follow = true;
-        setActiveDistrict('');
+        const rid = hitAgent.regionId ?? regionAt(Math.round(hitAgent.x), Math.round(hitAgent.y))?.id;
+        if (rid) setActiveRegionId(rid);
         void openAgentChat(hitAgent.id);
         return;
       }
-      const hitBld = BUILDINGS.find((b) => b.view && tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h);
-      if (hitBld?.view) {
-        setActiveView(hitBld.view);
+
+      const landmarkReg = hitRegionLandmark(tx, ty);
+      if (landmarkReg?.view) {
+        setActiveView(landmarkReg.view);
         return;
       }
+
       if (isWalkable(tx, ty) && selectedRef.current) {
         const active = agentsRef.current.find((a) => a.id === selectedRef.current);
         if (active) {
@@ -961,10 +1717,17 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       }
     };
 
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * factor);
+    };
+
     const onKeyDown = (e: KeyboardEvent) => keysDown.add(e.key);
     const onKeyUp = (e: KeyboardEvent) => keysDown.delete(e.key);
 
     canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('keydown', onKeyDown);
@@ -975,16 +1738,17 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       resizeObs.disconnect();
       themeObs.disconnect();
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [openAgentChat, setActiveView, updateVillageAgentPos]);
+  }, [focusWorldAtlas, getEffectiveScale, openAgentChat, setActiveView, updateVillageAgentPos]);
 
   const finishTour = () => {
     localStorage.setItem('vh-onboarding-done', 'true');
-    setScale(2);
+    focusWorldAtlas();
     setTourActive(false);
   };
 
@@ -993,86 +1757,122 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
   return (
     <div
       ref={containerRef}
-      className="relative flex h-[calc(100vh-57px)] w-full flex-1 bg-[#F6F5F4] p-3"
+      className="relative flex h-[calc(100vh-57px)] w-full flex-1 bg-[#141415] p-2.5"
     >
       <canvas
         ref={canvasRef}
-        className="h-full w-full cursor-grab rounded-2xl border border-[#E6E6E6] active:cursor-grabbing"
+        className="h-full w-full cursor-grab rounded-xl active:cursor-grabbing"
         style={{ imageRendering: 'pixelated' }}
       />
 
-      {/* Top Floating Notion Toolbar */}
-      <div className="pointer-events-none absolute top-6 right-6 left-6 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-[#E6E6E6] bg-white/95 p-1 shadow-sm">
-          {DISTRICTS.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => {
-                setActiveDistrict(d.id);
-                camRef.current.follow = false;
-                camRef.current.targetX = d.tx * TILE;
-                camRef.current.targetY = d.ty * TILE;
-              }}
-              className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                activeDistrict === d.id
-                  ? 'bg-[#0075DE] text-white'
-                  : 'text-[#31302E] hover:bg-[#F6F5F4]'
-              }`}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-[#E6E6E6] bg-white/95 p-1 shadow-sm">
-          {(['spring', 'summer', 'autumn', 'winter'] as VillageSeason[]).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => void setVillageSeason(s)}
-              className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition ${
-                villageSeason === s
-                  ? 'bg-[#0075DE] text-white'
-                  : 'text-[#31302E] hover:bg-[#F6F5F4]'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-          <span className="mx-1 h-4 w-px bg-[#E6E6E6]" />
+      {/* Top Floating Runeterra Regions Toolbar */}
+      <div className="pointer-events-none absolute top-5 right-5 left-5 z-10 flex flex-wrap items-center justify-between gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl bg-[#141415]/90 p-1 shadow-lg backdrop-blur-md">
           <button
             type="button"
-            onClick={() => setScale((prev) => (prev === 2 ? 3 : 2))}
-            className="cursor-pointer rounded-lg px-2.5 py-1 font-mono text-xs font-semibold text-[#31302E] hover:bg-[#F6F5F4]"
+            onClick={() => focusWorldAtlas()}
+            className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+              activeRegionId === 'world'
+                ? 'bg-[#2563eb] text-white'
+                : 'text-[#a1a1aa] hover:bg-white/10 hover:text-white'
+            }`}
           >
-            {scale}x
+            World Atlas
+          </button>
+          {RUNETERRA_REGIONS.map((reg) => {
+            const count = regionCounts[reg.id] ?? 0;
+            const active = activeRegionId === reg.id;
+            return (
+              <button
+                key={reg.id}
+                type="button"
+                onClick={() => focusRegion(reg.id)}
+                title={`${reg.name} · ${reg.repo}`}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                  active
+                    ? 'bg-[#2563eb] text-white'
+                    : 'text-[#a1a1aa] hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: reg.accent }}
+                />
+                <span>{reg.name}</span>
+                {count > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-white/10 text-[#e4e4e7]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-[#141415]/90 p-1 shadow-lg backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => {
+              camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * 0.8);
+            }}
+            aria-label="Zoom out"
+            className="cursor-pointer rounded-lg px-2 py-1 font-mono text-xs font-semibold text-[#e4e4e7] hover:bg-white/10"
+          >
+            −
+          </button>
+          <span
+            ref={zoomTextRef}
+            className="min-w-[38px] text-center font-mono text-xs font-semibold text-[#e4e4e7] tabular-nums"
+          >
+            1.0x
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * 1.25);
+            }}
+            aria-label="Zoom in"
+            className="cursor-pointer rounded-lg px-2 py-1 font-mono text-xs font-semibold text-[#e4e4e7] hover:bg-white/10"
+          >
+            +
+          </button>
+          <span className="mx-0.5 h-4 w-px bg-white/15" />
+          <button
+            type="button"
+            onClick={() => focusWorldAtlas()}
+            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-[#a1a1aa] hover:bg-white/10 hover:text-white"
+          >
+            Fit
           </button>
         </div>
       </div>
 
       {/* Minimap */}
-      <div className="absolute bottom-6 left-6 z-10 flex flex-col gap-1 rounded-xl border border-[#E6E6E6] bg-white/95 p-1.5 shadow-sm">
-        <div className="flex items-center justify-between px-1 text-[11px] font-medium text-[#615D59]">
-          <span>Valley Map</span>
-          <span ref={coordsRef} className="font-mono">48, 31</span>
+      <div className="absolute bottom-5 left-5 z-10 flex flex-col gap-1 rounded-xl bg-[#141415]/90 p-1.5 shadow-lg backdrop-blur-md">
+        <div className="flex items-center justify-between px-1 text-[11px] font-medium text-[#a1a1aa]">
+          <span>Runeterra Map</span>
+          <span ref={coordsRef} className="font-mono text-[#e4e4e7]">64, 40</span>
         </div>
         <canvas
           ref={miniRef}
-          width={96}
-          height={64}
+          width={MAP_W}
+          height={MAP_H}
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             camRef.current.follow = false;
             camRef.current.targetX = ((e.clientX - rect.left) / rect.width) * MAP_W * TILE;
             camRef.current.targetY = ((e.clientY - rect.top) / rect.height) * MAP_H * TILE;
           }}
-          className="h-[112px] w-[168px] cursor-pointer rounded-lg border border-[#E6E6E6]"
+          className="h-[115px] w-[184px] cursor-pointer rounded-lg"
           style={{ imageRendering: 'pixelated' }}
         />
       </div>
 
-      {/* Hover Tooltip (updated via DOM ref to avoid React re-renders on mousemove) */}
+      {/* Hover Tooltip */}
       <div
         ref={tooltipRef}
         className="pointer-events-none fixed top-0 left-0 z-40 rounded-md bg-[#191919] px-2.5 py-1 text-xs font-medium text-white shadow-md"
@@ -1107,7 +1907,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
                 </span>
                 {tourRect.closeup ? (
                   <span className="rounded-full bg-[#213183] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                    3x Close-Up
+                    Region Close-Up
                   </span>
                 ) : null}
               </div>

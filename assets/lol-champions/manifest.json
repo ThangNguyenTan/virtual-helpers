@@ -1,0 +1,337 @@
+{
+  "pack": "lol-champions",
+  "version": 1,
+  "meleeOnly": true,
+  "champions": [
+    {
+      "id": "garen",
+      "name": "Garen",
+      "region": "Demacia",
+      "role": "Fighter",
+      "weapon": "Runesteel Greatsword",
+      "accent": "#2563eb",
+      "portrait": "portraits/garen-portrait.png",
+      "spriteSheet": "sprites/garen-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "yasuo",
+      "name": "Yasuo",
+      "region": "Ionia",
+      "role": "Skirmisher",
+      "weapon": "Wind-Forged Katana",
+      "accent": "#38bdf8",
+      "portrait": "portraits/yasuo-portrait.png",
+      "spriteSheet": "sprites/yasuo-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "fiora",
+      "name": "Fiora",
+      "region": "Demacia",
+      "role": "Duelist",
+      "weapon": "Grand Duelist Rapier",
+      "accent": "#ec4899",
+      "portrait": "portraits/fiora-portrait.png",
+      "spriteSheet": "sprites/fiora-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "jax",
+      "name": "Jax",
+      "region": "Icathia",
+      "role": "Fighter",
+      "weapon": "Brass Lamppost",
+      "accent": "#a855f7",
+      "portrait": "portraits/jax-portrait.png",
+      "spriteSheet": "sprites/jax-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "darius",
+      "name": "Darius",
+      "region": "Noxus",
+      "role": "Juggernaut",
+      "weapon": "Serrated War Axe",
+      "accent": "#dc2626",
+      "portrait": "portraits/darius-portrait.png",
+      "spriteSheet": "sprites/darius-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "aatrox",
+      "name": "Aatrox",
+      "region": "Darkin",
+      "role": "Juggernaut",
+      "weapon": "Darkin Greatsword",
+      "accent": "#991b1b",
+      "portrait": "portraits/aatrox-portrait.png",
+      "spriteSheet": "sprites/aatrox-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "mordekaiser",
+      "name": "Mordekaiser",
+      "region": "Shadow Isles",
+      "role": "Juggernaut",
+      "weapon": "Nightfall Iron Mace",
+      "accent": "#10b981",
+      "portrait": "portraits/mordekaiser-portrait.png",
+      "spriteSheet": "sprites/mordekaiser-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "riven",
+      "name": "Riven",
+      "region": "Noxus",
+      "role": "Skirmisher",
+      "weapon": "Runic Greatsword",
+      "accent": "#34d399",
+      "portrait": "portraits/riven-portrait.png",
+      "spriteSheet": "sprites/riven-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "sett",
+      "name": "Sett",
+      "region": "Ionia",
+      "role": "Juggernaut",
+      "weapon": "Brass Knuckles",
+      "accent": "#f59e0b",
+      "portrait": "portraits/sett-portrait.png",
+      "spriteSheet": "sprites/sett-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "id": "yone",
+      "name": "Yone",
+      "region": "Ionia",
+      "role": "Skirmisher",
+      "weapon": "Azakana Twin Blades",
+      "accent": "#ef4444",
+      "portrait": "portraits/yone-portrait.png",
+      "spriteSheet": "sprites/yone-sprite.png",
+      "frameCount": 6,
+      "frameSize": [
+        48,
+        48
+      ],
+      "clips": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4,
+          3
+        ],
+        "work": [
+          0,
+          1,
+          5,
+          5
+        ]
+      }
+    }
+  ]
+}

@@ -278,6 +278,264 @@ export interface KhTodayBriefDto {
 export type VillageSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 export type VillageStatus = 'working' | 'idle' | 'input' | 'setup' | 'alert';
 
+export type RuneterraRegionId =
+  | 'demacia'
+  | 'icathia'
+  | 'noxus'
+  | 'shurima'
+  | 'ionia'
+  | 'shadowisles';
+
+export type LolChampionId =
+  | 'garen'
+  | 'yasuo'
+  | 'fiora'
+  | 'jax'
+  | 'darius'
+  | 'aatrox'
+  | 'mordekaiser'
+  | 'riven'
+  | 'sett'
+  | 'yone';
+
+export interface RuneterraRegionDef {
+  id: RuneterraRegionId;
+  name: string;
+  repo: string;
+  aliases: ReadonlyArray<string>;
+  landmark: string;
+  subtitle: string;
+  accent: string;
+  accent2: string;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  grassA: string;
+  grassB: string;
+  shore: string;
+  road: string;
+  roadDark: string;
+  treeDk: string;
+  treeMid: string;
+  treeHi: string;
+  particle: string;
+  monsterKind: 0 | 1 | 2 | 3;
+  champions: ReadonlyArray<LolChampionId>;
+  spawns: ReadonlyArray<readonly [number, number]>;
+  view: HqView | null;
+}
+
+export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
+  {
+    id: 'demacia',
+    name: 'Demacia',
+    repo: 'VirtualHelpers',
+    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
+    landmark: 'GRAND CITADEL',
+    subtitle: 'Highlands of Petricite & Gold · Garen, Fiora',
+    accent: '#2563eb',
+    accent2: '#f59e0b',
+    cx: 22,
+    cy: 20,
+    rx: 17,
+    ry: 13,
+    grassA: '#3b6b45',
+    grassB: '#325c3b',
+    shore: '#cbb98e',
+    road: '#cbd5e1',
+    roadDark: '#94a3b8',
+    treeDk: '#1f4d2c',
+    treeMid: '#2e6f3e',
+    treeHi: '#56a360',
+    particle: '#fde68a',
+    monsterKind: 0,
+    champions: ['garen', 'fiora'],
+    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
+    view: 'operations',
+  },
+  {
+    id: 'icathia',
+    name: 'Icathia',
+    repo: 'QRVN',
+    aliases: ['qrvn', 'theprinter', 'printer'],
+    landmark: 'FALLEN OBELISK',
+    subtitle: 'Void-Touched Sandstone & Brass Braziers · Jax',
+    accent: '#a855f7',
+    accent2: '#f59e0b',
+    cx: 62,
+    cy: 16,
+    rx: 16,
+    ry: 11,
+    grassA: '#3d2e47',
+    grassB: '#31243a',
+    shore: '#6d5678',
+    road: '#786285',
+    roadDark: '#4a3954',
+    treeDk: '#3b0764',
+    treeMid: '#6b21a8',
+    treeHi: '#c084fc',
+    particle: '#d8b4fe',
+    monsterKind: 2,
+    champions: ['jax'],
+    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
+    view: 'settings',
+  },
+  {
+    id: 'noxus',
+    name: 'Noxus',
+    repo: 'PriceTracker',
+    aliases: ['pricetracker', 'price-tracker', 'shopee'],
+    landmark: 'IMMORTAL BASTION',
+    subtitle: 'Volcanic Basalt & Iron Foundry · Darius, Riven',
+    accent: '#dc2626',
+    accent2: '#fb923c',
+    cx: 103,
+    cy: 20,
+    rx: 18,
+    ry: 13,
+    grassA: '#3b2423',
+    grassB: '#2f1c1c',
+    shore: '#5c3c34',
+    road: '#52525b',
+    roadDark: '#27272a',
+    treeDk: '#451a1a',
+    treeMid: '#7f1d1d',
+    treeHi: '#ea580c',
+    particle: '#fb923c',
+    monsterKind: 1,
+    champions: ['darius', 'riven'],
+    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
+    view: 'sources',
+  },
+  {
+    id: 'shurima',
+    name: 'Shurima',
+    repo: 'KnowledgeHub',
+    aliases: ['knowledgehub', 'knowledge-hub'],
+    landmark: 'SUN DISC SANCTUM',
+    subtitle: 'Golden Sands & Sunken Archives · Aatrox',
+    accent: '#f59e0b',
+    accent2: '#fde047',
+    cx: 34,
+    cy: 55,
+    rx: 18,
+    ry: 13,
+    grassA: '#9a783d',
+    grassB: '#856530',
+    shore: '#d9b973',
+    road: '#d4b475',
+    roadDark: '#9e8048',
+    treeDk: '#14532d',
+    treeMid: '#15803d',
+    treeHi: '#4ade80',
+    particle: '#fde047',
+    monsterKind: 1,
+    champions: ['aatrox'],
+    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
+    view: 'knowledge',
+  },
+  {
+    id: 'ionia',
+    name: 'Ionia',
+    repo: 'ChiaTien',
+    aliases: ['chiatien', 'chia-tien'],
+    landmark: 'SPIRIT PAGODA',
+    subtitle: 'Blossom Isles & Jade Shrines · Yasuo, Sett, Yone',
+    accent: '#ec4899',
+    accent2: '#10b981',
+    cx: 70,
+    cy: 52,
+    rx: 17,
+    ry: 13,
+    grassA: '#395e43',
+    grassB: '#2f5038',
+    shore: '#b89f78',
+    road: '#a8a29e',
+    roadDark: '#78716c',
+    treeDk: '#831843',
+    treeMid: '#db2777',
+    treeHi: '#fbcfe8',
+    particle: '#f9a8d4',
+    monsterKind: 3,
+    champions: ['yasuo', 'sett', 'yone'],
+    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
+    view: null,
+  },
+  {
+    id: 'shadowisles',
+    name: 'Shadow Isles',
+    repo: 'MulaKeepr',
+    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
+    landmark: 'REVENANT SPIRE',
+    subtitle: 'Black Mist & Obsidian Shores · Mordekaiser',
+    accent: '#10b981',
+    accent2: '#34d399',
+    cx: 105,
+    cy: 56,
+    rx: 17,
+    ry: 13,
+    grassA: '#1d2b2a',
+    grassB: '#162221',
+    shore: '#2e4542',
+    road: '#334155',
+    roadDark: '#1e293b',
+    treeDk: '#064e3b',
+    treeMid: '#0f766e',
+    treeHi: '#34d399',
+    particle: '#6ee7b7',
+    monsterKind: 2,
+    champions: ['mordekaiser'],
+    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
+    view: 'mail',
+  },
+];
+
+export function resolveRegionForWorkspace(
+  workspaceDir?: string,
+  fallbackIdx = 0,
+): RuneterraRegionDef {
+  const leaf = workspaceDir
+    ?.split(/[\\/]/)
+    .filter(Boolean)
+    .pop()
+    ?.toLowerCase();
+  if (leaf) {
+    const matched = RUNETERRA_REGIONS.find(
+      (r) =>
+        r.repo.toLowerCase() === leaf ||
+        r.aliases.some((alias) => leaf.includes(alias)),
+    );
+    if (matched) return matched;
+    let hash = 0;
+    for (let i = 0; i < leaf.length; i++) {
+      hash = (hash * 31 + leaf.charCodeAt(i)) | 0;
+    }
+    return RUNETERRA_REGIONS[Math.abs(hash) % RUNETERRA_REGIONS.length]!;
+  }
+  return RUNETERRA_REGIONS[Math.abs(fallbackIdx) % RUNETERRA_REGIONS.length]!;
+}
+
+export const LOL_CHAMPIONS: ReadonlyArray<{
+  id: LolChampionId;
+  name: string;
+  regionId: RuneterraRegionId;
+  region: string;
+  weapon: string;
+  accent: string;
+}> = [
+  { id: 'garen', name: 'Garen', regionId: 'demacia', region: 'Demacia', weapon: 'Runesteel Greatsword', accent: '#2563eb' },
+  { id: 'yasuo', name: 'Yasuo', regionId: 'ionia', region: 'Ionia', weapon: 'Wind-Forged Katana', accent: '#38bdf8' },
+  { id: 'fiora', name: 'Fiora', regionId: 'demacia', region: 'Demacia', weapon: 'Grand Duelist Rapier', accent: '#ec4899' },
+  { id: 'jax', name: 'Jax', regionId: 'icathia', region: 'Icathia', weapon: 'Brass Lamppost', accent: '#a855f7' },
+  { id: 'darius', name: 'Darius', regionId: 'noxus', region: 'Noxus', weapon: 'Serrated War Axe', accent: '#dc2626' },
+  { id: 'aatrox', name: 'Aatrox', regionId: 'shurima', region: 'Shurima', weapon: 'Darkin Greatsword', accent: '#991b1b' },
+  { id: 'mordekaiser', name: 'Mordekaiser', regionId: 'shadowisles', region: 'Shadow Isles', weapon: 'Nightfall Iron Mace', accent: '#10b981' },
+  { id: 'riven', name: 'Riven', regionId: 'noxus', region: 'Noxus', weapon: 'Runic Greatsword', accent: '#34d399' },
+  { id: 'sett', name: 'Sett', regionId: 'ionia', region: 'Ionia', weapon: 'Brass Knuckles', accent: '#f59e0b' },
+  { id: 'yone', name: 'Yone', regionId: 'ionia', region: 'Ionia', weapon: 'Azakana Twin Blades', accent: '#ef4444' },
+];
+
 export interface RealAgentDto {
   id: string;
   kind: 'agy' | 'service';
@@ -285,8 +543,9 @@ export interface RealAgentDto {
   occupation: string;
   aiRole: string;
   zone: string;
+  regionId?: RuneterraRegionId;
   serviceName: string;
-  spriteId: 'claude' | 'leo' | 'sage' | 'aria' | 'kai' | 'mina';
+  spriteId: LolChampionId;
   status: VillageStatus;
   currentTicket: string;
   homeX: number;
@@ -562,6 +821,7 @@ export interface HqState {
   setVillageSeason: (season: VillageSeason) => Promise<void>;
   updateVillageAgentPos: (agentId: string, posX: number, posY: number) => Promise<void>;
   renameVillageAgent: (agentId: string, name: string) => Promise<boolean>;
+  setVillageAgentSprite: (agentId: string, spriteId: LolChampionId) => Promise<boolean>;
   setTourActive: (open: boolean) => void;
 }
 
@@ -1919,6 +2179,32 @@ export const useHqStore = create<HqState>((set, get) => ({
         }));
       }
       return Boolean(data.ok);
+    } catch {
+      void get().fetchRealAgents();
+      return false;
+    }
+  },
+
+  setVillageAgentSprite: async (agentId, spriteId) => {
+    const champName = LOL_CHAMPIONS.find((c) => c.id === spriteId)?.name;
+    set((s) => ({
+      realAgents: s.realAgents.map((a) =>
+        a.id === agentId
+          ? { ...a, spriteId, occupation: champName ?? a.occupation }
+          : a,
+      ),
+    }));
+    try {
+      const res = await fetch(`/api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spriteId }),
+      });
+      if (!res.ok) {
+        void get().fetchRealAgents();
+        return false;
+      }
+      return true;
     } catch {
       void get().fetchRealAgents();
       return false;

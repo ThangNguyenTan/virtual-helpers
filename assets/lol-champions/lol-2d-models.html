@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>League of Legends: 32-Bit Pixel Art 2D Models &amp; Rigs</title>
+    <style>
+      :root {
+        --bg: #111215;
+        --surface: #1a1c21;
+        --well: #23262d;
+        --well-hover: #2b2f38;
+        --ink: #f3f2ee;
+        --ink-2: #b9b7b0;
+        --ink-muted: #7f8089;
+        --accent: #3b9eff;
+        --shadow-sheet: 0 2px 6px rgba(0, 0, 0, 0.34), 0 14px 36px rgba(0, 0, 0, 0.42);
+        --shadow-ctl: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .app {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 20px 24px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: var(--ink);
+        color: var(--bg);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: -0.04em;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-sub {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .champ-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-ctl);
+      }
+
+      .champ-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .champ-tab:hover {
+        background: var(--well);
+        color: var(--ink);
+      }
+
+      .champ-tab[aria-selected="true"] {
+        background: var(--well);
+        color: var(--ink);
+        box-shadow: var(--shadow-ctl);
+      }
+
+      .champ-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+
+      .kbd {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 10px;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: var(--bg);
+        color: var(--ink-muted);
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      @media (max-width: 1040px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: var(--shadow-sheet);
+        padding: 18px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .panel-meta {
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+
+      .stage-wrap {
+        position: relative;
+        height: 420px;
+        border-radius: 14px;
+        background: #1b1f27;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .stage-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+        pointer-events: none;
+      }
+
+      .stage-hud {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+
+      .stage-badge {
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(17, 18, 21, 0.78);
+        color: var(--ink-2);
+      }
+
+      svg#rig-svg {
+        width: 360px;
+        height: 360px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        transition: transform 140ms steps(4, end);
+      }
+
+      .controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .btn-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .ctl-btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 9px;
+        background: var(--well);
+        color: var(--ink-2);
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 120ms ease, color 120ms ease, transform 80ms ease;
+      }
+
+      .ctl-btn:hover {
+        background: var(--well-hover);
+        color: var(--ink);
+      }
+
+      .ctl-btn:active {
+        transform: scale(0.97);
+      }
+
+      .ctl-btn[aria-pressed="true"] {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .spec-box {
+        border-radius: 12px;
+        background: var(--well);
+        padding: 13px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 16px;
+        font-size: 12px;
+      }
+
+      .spec-label {
+        color: var(--ink-muted);
+        font-size: 11px;
+        margin-bottom: 2px;
+      }
+
+      .swatches {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .swatch {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        box-shadow: var(--shadow-ctl);
+      }
+
+      .sheet-frame {
+        position: relative;
+        border-radius: 14px;
+        background: #1b1f27;
+        overflow: hidden;
+        flex: 1;
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sheet-btn {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: zoom-in;
+      }
+
+      .sheet-img {
+        width: 100%;
+        height: auto;
+        max-height: 520px;
+        object-fit: contain;
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      .sheet-caption {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--ink-2);
+      }
+
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(8, 9, 12, 0.88);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .lightbox[data-open="true"] {
+        display: flex;
+      }
+
+      .lightbox-inner {
+        position: relative;
+        max-width: 94vw;
+        max-height: 92vh;
+        border-radius: 16px;
+        background: var(--surface);
+        box-shadow: var(--shadow-sheet);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .lightbox-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 2px 6px;
+      }
+
+      .lightbox-img {
+        max-width: 90vw;
+        max-height: 82vh;
+        border-radius: 10px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      .rig-bones {
+        opacity: 0;
+        transition: opacity 120ms ease;
+        pointer-events: none;
+      }
+
+      [data-show-bones="true"] .rig-bones {
+        opacity: 1;
+      }
+
+      /* Stepped 32-bit Arcade Keyframes */
+      .rig-root {
+        transform-box: view-box;
+        transform-origin: 32px 58px;
+      }
+
+      .part-torso,
+      .part-head,
+      .part-arm-l,
+      .part-arm-r,
+      .part-cape,
+      .part-ponytail,
+      .part-wings {
+        transform-box: view-box;
+      }
+
+      [data-anim="idle"] .part-torso {
+        animation: px-idle-bob 1.2s steps(2, end) infinite;
+      }
+      [data-anim="idle"] .part-cape {
+        animation: px-cape-step 1.3s steps(3, end) infinite;
+      }
+      [data-anim="idle"] .part-arm-r {
+        animation: px-arm-idle 1.2s steps(2, end) infinite;
+      }
+      [data-anim="idle"] .part-ponytail {
+        animation: px-ponytail-step 1.3s steps(3, end) infinite;
+      }
+      [data-anim="idle"] .part-wings {
+        animation: px-wings-idle 1.4s steps(2, end) infinite;
+      }
+
+      /* Melee Attack (Q) */
+      [data-anim="attack"] .part-torso {
+        animation: px-attack-torso 1.2s steps(6, end) infinite;
+      }
+      [data-anim="attack"] .part-arm-r {
+        animation: px-attack-arm 1.2s steps(6, end) infinite;
+      }
+      [data-anim="attack"] .vfx-attack {
+        animation: px-vfx-pop 1.2s steps(5, end) infinite;
+      }
+
+      /* Yasuo Attack (Q): Steel Tempest Lunge Thrust */
+      [data-anim="attack"][data-champ="yasuo"] .part-torso {
+        animation: px-yasuo-lunge 1.2s steps(6, end) infinite;
+      }
+      [data-anim="attack"][data-champ="yasuo"] .part-arm-r {
+        animation: px-yasuo-thrust 1.2s steps(6, end) infinite;
+      }
+
+      /* Aatrox Attack (Q): Heavy Darkin Cleave */
+      [data-anim="attack"][data-champ="aatrox"] .part-torso {
+        animation: px-attack-torso 1.25s steps(6, end) infinite;
+      }
+      [data-anim="attack"][data-champ="aatrox"] .part-arm-r {
+        animation: px-attack-arm 1.25s steps(6, end) infinite;
+      }
+      [data-anim="attack"][data-champ="aatrox"] .vfx-attack {
+        animation: px-vfx-pop 1.25s steps(5, end) infinite;
+      }
+
+      /* Ultimate (R): Garen Demacian Justice (Giant Sword From Above) */
+      [data-anim="ult"][data-champ="garen"] .part-torso {
+        animation: px-garen-ult-torso 1.8s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="garen"] .part-arm-r {
+        animation: px-garen-ult-arm 1.8s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="garen"] .vfx-ult {
+        animation: px-garen-ult-beam 1.8s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="garen"] .vfx-sky-sword {
+        animation: px-sky-sword-drop 1.8s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="garen"] .vfx-ult-impact {
+        animation: px-ult-impact-pop 1.8s steps(6, end) infinite;
+      }
+
+      /* Ultimate (R): Darius Noxian Guillotine */
+      [data-anim="ult"][data-champ="darius"] .rig-root {
+        animation: px-darius-dunk 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="darius"] .part-arm-r {
+        animation: px-darius-axe 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="darius"] .vfx-ult {
+        animation: px-ult-impact-pop 1.7s steps(6, end) infinite;
+      }
+
+      /* Ultimate (R): Yasuo Last Breath */
+      [data-anim="ult"][data-champ="yasuo"] .rig-root {
+        animation: px-yasuo-leap 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="yasuo"] .part-arm-r {
+        animation: px-attack-arm 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="yasuo"] .vfx-ult {
+        animation: px-vfx-pop 1.7s steps(6, end) infinite;
+      }
+
+      /* Ultimate (R): Aatrox World Ender */
+      [data-anim="ult"][data-champ="aatrox"] .part-torso {
+        animation: px-garen-ult-torso 1.75s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="aatrox"] .part-arm-r {
+        animation: px-garen-ult-arm 1.75s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="aatrox"] .part-wings {
+        animation: px-wings-flare 1.75s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="aatrox"] .vfx-ult {
+        animation: px-garen-ult-beam 1.75s steps(6, end) infinite;
+      }
+
+      /* Ultimate (R): Jax Counter Strike + Grandmaster Slam */
+      [data-anim="ult"][data-champ="jax"] .part-torso {
+        animation: px-jax-ult-torso 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="jax"] .part-arm-r {
+        animation: px-darius-axe 1.7s steps(6, end) infinite;
+      }
+      [data-anim="ult"][data-champ="jax"] .vfx-ult {
+        animation: px-ult-impact-pop 1.7s steps(6, end) infinite;
+      }
+
+      @keyframes px-idle-bob {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-1px); }
+      }
+
+      @keyframes px-arm-idle {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(1px); }
+      }
+
+      @keyframes px-cape-step {
+        0%, 100% { transform: translateX(0px); }
+        50% { transform: translateX(-1px); }
+      }
+
+      @keyframes px-ponytail-step {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(6deg); }
+      }
+
+      @keyframes px-wings-idle {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.04); }
+      }
+
+      @keyframes px-wings-flare {
+        0%, 100% { transform: scale(1); }
+        30%, 70% { transform: scale(1.26) translateY(-2px); }
+      }
+
+      @keyframes px-attack-torso {
+        0%, 100% { transform: translateX(0px); }
+        22% { transform: translateX(-2px); }
+        48% { transform: translateX(3px); }
+        70% { transform: translateX(1px); }
+      }
+
+      @keyframes px-attack-arm {
+        0%, 100% { transform: rotate(0deg); }
+        22% { transform: rotate(-42deg); }
+        48% { transform: rotate(38deg); }
+        70% { transform: rotate(16deg); }
+      }
+
+      @keyframes px-yasuo-lunge {
+        0%, 100% { transform: translateX(0px); }
+        22% { transform: translateX(-3px); }
+        48% { transform: translateX(5px); }
+      }
+
+      @keyframes px-yasuo-thrust {
+        0%, 100% { transform: rotate(0deg); }
+        22% { transform: rotate(-18deg) translateX(-2px); }
+        48% { transform: rotate(52deg) translateX(3px); }
+      }
+
+      @keyframes px-yasuo-leap {
+        0%, 100% { transform: translateY(0px); }
+        28%, 58% { transform: translateY(-10px); }
+        76% { transform: translateY(1px); }
+      }
+
+      @keyframes px-jax-ult-torso {
+        0%, 100% { transform: translateY(0px); }
+        28% { transform: translateY(-3px); }
+        58% { transform: translateY(1px); }
+      }
+
+      @keyframes px-vfx-pop {
+        0%, 34% { opacity: 0; }
+        46%, 68% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes px-garen-ult-torso {
+        0%, 100% { transform: translateY(0px); }
+        22%, 45% { transform: translateY(-2px); }
+        62% { transform: translateY(1px); }
+      }
+
+      @keyframes px-garen-ult-arm {
+        0%, 100% { transform: rotate(0deg); }
+        22%, 45% { transform: rotate(-52deg); }
+        62% { transform: rotate(-16deg); }
+      }
+
+      @keyframes px-garen-ult-beam {
+        0%, 12% { opacity: 0; }
+        24%, 78% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes px-sky-sword-drop {
+        0%, 24% { opacity: 0; transform: translateY(-44px); }
+        42% { opacity: 1; transform: translateY(-22px); }
+        58%, 80% { opacity: 1; transform: translateY(2px); }
+        100% { opacity: 0; transform: translateY(2px); }
+      }
+
+      @keyframes px-ult-impact-pop {
+        0%, 50% { opacity: 0; transform: scale(0.9); }
+        60%, 82% { opacity: 1; transform: scale(1); }
+        100% { opacity: 0; transform: scale(1.06); }
+      }
+
+      @keyframes px-darius-dunk {
+        0%, 100% { transform: translateY(0px); }
+        34% { transform: translateY(-8px); }
+        58%, 74% { transform: translateY(1px); }
+      }
+
+      @keyframes px-darius-axe {
+        0%, 100% { transform: rotate(0deg); }
+        34% { transform: rotate(-64deg); }
+        58%, 74% { transform: rotate(48deg); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark mono" aria-hidden="true">PX</span>
+          <div>
+            <h1 class="brand-title">League of Legends: 32-Bit Pixel Art 2D Models</h1>
+            <p class="brand-sub">5 Melee Champions · Arcade sprite sheets paired with stepped pixel-grid rigs</p>
+          </div>
+        </div>
+
+        <nav class="champ-tabs" role="tablist" aria-label="Champions">
+          <button type="button" class="champ-tab" role="tab" data-champ="garen" aria-selected="true">
+            <span class="champ-dot" style="background: #2563eb"></span>
+            <span>Garen</span>
+            <kbd class="kbd">1</kbd>
+          </button>
+          <button type="button" class="champ-tab" role="tab" data-champ="darius" aria-selected="false">
+            <span class="champ-dot" style="background: #dc2626"></span>
+            <span>Darius</span>
+            <kbd class="kbd">2</kbd>
+          </button>
+          <button type="button" class="champ-tab" role="tab" data-champ="yasuo" aria-selected="false">
+            <span class="champ-dot" style="background: #38bdf8"></span>
+            <span>Yasuo</span>
+            <kbd class="kbd">3</kbd>
+          </button>
+          <button type="button" class="champ-tab" role="tab" data-champ="aatrox" aria-selected="false">
+            <span class="champ-dot" style="background: #991b1b"></span>
+            <span>Aatrox</span>
+            <kbd class="kbd">4</kbd>
+          </button>
+          <button type="button" class="champ-tab" role="tab" data-champ="jax" aria-selected="false">
+            <span class="champ-dot" style="background: #a855f7"></span>
+            <span>Jax</span>
+            <kbd class="kbd">5</kbd>
+          </button>
+        </nav>
+      </header>
+
+      <section class="workspace">
+        <!-- Left: Interactive Pixel Sprite Rig -->
+        <section class="panel" aria-label="Interactive Pixel Rig Preview">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="rig-heading">Garen: The Might of Demacia</h2>
+              <span class="panel-meta mono" id="rig-subtitle">DEMACIA · FIGHTER · 64x64 PIXEL RIG</span>
+            </div>
+            <span class="panel-meta mono" id="anim-label">STATE: IDLE</span>
+          </div>
+
+          <div class="stage-wrap" id="stage" data-champ="garen" data-anim="idle" data-show-bones="false">
+            <div class="stage-grid"></div>
+            <div class="stage-hud mono">
+              <span class="stage-badge" id="hud-weapon">WEAPON: RUNESTEEL GREATSWORD</span>
+              <span class="stage-badge">SPACE: ATTACK · B: BONES</span>
+            </div>
+            <svg id="rig-svg" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-label="32-bit pixel art articulated champion sprite"></svg>
+          </div>
+
+          <div class="controls-row">
+            <div class="btn-group" role="group" aria-label="Animation state">
+              <button type="button" class="ctl-btn" data-set-anim="idle" aria-pressed="true">Idle</button>
+              <button type="button" class="ctl-btn" data-set-anim="attack" aria-pressed="false">Attack (Q)</button>
+              <button type="button" class="ctl-btn" data-set-anim="ult" aria-pressed="false">Ultimate (R)</button>
+            </div>
+
+            <div class="btn-group" role="group" aria-label="Rig helpers">
+              <button type="button" class="ctl-btn" id="btn-bones" aria-pressed="false">Show Rig Bones</button>
+              <button type="button" class="ctl-btn" id="btn-flip" aria-pressed="false">Flip</button>
+              <button type="button" class="ctl-btn" id="btn-zoom" aria-pressed="false">1.25x</button>
+            </div>
+          </div>
+
+          <div class="spec-box">
+            <div class="spec-grid">
+              <div>
+                <div class="spec-label mono">PIXEL SILHOUETTE &amp; RIG</div>
+                <div id="spec-silhouette">1px dark pixel outline, broad pauldrons, greatsword arm pivot, crimson cape</div>
+              </div>
+              <div>
+                <div class="spec-label mono">PALETTE RAMP</div>
+                <div class="swatches" id="spec-swatches"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: 32-Bit Pixel Art Sprite Sheet -->
+        <section class="panel" aria-label="32-Bit Pixel Art Sprite Sheet">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">32-Bit Pixel Art Sprite Sheet</h2>
+              <span class="panel-meta mono" id="sheet-filename">garen-2d-sheet.png</span>
+            </div>
+            <span class="panel-meta">Click sheet to inspect crisp pixel grid</span>
+          </div>
+
+          <div class="sheet-frame">
+            <button type="button" class="sheet-btn" id="open-lightbox" aria-label="Zoom pixel sprite sheet">
+              <img class="sheet-img" id="sheet-img" src="./garen-2d-sheet.png?v=2" alt="Garen 32-bit pixel art sprite sheet" />
+            </button>
+          </div>
+
+          <div class="sheet-caption">
+            <span id="sheet-notes">3/4 Hero Stance · Front Idle · Side · Back · Spin Slash · Broadsword Prop</span>
+            <span class="mono panel-meta">32-bit arcade pixel art</span>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Fullscreen Pixel Sheet Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full resolution pixel sprite sheet" data-open="false">
+      <div class="lightbox-inner">
+        <div class="lightbox-top">
+          <span class="mono panel-meta" id="lightbox-title">garen-2d-sheet.png</span>
+          <button type="button" class="ctl-btn" id="close-lightbox">Close (Esc)</button>
+        </div>
+        <img class="lightbox-img" id="lightbox-img" src="./garen-2d-sheet.png?v=2" alt="Zoomed 32-bit pixel art sprite sheet" />
+      </div>
+    </div>
+
+    <script>
+      const px = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" />`;
+
+      const CHAMPIONS = {
+        garen: {
+          title: 'Garen: The Might of Demacia',
+          subtitle: 'DEMACIA · FIGHTER · 64x64 PIXEL RIG',
+          weapon: 'WEAPON: RUNESTEEL GREATSWORD',
+          sheet: './garen-2d-sheet.png?v=2',
+          sheetName: 'garen-2d-sheet.png',
+          sheetNotes: '3/4 Hero Stance · Front Idle · Side Profile · Back View · Spin Slash · Broadsword',
+          silhouette: '1px dark pixel outline, broad sculpted pauldrons, greatsword arm pivot, crimson cape',
+          swatches: ['#0F172A', '#1D4ED8', '#CBD5E1', '#F59E0B', '#B91C1C'],
+          renderRig: () => `
+            ${px(20, 57, 24, 3, 'rgba(0,0,0,0.45)')}
+            <g class="rig-root">
+              <!-- Legs -->
+              <g>
+                ${px(25, 39, 6, 18, '#0F172A')}
+                ${px(26, 39, 4, 8, '#1E3A8A')}
+                ${px(26, 47, 4, 7, '#94A3B8')}
+                ${px(24, 54, 6, 3, '#475569')}
+                ${px(33, 39, 6, 18, '#0F172A')}
+                ${px(34, 39, 4, 8, '#1E40AF')}
+                ${px(34, 47, 4, 7, '#CBD5E1')}
+                ${px(34, 54, 6, 3, '#64748B')}
+              </g>
+              <!-- Torso & Pauldrons (Cape attached inside torso) -->
+              <g class="part-torso">
+                <g class="part-cape" style="transform-origin: 28px 24px;">
+                  ${px(20, 25, 11, 24, '#450A0A')}
+                  ${px(21, 25, 9, 22, '#991B1B')}
+                  ${px(23, 26, 5, 19, '#DC2626')}
+                </g>
+                ${px(24, 22, 16, 18, '#0F172A')}
+                ${px(25, 23, 14, 15, '#1D4ED8')}
+                ${px(27, 24, 10, 11, '#CBD5E1')}
+                ${px(29, 25, 6, 7, '#E2E8F0')}
+                ${px(31, 25, 2, 6, '#F59E0B')}
+                ${px(25, 36, 14, 3, '#B45309')}
+                ${px(30, 36, 4, 3, '#FBBF24')}
+                <!-- Left Pauldron & Arm -->
+                <g class="part-arm-l" style="transform-origin: 24px 24px;">
+                  ${px(18, 21, 8, 7, '#0F172A')}
+                  ${px(19, 22, 6, 5, '#CBD5E1')}
+                  ${px(19, 22, 6, 2, '#F59E0B')}
+                  ${px(20, 28, 5, 10, '#0F172A')}
+                  ${px(21, 28, 3, 9, '#94A3B8')}
+                </g>
+                <!-- Head -->
+                <g class="part-head">
+                  ${px(27, 11, 10, 11, '#0F172A')}
+                  ${px(28, 12, 8, 4, '#451A03')}
+                  ${px(28, 15, 8, 6, '#FDBA74')}
+                  ${px(29, 17, 2, 1, '#0F172A')}
+                  ${px(33, 17, 2, 1, '#0F172A')}
+                  ${px(30, 20, 4, 1, '#9A3412')}
+                </g>
+                <!-- Right Arm + Runesteel Greatsword -->
+                <g class="part-arm-r" style="transform-origin: 40px 24px;">
+                  ${px(38, 21, 8, 7, '#0F172A')}
+                  ${px(39, 22, 6, 5, '#E2E8F0')}
+                  ${px(39, 22, 6, 2, '#F59E0B')}
+                  ${px(39, 28, 5, 10, '#0F172A')}
+                  ${px(40, 28, 3, 9, '#CBD5E1')}
+                  <!-- Pixel Greatsword -->
+                  ${px(41, 6, 6, 29, '#0F172A')}
+                  ${px(43, 4, 2, 3, '#0F172A')}
+                  ${px(42, 7, 4, 25, '#E2E8F0')}
+                  ${px(43, 10, 2, 20, '#3B82F6')}
+                  ${px(38, 32, 12, 3, '#0F172A')}
+                  ${px(39, 33, 10, 2, '#F59E0B')}
+                  ${px(43, 35, 2, 5, '#475569')}
+                </g>
+              </g>
+              <!-- Pixel Attack Slash VFX -->
+              <g class="vfx-attack" opacity="0">
+                ${px(46, 12, 6, 3, '#FBBF24')}
+                ${px(50, 15, 5, 8, '#FEF08A')}
+                ${px(48, 23, 6, 8, '#FBBF24')}
+                ${px(43, 31, 6, 4, '#F59E0B')}
+              </g>
+              <!-- Pixel Demacian Justice Ult: Giant Sword From Above -->
+              <g class="vfx-ult" opacity="0">
+                ${px(47, 0, 10, 58, 'rgba(96,165,250,0.20)')}
+                ${px(49, 0, 6, 58, 'rgba(251,191,36,0.24)')}
+                <g class="vfx-sky-sword">
+                  ${px(50, 4, 4, 4, '#0F172A')}
+                  ${px(51, 5, 2, 3, '#F59E0B')}
+                  ${px(44, 8, 16, 4, '#0F172A')}
+                  ${px(45, 9, 14, 2, '#FBBF24')}
+                  ${px(47, 12, 10, 26, '#0F172A')}
+                  ${px(48, 12, 8, 25, '#FBBF24')}
+                  ${px(50, 13, 4, 23, '#FEF08A')}
+                  ${px(51, 14, 2, 20, '#FFFFFF')}
+                  ${px(49, 37, 6, 5, '#0F172A')}
+                  ${px(50, 37, 4, 4, '#FEF08A')}
+                  ${px(51, 41, 2, 3, '#60A5FA')}
+                </g>
+                <g class="vfx-ult-impact" style="transform-box: view-box; transform-origin: 52px 56px;">
+                  ${px(40, 54, 24, 3, '#FBBF24')}
+                  ${px(44, 52, 16, 2, '#FEF08A')}
+                  ${px(46, 50, 12, 2, '#60A5FA')}
+                </g>
+              </g>
+              <!-- Pixel Rig Bones -->
+              <g class="rig-bones">
+                <line x1="32" y1="38" x2="32" y2="23" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="32" y2="16" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="24" x2="22" y2="35" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="24" x2="42" y2="35" stroke="#38BDF8" stroke-width="1" />
+                <line x1="42" y1="35" x2="44" y2="7" stroke="#FBBF24" stroke-width="1" />
+                <rect x="31" y="37" width="2" height="2" fill="#FBBF24" />
+                <rect x="31" y="22" width="2" height="2" fill="#FBBF24" />
+                <rect x="41" y="34" width="2" height="2" fill="#FBBF24" />
+              </g>
+            </g>
+          `
+        },
+        darius: {
+          title: 'Darius: The Hand of Noxus',
+          subtitle: 'NOXUS · JUGGERNAUT · 64x64 PIXEL RIG',
+          weapon: 'WEAPON: NOXIAN WAR AXE',
+          sheet: './darius-2d-sheet.png?v=2',
+          sheetName: 'darius-2d-sheet.png',
+          sheetNotes: '3/4 Stance · Front Idle · Side · Back · Guillotine Slam · Serrated Axe',
+          silhouette: '1px dark outline, spiked gunmetal pauldrons, crimson cloak, serrated double-edged axe',
+          swatches: ['#090D16', '#334155', '#64748B', '#DC2626', '#991B1B'],
+          renderRig: () => `
+            ${px(19, 57, 26, 3, 'rgba(0,0,0,0.48)')}
+            <g class="rig-root">
+              <g>
+                ${px(24, 39, 7, 18, '#090D16')}
+                ${px(25, 39, 5, 8, '#1F2937')}
+                ${px(25, 47, 5, 7, '#475569')}
+                ${px(23, 54, 7, 3, '#111827')}
+                ${px(33, 39, 7, 18, '#090D16')}
+                ${px(34, 39, 5, 8, '#1F2937')}
+                ${px(34, 47, 5, 7, '#64748B')}
+                ${px(34, 54, 7, 3, '#111827')}
+              </g>
+              <g class="part-torso">
+                <g class="part-cape" style="transform-origin: 28px 23px;">
+                  ${px(18, 24, 12, 25, '#450A0A')}
+                  ${px(19, 25, 10, 23, '#7F1D1D')}
+                  ${px(21, 26, 6, 20, '#B91C1C')}
+                </g>
+                ${px(23, 21, 18, 19, '#090D16')}
+                ${px(24, 22, 16, 16, '#334155')}
+                ${px(26, 24, 12, 10, '#475569')}
+                ${px(30, 25, 4, 6, '#991B1B')}
+                ${px(24, 36, 16, 3, '#1E293B')}
+                <g class="part-arm-l" style="transform-origin: 23px 23px;">
+                  ${px(16, 20, 9, 8, '#090D16')}
+                  ${px(17, 21, 7, 6, '#475569')}
+                  ${px(16, 18, 2, 3, '#CBD5E1')}
+                  ${px(19, 28, 5, 10, '#090D16')}
+                  ${px(20, 28, 3, 9, '#334155')}
+                </g>
+                <g class="part-head">
+                  ${px(27, 10, 10, 12, '#090D16')}
+                  ${px(28, 11, 8, 4, '#1F2937')}
+                  ${px(33, 12, 2, 2, '#9CA3AF')}
+                  ${px(28, 15, 8, 6, '#E5B89B')}
+                  ${px(33, 16, 1, 3, '#991B1B')}
+                  ${px(29, 17, 2, 1, '#090D16')}
+                  ${px(33, 17, 2, 1, '#090D16')}
+                </g>
+                <g class="part-arm-r" style="transform-origin: 41px 23px;">
+                  ${px(39, 20, 9, 8, '#090D16')}
+                  ${px(40, 21, 7, 6, '#64748B')}
+                  ${px(46, 18, 2, 3, '#E2E8F0')}
+                  ${px(40, 28, 5, 10, '#090D16')}
+                  ${px(41, 28, 3, 9, '#475569')}
+                  <!-- Pixel Noxian War Axe -->
+                  ${px(42, 7, 4, 38, '#090D16')}
+                  ${px(43, 8, 2, 36, '#1E293B')}
+                  ${px(45, 9, 9, 12, '#090D16')}
+                  ${px(46, 10, 7, 10, '#94A3B8')}
+                  ${px(51, 11, 2, 8, '#DC2626')}
+                  ${px(37, 11, 6, 8, '#090D16')}
+                  ${px(38, 12, 4, 6, '#475569')}
+                </g>
+              </g>
+              <g class="vfx-attack" opacity="0">
+                ${px(46, 13, 6, 3, '#EF4444')}
+                ${px(50, 16, 5, 9, '#FCA5A5')}
+                ${px(48, 25, 6, 8, '#DC2626')}
+              </g>
+              <g class="vfx-ult" opacity="0">
+                ${px(14, 54, 36, 3, '#DC2626')}
+                ${px(18, 52, 28, 2, '#FCA5A5')}
+              </g>
+              <g class="rig-bones">
+                <line x1="32" y1="38" x2="32" y2="22" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="22" x2="32" y2="16" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="21" y2="35" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="43" y2="35" stroke="#38BDF8" stroke-width="1" />
+                <line x1="43" y1="35" x2="44" y2="9" stroke="#EF4444" stroke-width="1" />
+                <rect x="31" y="37" width="2" height="2" fill="#FBBF24" />
+                <rect x="31" y="21" width="2" height="2" fill="#FBBF24" />
+                <rect x="42" y="34" width="2" height="2" fill="#FBBF24" />
+              </g>
+            </g>
+          `
+        },
+        yasuo: {
+          title: 'Yasuo: The Unforgiven',
+          subtitle: 'IONIA · SKIRMISHER · 64x64 PIXEL RIG',
+          weapon: 'WEAPON: WIND-FORGED KATANA',
+          sheet: './yasuo-2d-sheet.png',
+          sheetName: 'yasuo-2d-sheet.png',
+          sheetNotes: '3/4 Katana Stance · Front Idle · Side · Back · Wind Slash · Katana & Scabbard',
+          silhouette: '1px dark outline, high flowing ponytail attached to head, spiked pauldron, curved katana',
+          swatches: ['#0F172A', '#2563EB', '#38BDF8', '#94A3B8', '#B45309'],
+          renderRig: () => `
+            ${px(20, 57, 24, 3, 'rgba(0,0,0,0.44)')}
+            <g class="rig-root">
+              <g>
+                ${px(25, 40, 5, 17, '#0F172A')}
+                ${px(26, 40, 3, 13, '#1E293B')}
+                ${px(24, 54, 6, 3, '#475569')}
+                ${px(34, 40, 5, 17, '#0F172A')}
+                ${px(35, 40, 3, 13, '#334155')}
+                ${px(34, 54, 6, 3, '#64748B')}
+              </g>
+              <g class="part-torso">
+                <!-- Ponytail anchored to head inside torso group -->
+                <g class="part-ponytail" style="transform-origin: 28px 13px;">
+                  ${px(19, 12, 9, 5, '#0F172A')}
+                  ${px(16, 15, 7, 13, '#0F172A')}
+                  ${px(20, 13, 7, 3, '#1E293B')}
+                  ${px(17, 16, 5, 10, '#334155')}
+                </g>
+                ${px(25, 22, 14, 19, '#0F172A')}
+                ${px(26, 23, 12, 14, '#1D4ED8')}
+                ${px(28, 25, 8, 9, '#FDBA74')}
+                ${px(26, 34, 12, 4, '#92400E')}
+                ${px(27, 35, 10, 2, '#D97706')}
+                <g class="part-arm-l" style="transform-origin: 25px 23px;">
+                  ${px(19, 21, 7, 6, '#0F172A')}
+                  ${px(20, 22, 5, 4, '#94A3B8')}
+                  ${px(20, 20, 2, 2, '#CBD5E1')}
+                  ${px(21, 27, 4, 10, '#0F172A')}
+                  ${px(22, 27, 2, 9, '#FDBA74')}
+                </g>
+                <g class="part-head">
+                  ${px(27, 11, 10, 11, '#0F172A')}
+                  ${px(28, 12, 8, 4, '#1E293B')}
+                  ${px(28, 16, 8, 5, '#FDBA74')}
+                  ${px(29, 17, 2, 1, '#0F172A')}
+                  ${px(33, 17, 2, 1, '#0F172A')}
+                  ${px(31, 18, 2, 1, '#9A3412')}
+                </g>
+                <g class="part-arm-r" style="transform-origin: 39px 23px;">
+                  ${px(38, 23, 5, 11, '#0F172A')}
+                  ${px(39, 24, 3, 9, '#1D4ED8')}
+                  ${px(39, 32, 3, 3, '#FDBA74')}
+                  <!-- Curved Pixel Katana -->
+                  ${px(39, 33, 6, 3, '#0F172A')}
+                  ${px(40, 34, 4, 1, '#F59E0B')}
+                  ${px(43, 30, 14, 3, '#0F172A')}
+                  ${px(44, 31, 12, 1, '#E2E8F0')}
+                  ${px(55, 29, 3, 2, '#F8FAFC')}
+                </g>
+              </g>
+              <!-- Steel Tempest Wind Pierce (Q) -->
+              <g class="vfx-attack" opacity="0">
+                ${px(44, 29, 16, 3, '#38BDF8')}
+                ${px(48, 30, 13, 1, '#FFFFFF')}
+                ${px(42, 27, 6, 2, '#7DD3FC')}
+              </g>
+              <!-- Last Breath Airborne Wind X-Slash (R) -->
+              <g class="vfx-ult" opacity="0">
+                ${px(40, 10, 4, 18, '#38BDF8')}
+                ${px(44, 14, 4, 16, '#7DD3FC')}
+                ${px(48, 18, 4, 14, '#FFFFFF')}
+                ${px(48, 10, 4, 16, '#38BDF8')}
+                ${px(44, 16, 4, 14, '#7DD3FC')}
+                ${px(40, 22, 4, 12, '#38BDF8')}
+              </g>
+              <g class="rig-bones">
+                <line x1="32" y1="39" x2="32" y2="23" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="32" y2="16" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="16" x2="20" y2="22" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="41" y2="33" stroke="#38BDF8" stroke-width="1" />
+                <line x1="41" y1="33" x2="57" y2="30" stroke="#7DD3FC" stroke-width="1" />
+                <rect x="31" y="38" width="2" height="2" fill="#FBBF24" />
+                <rect x="31" y="22" width="2" height="2" fill="#FBBF24" />
+                <rect x="40" y="32" width="2" height="2" fill="#FBBF24" />
+              </g>
+            </g>
+          `
+        },
+        aatrox: {
+          title: 'Aatrox: The Darkin Blade',
+          subtitle: 'DARKIN · JUGGERNAUT · 64x64 PIXEL RIG',
+          weapon: 'WEAPON: LIVING DARKIN GREATSWORD',
+          sheet: './aatrox-2d-sheet.png',
+          sheetName: 'aatrox-2d-sheet.png',
+          sheetNotes: '3/4 Combat Stance · Front Idle · Side · Back Banner-Wings · World Ender · Darkin Blade',
+          silhouette: '1px dark outline, horned Darkin crown, flaring crimson banner-wings, colossal living blade',
+          swatches: ['#090D16', '#991B1B', '#EF4444', '#1E293B', '#FCA5A5'],
+          renderRig: () => `
+            ${px(18, 57, 28, 3, 'rgba(0,0,0,0.48)')}
+            <g class="rig-root">
+              <g>
+                ${px(24, 39, 6, 18, '#090D16')}
+                ${px(25, 39, 4, 8, '#1E293B')}
+                ${px(25, 47, 4, 7, '#7F1D1D')}
+                ${px(23, 54, 6, 3, '#0F172A')}
+                ${px(34, 39, 6, 18, '#090D16')}
+                ${px(35, 39, 4, 8, '#1E293B')}
+                ${px(35, 47, 4, 7, '#991B1B')}
+                ${px(35, 54, 6, 3, '#0F172A')}
+              </g>
+              <g class="part-torso">
+                <!-- Darkin Banner-Wings anchored inside torso -->
+                <g class="part-wings" style="transform-origin: 32px 24px;">
+                  ${px(12, 16, 11, 20, '#090D16')}
+                  ${px(13, 17, 9, 17, '#7F1D1D')}
+                  ${px(14, 19, 6, 13, '#DC2626')}
+                  ${px(41, 16, 11, 20, '#090D16')}
+                  ${px(42, 17, 9, 17, '#7F1D1D')}
+                  ${px(44, 19, 6, 13, '#DC2626')}
+                </g>
+                ${px(24, 21, 16, 19, '#090D16')}
+                ${px(25, 22, 14, 16, '#7F1D1D')}
+                ${px(27, 24, 10, 10, '#1E293B')}
+                ${px(30, 25, 4, 6, '#EF4444')}
+                ${px(25, 35, 14, 3, '#0F172A')}
+                <g class="part-arm-l" style="transform-origin: 24px 23px;">
+                  ${px(18, 21, 7, 7, '#090D16')}
+                  ${px(19, 22, 5, 5, '#991B1B')}
+                  ${px(20, 28, 4, 10, '#090D16')}
+                  ${px(21, 28, 2, 9, '#1E293B')}
+                </g>
+                <g class="part-head">
+                  ${px(26, 8, 3, 6, '#090D16')}
+                  ${px(27, 9, 2, 4, '#991B1B')}
+                  ${px(35, 8, 3, 6, '#090D16')}
+                  ${px(35, 9, 2, 4, '#991B1B')}
+                  ${px(27, 12, 10, 10, '#090D16')}
+                  ${px(28, 13, 8, 8, '#7F1D1D')}
+                  ${px(29, 16, 2, 1, '#FEF08A')}
+                  ${px(33, 16, 2, 1, '#FEF08A')}
+                </g>
+                <g class="part-arm-r" style="transform-origin: 40px 23px;">
+                  ${px(39, 21, 7, 7, '#090D16')}
+                  ${px(40, 22, 5, 5, '#991B1B')}
+                  ${px(40, 28, 4, 10, '#090D16')}
+                  ${px(41, 28, 2, 9, '#1E293B')}
+                  <!-- Living Darkin Greatsword -->
+                  ${px(41, 4, 7, 32, '#090D16')}
+                  ${px(42, 6, 5, 27, '#1E293B')}
+                  ${px(43, 8, 3, 22, '#EF4444')}
+                  ${px(38, 32, 13, 4, '#090D16')}
+                  ${px(39, 33, 11, 2, '#991B1B')}
+                  ${px(43, 33, 3, 2, '#FEF08A')}
+                </g>
+              </g>
+              <g class="vfx-attack" opacity="0">
+                ${px(46, 10, 7, 4, '#EF4444')}
+                ${px(50, 14, 6, 11, '#FCA5A5')}
+                ${px(47, 25, 7, 8, '#DC2626')}
+              </g>
+              <g class="vfx-ult" opacity="0">
+                ${px(20, 0, 24, 58, 'rgba(220,38,38,0.22)')}
+                ${px(14, 53, 36, 4, '#EF4444')}
+                ${px(20, 51, 24, 2, '#FCA5A5')}
+              </g>
+              <g class="rig-bones">
+                <line x1="32" y1="38" x2="32" y2="22" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="22" x2="32" y2="16" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="15" y2="22" stroke="#EF4444" stroke-width="1" />
+                <line x1="32" y1="23" x2="49" y2="22" stroke="#EF4444" stroke-width="1" />
+                <line x1="42" y1="34" x2="44" y2="6" stroke="#EF4444" stroke-width="1" />
+                <rect x="31" y="37" width="2" height="2" fill="#FBBF24" />
+                <rect x="31" y="21" width="2" height="2" fill="#FBBF24" />
+                <rect x="41" y="33" width="2" height="2" fill="#FBBF24" />
+              </g>
+            </g>
+          `
+        },
+        jax: {
+          title: 'Jax: Grandmaster at Arms',
+          subtitle: 'ICATHIA · FIGHTER · 64x64 PIXEL RIG',
+          weapon: 'WEAPON: GLOWING BRASS LAMPPOST',
+          sheet: './jax-2d-sheet.png',
+          sheetName: 'jax-2d-sheet.png',
+          sheetNotes: '3/4 Brawler Stance · Front Idle · Side · Back · Counter Strike Slam · Lamppost Prop',
+          silhouette: '1px dark outline, purple hooded cloak, 6-eye brass mask, glowing brass lamppost',
+          swatches: ['#0F172A', '#6D28D9', '#A855F7', '#F59E0B', '#FEF08A'],
+          renderRig: () => `
+            ${px(20, 57, 24, 3, 'rgba(0,0,0,0.45)')}
+            <g class="rig-root">
+              <g>
+                ${px(25, 39, 6, 18, '#0F172A')}
+                ${px(26, 39, 4, 14, '#3B0764')}
+                ${px(24, 54, 6, 3, '#1E293B')}
+                ${px(33, 39, 6, 18, '#0F172A')}
+                ${px(34, 39, 4, 14, '#4C1D95')}
+                ${px(34, 54, 6, 3, '#334155')}
+              </g>
+              <g class="part-torso">
+                <g class="part-cape" style="transform-origin: 28px 23px;">
+                  ${px(19, 23, 12, 24, '#2E1065')}
+                  ${px(20, 24, 10, 21, '#5B21B6')}
+                  ${px(22, 26, 6, 18, '#7C3AED')}
+                </g>
+                ${px(25, 22, 14, 18, '#0F172A')}
+                ${px(26, 23, 12, 15, '#6D28D9')}
+                ${px(28, 25, 8, 9, '#4C1D95')}
+                ${px(26, 35, 12, 3, '#B45309')}
+                <g class="part-arm-l" style="transform-origin: 25px 24px;">
+                  ${px(20, 23, 5, 12, '#0F172A')}
+                  ${px(21, 24, 3, 10, '#D6D3D1')}
+                </g>
+                <g class="part-head">
+                  ${px(26, 10, 12, 12, '#0F172A')}
+                  ${px(27, 11, 10, 10, '#6D28D9')}
+                  ${px(28, 14, 8, 7, '#B45309')}
+                  <!-- 6 Glowing Amber Eye Holes -->
+                  ${px(29, 15, 2, 1, '#FEF08A')}
+                  ${px(33, 15, 2, 1, '#FEF08A')}
+                  ${px(29, 17, 2, 1, '#FBBF24')}
+                  ${px(33, 17, 2, 1, '#FBBF24')}
+                  ${px(30, 19, 1, 1, '#F59E0B')}
+                  ${px(33, 19, 1, 1, '#F59E0B')}
+                </g>
+                <g class="part-arm-r" style="transform-origin: 39px 24px;">
+                  ${px(39, 23, 5, 12, '#0F172A')}
+                  ${px(40, 24, 3, 10, '#E7E5E4')}
+                  <!-- Glowing Brass Lamppost -->
+                  ${px(42, 11, 4, 34, '#0F172A')}
+                  ${px(43, 12, 2, 32, '#D97706')}
+                  ${px(40, 5, 8, 8, '#0F172A')}
+                  ${px(41, 6, 6, 6, '#F59E0B')}
+                  ${px(42, 7, 4, 4, '#FEF08A')}
+                </g>
+              </g>
+              <g class="vfx-attack" opacity="0">
+                ${px(46, 10, 6, 4, '#FBBF24')}
+                ${px(49, 14, 5, 9, '#FEF08A')}
+                ${px(46, 23, 6, 6, '#F59E0B')}
+              </g>
+              <g class="vfx-ult" opacity="0">
+                ${px(14, 22, 36, 3, '#A855F7')}
+                ${px(18, 19, 28, 2, '#FBBF24')}
+                ${px(16, 53, 32, 3, '#FBBF24')}
+              </g>
+              <g class="rig-bones">
+                <line x1="32" y1="38" x2="32" y2="23" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="23" x2="32" y2="16" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="24" x2="22" y2="34" stroke="#38BDF8" stroke-width="1" />
+                <line x1="32" y1="24" x2="41" y2="34" stroke="#38BDF8" stroke-width="1" />
+                <line x1="44" y1="43" x2="44" y2="7" stroke="#FBBF24" stroke-width="1" />
+                <rect x="31" y="37" width="2" height="2" fill="#FBBF24" />
+                <rect x="31" y="22" width="2" height="2" fill="#FBBF24" />
+                <rect x="40" y="33" width="2" height="2" fill="#FBBF24" />
+              </g>
+            </g>
+          `
+        }
+      };
+
+      const state = {
+        champ: 'garen',
+        anim: 'idle',
+        bones: false,
+        flip: false,
+        zoom: false
+      };
+
+      const stage = document.getElementById('stage');
+      const rigSvg = document.getElementById('rig-svg');
+      const rigHeading = document.getElementById('rig-heading');
+      const rigSubtitle = document.getElementById('rig-subtitle');
+      const hudWeapon = document.getElementById('hud-weapon');
+      const animLabel = document.getElementById('anim-label');
+      const specSilhouette = document.getElementById('spec-silhouette');
+      const specSwatches = document.getElementById('spec-swatches');
+      const sheetImg = document.getElementById('sheet-img');
+      const sheetFilename = document.getElementById('sheet-filename');
+      const sheetNotes = document.getElementById('sheet-notes');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxTitle = document.getElementById('lightbox-title');
+
+      function applySvgTransform() {
+        const scaleX = state.flip ? -1 : 1;
+        const scale = state.zoom ? 1.25 : 1;
+        rigSvg.style.transform = `scale(${scaleX * scale}, ${scale})`;
+      }
+
+      function renderChampion(key) {
+        const c = CHAMPIONS[key];
+        if (!c) return;
+        state.champ = key;
+        stage.dataset.champ = key;
+        rigHeading.textContent = c.title;
+        rigSubtitle.textContent = c.subtitle;
+        hudWeapon.textContent = c.weapon;
+        specSilhouette.textContent = c.silhouette;
+        rigSvg.innerHTML = c.renderRig();
+
+        specSwatches.innerHTML = c.swatches
+          .map((hex) => `<span class="swatch" title="${hex}" style="background:${hex}"></span>`)
+          .join('');
+
+        sheetImg.src = c.sheet;
+        sheetImg.alt = `${c.title} 32-bit pixel art sprite sheet`;
+        sheetFilename.textContent = c.sheetName;
+        sheetNotes.textContent = c.sheetNotes;
+        lightboxImg.src = c.sheet;
+        lightboxTitle.textContent = c.sheetName;
+
+        document.querySelectorAll('.champ-tab').forEach((btn) => {
+          btn.setAttribute('aria-selected', btn.dataset.champ === key ? 'true' : 'false');
+        });
+      }
+
+      function setAnim(anim) {
+        state.anim = anim;
+        stage.dataset.anim = anim;
+        animLabel.textContent = `STATE: ${anim.toUpperCase()}`;
+        document.querySelectorAll('[data-set-anim]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.setAnim === anim ? 'true' : 'false');
+        });
+      }
+
+      function toggleBones() {
+        state.bones = !state.bones;
+        stage.dataset.showBones = state.bones ? 'true' : 'false';
+        document.getElementById('btn-bones').setAttribute('aria-pressed', String(state.bones));
+      }
+
+      document.querySelectorAll('.champ-tab').forEach((btn) => {
+        btn.addEventListener('click', () => renderChampion(btn.dataset.champ));
+      });
+
+      document.querySelectorAll('[data-set-anim]').forEach((btn) => {
+        btn.addEventListener('click', () => setAnim(btn.dataset.setAnim));
+      });
+
+      document.getElementById('btn-bones').addEventListener('click', toggleBones);
+
+      document.getElementById('btn-flip').addEventListener('click', (e) => {
+        state.flip = !state.flip;
+        e.currentTarget.setAttribute('aria-pressed', String(state.flip));
+        applySvgTransform();
+      });
+
+      document.getElementById('btn-zoom').addEventListener('click', (e) => {
+        state.zoom = !state.zoom;
+        e.currentTarget.setAttribute('aria-pressed', String(state.zoom));
+        applySvgTransform();
+      });
+
+      document.getElementById('open-lightbox').addEventListener('click', () => {
+        lightbox.dataset.open = 'true';
+      });
+
+      document.getElementById('close-lightbox').addEventListener('click', () => {
+        lightbox.dataset.open = 'false';
+      });
+
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.dataset.open = 'false';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.dataset.open === 'true') {
+          lightbox.dataset.open = 'false';
+          return;
+        }
+        if (e.key === '1') renderChampion('garen');
+        if (e.key === '2') renderChampion('darius');
+        if (e.key === '3') renderChampion('yasuo');
+        if (e.key === '4') renderChampion('aatrox');
+        if (e.key === '5') renderChampion('jax');
+        if (e.key === 'b' || e.key === 'B') toggleBones();
+        if (e.key === ' ') {
+          e.preventDefault();
+          setAnim(state.anim === 'attack' ? 'idle' : 'attack');
+        }
+      });
+
+      renderChampion('garen');
+      setAnim('idle');
+      applySvgTransform();
+    </script>
+  </body>
+</html>

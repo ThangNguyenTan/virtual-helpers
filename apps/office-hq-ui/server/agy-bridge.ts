@@ -18,6 +18,36 @@ export interface AgyConversationSummary {
   title: string;
 }
 
+export const LOL_CHAMPION_IDS = [
+  'garen',
+  'yasuo',
+  'fiora',
+  'jax',
+  'darius',
+  'aatrox',
+  'mordekaiser',
+  'riven',
+  'sett',
+  'yone',
+] as const;
+
+export type LolChampionId = (typeof LOL_CHAMPION_IDS)[number];
+
+const LOL_CHAMPION_SET = new Set<string>(LOL_CHAMPION_IDS);
+
+export const LOL_CHAMPION_NAMES: Record<LolChampionId, string> = {
+  garen: 'Garen',
+  yasuo: 'Yasuo',
+  fiora: 'Fiora',
+  jax: 'Jax',
+  darius: 'Darius',
+  aatrox: 'Aatrox',
+  mordekaiser: 'Mordekaiser',
+  riven: 'Riven',
+  sett: 'Sett',
+  yone: 'Yone',
+};
+
 export interface RealAgentProfileDto {
   id: string;
   kind: 'agy' | 'service';
@@ -25,8 +55,9 @@ export interface RealAgentProfileDto {
   occupation: string;
   aiRole: string;
   zone: string;
+  regionId?: string;
   serviceName: string;
-  spriteId: 'claude' | 'leo' | 'sage' | 'aria' | 'kai' | 'mina';
+  spriteId: LolChampionId;
   status: VillageAgentStatus;
   currentTicket: string;
   homeX: number;
@@ -41,20 +72,115 @@ export interface RealAgentProfileDto {
   originalTitle?: string;
 }
 
-const SPRITE_SLOTS: Array<{
-  spriteId: RealAgentProfileDto['spriteId'];
-  occupation: string;
-  zone: string;
-  homeX: number;
-  homeY: number;
-}> = [
-  { spriteId: 'claude', occupation: 'Master Farmer', zone: 'Terraced Paddy Fields', homeX: 20, homeY: 42 },
-  { spriteId: 'sage', occupation: 'Town Magistrate', zone: 'Town Guild Hall', homeX: 48, homeY: 21 },
-  { spriteId: 'aria', occupation: 'Village Postmaster', zone: 'Village Post Office', homeX: 71, homeY: 31 },
-  { spriteId: 'leo', occupation: 'Village Blacksmith', zone: 'Iron & Anvil Forge', homeX: 19, homeY: 22 },
-  { spriteId: 'kai', occupation: 'Signal Millwright', zone: 'Windmill & Signal Tower', homeX: 81, homeY: 19 },
-  { spriteId: 'mina', occupation: 'Lakeside Librarian', zone: 'Lakeside Scriptorium', homeX: 62, homeY: 40 },
+interface RuneterraRegionSlot {
+  id: string;
+  name: string;
+  repo: string;
+  aliases: string[];
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  champions: LolChampionId[];
+  spawns: Array<[number, number]>;
+}
+
+const RUNETERRA_REGION_SLOTS: RuneterraRegionSlot[] = [
+  {
+    id: 'demacia',
+    name: 'Demacia',
+    repo: 'VirtualHelpers',
+    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
+    cx: 22,
+    cy: 20,
+    rx: 17,
+    ry: 13,
+    champions: ['garen', 'fiora'],
+    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
+  },
+  {
+    id: 'icathia',
+    name: 'Icathia',
+    repo: 'QRVN',
+    aliases: ['qrvn', 'theprinter', 'printer'],
+    cx: 62,
+    cy: 16,
+    rx: 16,
+    ry: 11,
+    champions: ['jax'],
+    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
+  },
+  {
+    id: 'noxus',
+    name: 'Noxus',
+    repo: 'PriceTracker',
+    aliases: ['pricetracker', 'price-tracker', 'shopee'],
+    cx: 103,
+    cy: 20,
+    rx: 18,
+    ry: 13,
+    champions: ['darius', 'riven'],
+    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
+  },
+  {
+    id: 'shurima',
+    name: 'Shurima',
+    repo: 'KnowledgeHub',
+    aliases: ['knowledgehub', 'knowledge-hub'],
+    cx: 34,
+    cy: 55,
+    rx: 18,
+    ry: 13,
+    champions: ['aatrox'],
+    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
+  },
+  {
+    id: 'ionia',
+    name: 'Ionia',
+    repo: 'ChiaTien',
+    aliases: ['chiatien', 'chia-tien'],
+    cx: 70,
+    cy: 52,
+    rx: 17,
+    ry: 13,
+    champions: ['yasuo', 'sett', 'yone'],
+    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
+  },
+  {
+    id: 'shadowisles',
+    name: 'Shadow Isles',
+    repo: 'MulaKeepr',
+    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
+    cx: 105,
+    cy: 56,
+    rx: 17,
+    ry: 13,
+    champions: ['mordekaiser'],
+    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
+  },
 ];
+
+function resolveRegionSlot(workspaceDir: string | undefined, fallbackIdx: number): RuneterraRegionSlot {
+  const leaf = workspaceDir
+    ?.split(/[\\/]/)
+    .filter(Boolean)
+    .pop()
+    ?.toLowerCase();
+  if (leaf) {
+    const matched = RUNETERRA_REGION_SLOTS.find(
+      (r) =>
+        r.repo.toLowerCase() === leaf ||
+        r.aliases.some((alias) => leaf.includes(alias)),
+    );
+    if (matched) return matched;
+    let hash = 0;
+    for (let i = 0; i < leaf.length; i++) {
+      hash = (hash * 31 + leaf.charCodeAt(i)) | 0;
+    }
+    return RUNETERRA_REGION_SLOTS[Math.abs(hash) % RUNETERRA_REGION_SLOTS.length]!;
+  }
+  return RUNETERRA_REGION_SLOTS[Math.abs(fallbackIdx) % RUNETERRA_REGION_SLOTS.length]!;
+}
 
 export async function listRealAgyConversations(limit = 0): Promise<{
   available: boolean;
@@ -126,32 +252,55 @@ export async function buildRealAgentRoster(
 
   const roster: RealAgentProfileDto[] = [];
 
+  const regionSlotCounts = new Map<string, number>();
+
   // Current active AGY conversations only, enriched with real live execution state
   agyRes.conversations.forEach((conv, idx) => {
-    const slot = SPRITE_SLOTS[idx % SPRITE_SLOTS.length]!;
-    const ring = Math.floor(idx / SPRITE_SLOTS.length);
-    const homeX = slot.homeX + ring * 3;
-    const homeY = slot.homeY + ring * 2;
     const id = `agy:${conv.id}`;
     const saved = existingMap.get(id);
     const live = inspectAgyLiveStatus(conv.id, conv.modified, conv.size);
     const workspaceDir = resolveAgyWorkspaceDir(conv.id) ?? undefined;
+    const region = resolveRegionSlot(workspaceDir, idx);
+    const slotIdx = regionSlotCounts.get(region.id) ?? 0;
+    regionSlotCounts.set(region.id, slotIdx + 1);
+
+    const [dx, dy] = region.spawns[slotIdx % region.spawns.length]!;
+    const ring = Math.floor(slotIdx / region.spawns.length);
+    const homeX = region.cx + dx + ring * 2;
+    const homeY = region.cy + dy + ring;
+
     const status: VillageAgentStatus = live.status;
-    const posX = saved?.posX ?? homeX;
-    const posY = saved?.posY ?? homeY;
+    const hasSavedPos =
+      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
+    const isInsideRegion =
+      hasSavedPos &&
+      ((saved!.posX - region.cx) / region.rx) ** 2 +
+        ((saved!.posY - region.cy) / region.ry) ** 2 <=
+        0.92;
+    const posX = isInsideRegion ? saved!.posX : homeX;
+    const posY = isInsideRegion ? saved!.posY : homeY;
+
     const savedCustomName =
       typeof saved?.metadata?.customName === 'string' &&
       saved.metadata.customName.trim().length > 0
         ? saved.metadata.customName.trim()
         : undefined;
+    const savedCustomSpriteId =
+      typeof saved?.metadata?.customSpriteId === 'string' &&
+      LOL_CHAMPION_SET.has(saved.metadata.customSpriteId)
+        ? (saved.metadata.customSpriteId as LolChampionId)
+        : undefined;
+    const defaultRegionChamp = region.champions[slotIdx % region.champions.length]!;
+    const activeSpriteId: LolChampionId = savedCustomSpriteId ?? defaultRegionChamp;
+    const championName = LOL_CHAMPION_NAMES[activeSpriteId];
     const displayName = savedCustomName ?? conv.title;
 
     upsertAgentRow(db, {
       id,
       name: displayName,
-      occupation: slot.occupation,
+      occupation: championName,
       aiRole: 'AGY Session',
-      zone: slot.zone,
+      zone: region.name,
       serviceName: 'agy-cli',
       status,
       currentTicket: live.currentTicket,
@@ -161,13 +310,15 @@ export async function buildRealAgentRoster(
       posY,
       metadata: {
         kind: 'agy',
-        spriteId: slot.spriteId,
+        regionId: region.id,
+        spriteId: activeSpriteId,
         conversationId: conv.id,
         workspaceDir,
         modified: conv.modified,
         size: conv.size,
         originalTitle: conv.title,
         ...(savedCustomName ? { customName: savedCustomName } : {}),
+        ...(savedCustomSpriteId ? { customSpriteId: savedCustomSpriteId } : {}),
       },
     });
 
@@ -175,11 +326,12 @@ export async function buildRealAgentRoster(
       id,
       kind: 'agy',
       name: displayName,
-      occupation: slot.occupation,
+      occupation: championName,
       aiRole: 'AGY Session',
-      zone: slot.zone,
+      zone: region.name,
+      regionId: region.id,
       serviceName: 'agy-cli',
-      spriteId: slot.spriteId,
+      spriteId: activeSpriteId,
       status,
       currentTicket: live.currentTicket,
       homeX,
@@ -249,6 +401,10 @@ function upsertAgentRow(
         service_name = excluded.service_name,
         status = excluded.status,
         current_ticket = excluded.current_ticket,
+        home_x = excluded.home_x,
+        home_y = excluded.home_y,
+        pos_x = excluded.pos_x,
+        pos_y = excluded.pos_y,
         metadata_json = excluded.metadata_json,
         updated_at = excluded.updated_at`,
     )

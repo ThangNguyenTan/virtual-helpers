@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase } from '@virtual-office/shared-db';
@@ -73,10 +74,34 @@ async function runOutlookPoll() {
   }
 }
 
+const extraPorts = (process.env.HQ_EXTRA_PORTS ?? '')
+  .split(',')
+  .map((s) => Number(s.trim()))
+  .filter((p) => Number.isFinite(p) && p > 0 && p !== port);
+
+const extraServers: http.Server[] = [];
+
 server.listen(port, host, () => {
   console.log(
     `[office-hq-api] listening on http://${host}:${port} (DB: ${db.dbPath})`,
   );
+
+  for (const extraPort of extraPorts) {
+    const extra = http.createServer((req, res) => {
+      server.emit('request', req, res);
+    });
+    extra.on('error', (err) => {
+      console.warn(
+        `[office-hq-api] extra port :${extraPort} error: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
+    extra.listen(extraPort, host, () => {
+      console.log(
+        `[office-hq-api] UI/API mirror listening on http://${host}:${extraPort}`,
+      );
+    });
+    extraServers.push(extra);
+  }
 
   if (process.platform === 'win32') {
     const saved = readEnvState(envFilePath).values;
@@ -106,11 +131,23 @@ const shutdown = () => {
     clearInterval(outlookPollTimer);
     outlookPollTimer = null;
   }
+  for (const extra of extraServers) {
+    extra.close();
+  }
   server.close(() => {
     db.close();
     process.exit(0);
   });
 };
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[office-hq-api] unhandledRejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[office-hq-api] uncaughtException:', err);
+  process.exit(1);
+});
 
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);

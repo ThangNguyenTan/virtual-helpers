@@ -13,7 +13,11 @@
     "dev:telegram": "pnpm --filter @virtual-office/telegram-hub run dev",
     "dev:bitbucket-mcp": "pnpm --filter @virtual-office/vcs-bitbucket-mcp run dev",
     "dev:omniroute": "omniroute",
-    "setup:env": "tsx scripts/setup-env.ts"
+    "setup:env": "tsx scripts/setup-env.ts",
+    "service:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-service.ps1 -Action start",
+    "service:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-service.ps1 -Action stop",
+    "service:restart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-service.ps1 -Action restart",
+    "service:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-service.ps1 -Action status"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

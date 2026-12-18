@@ -1,4 +1,4 @@
-import { type RealAgentDto, useHqStore } from '@virtual-office/hq-state';
+import { type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '@virtual-office/hq-state';
 import { Check, PanelLeftClose, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
 
@@ -116,9 +116,9 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
         }`}
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/[0.05] p-0.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#1B1F27]">
             <img
-              src={`/assets/stardew-villagers/portraits/${a.spriteId}-portrait.png`}
+              src={`/assets/lol-champions/portraits/${a.spriteId}-portrait.png`}
               alt={a.name}
               width={32}
               height={32}
@@ -220,10 +220,21 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
           {a.currentTicket}
         </div>
         <div className="mt-1 flex items-center justify-between text-[11px] text-[#737373]">
-          <span className="truncate" title={a.workspaceDir}>
-            {a.workspaceDir
-              ? `${a.workspaceDir.split(/[\\/]/).filter(Boolean).pop()} · ${a.zone}`
-              : a.zone}
+          <span className="inline-flex min-w-0 items-center gap-1.5 truncate" title={a.workspaceDir}>
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor:
+                  RUNETERRA_REGIONS.find(
+                    (r) => r.id === a.regionId || r.name === a.zone,
+                  )?.accent ?? '#64748b',
+              }}
+            />
+            <span className="truncate">
+              {a.workspaceDir
+                ? `${a.workspaceDir.split(/[\\/]/).filter(Boolean).pop()} · ${a.zone}`
+                : a.zone}
+            </span>
           </span>
           <span className="font-mono tabular-nums">
             {msgCount > 0 ? `${msgCount}` : 'AGY'}

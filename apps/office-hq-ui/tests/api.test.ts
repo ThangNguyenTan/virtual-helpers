@@ -698,6 +698,23 @@ test('HQ API PATCH /api/agents/:id renames an agent and resets when cleared', as
     assert.equal(resetBody.ok, true);
     assert.equal(resetBody.agent.name, originalName);
     assert.equal(resetBody.agent.metadata.customName, null);
+
+    const spriteRes = await fetch(
+      `${baseUrl}/api/agents/${encodeURIComponent(target.id)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spriteId: 'mordekaiser' }),
+      },
+    );
+    assert.equal(spriteRes.status, 200);
+    const spriteBody = (await spriteRes.json()) as {
+      ok: boolean;
+      agent: { metadata: Record<string, unknown> };
+    };
+    assert.equal(spriteBody.ok, true);
+    assert.equal(spriteBody.agent.metadata.customSpriteId, 'mordekaiser');
+    assert.equal(spriteBody.agent.metadata.spriteId, 'mordekaiser');
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
