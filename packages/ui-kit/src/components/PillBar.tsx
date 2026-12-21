@@ -5,6 +5,8 @@ export interface PillBarItem {
   id: string;
   label: string;
   dot?: boolean;
+  count?: number;
+  badgeTone?: 'brand' | 'warning' | 'danger';
 }
 
 export interface PillBarProps {
@@ -45,7 +47,20 @@ export function PillBar({
             )}
           >
             <span>{item.label}</span>
-            {item.dot ? (
+            {typeof item.count === 'number' && item.count > 0 ? (
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums',
+                  item.badgeTone === 'warning'
+                    ? 'bg-[#FFFBEB] text-[#92400E]'
+                    : item.badgeTone === 'danger'
+                      ? 'bg-[#FFF1F2] text-[#C13515]'
+                      : 'bg-[#EFF6FF] text-[#2563EB]',
+                )}
+              >
+                {item.count > 99 ? '99+' : item.count}
+              </span>
+            ) : item.dot ? (
               <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
             ) : null}
           </button>

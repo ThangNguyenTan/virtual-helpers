@@ -350,6 +350,64 @@ function mapKnowledgeDocRow(row: KnowledgeDocRow): KnowledgeDoc {
   };
 }
 
+interface AgentProfileRow {
+  id: string;
+  name: string;
+  occupation: string;
+  ai_role: string;
+  zone: string;
+  service_name: string;
+  status: VillageAgentStatus;
+  current_ticket: string;
+  home_x: number;
+  home_y: number;
+  pos_x: number;
+  pos_y: number;
+  metadata_json: string;
+  updated_at: string;
+}
+
+function mapAgentProfileRow(row: AgentProfileRow) {
+  return {
+    id: row.id,
+    name: row.name,
+    occupation: row.occupation,
+    aiRole: row.ai_role,
+    zone: row.zone,
+    serviceName: row.service_name,
+    status: row.status,
+    currentTicket: row.current_ticket,
+    homeX: row.home_x,
+    homeY: row.home_y,
+    posX: row.pos_x,
+    posY: row.pos_y,
+    metadata: parseJsonRecord(row.metadata_json),
+    updatedAt: row.updated_at,
+  };
+}
+
+interface AgentChatMessageRow {
+  id: string;
+  agent_id: string;
+  sender: 'user' | 'agent' | 'system';
+  content: string;
+  model: string | null;
+  metadata_json: string;
+  created_at: string;
+}
+
+function mapChatMessageRow(row: AgentChatMessageRow) {
+  return {
+    id: row.id,
+    agentId: row.agent_id,
+    sender: row.sender,
+    content: row.content,
+    model: row.model,
+    metadata: parseJsonRecord(row.metadata_json),
+    createdAt: row.created_at,
+  };
+}
+
 function slugifyTitle(title: string): string {
   const base = title
     .toLowerCase()
@@ -2560,84 +2618,17 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
       },
 
       listAgents() {
-        const rows = sqlite
-          .prepare<
-            [],
-            {
-              id: string;
-              name: string;
-              occupation: string;
-              ai_role: string;
-              zone: string;
-              service_name: string;
-              status: VillageAgentStatus;
-              current_ticket: string;
-              home_x: number;
-              home_y: number;
-              pos_x: number;
-              pos_y: number;
-              metadata_json: string;
-              updated_at: string;
-            }
-          >('SELECT * FROM agent_profiles ORDER BY rowid ASC')
-          .all();
-        return rows.map((row) => ({
-          id: row.id,
-          name: row.name,
-          occupation: row.occupation,
-          aiRole: row.ai_role,
-          zone: row.zone,
-          serviceName: row.service_name,
-          status: row.status,
-          currentTicket: row.current_ticket,
-          homeX: row.home_x,
-          homeY: row.home_y,
-          posX: row.pos_x,
-          posY: row.pos_y,
-          metadata: parseJsonRecord(row.metadata_json),
-          updatedAt: row.updated_at,
-        }));
+        return sqlite
+          .prepare<[], AgentProfileRow>('SELECT * FROM agent_profiles ORDER BY rowid ASC')
+          .all()
+          .map(mapAgentProfileRow);
       },
 
       getAgent(id) {
         const row = sqlite
-          .prepare<
-            [string],
-            {
-              id: string;
-              name: string;
-              occupation: string;
-              ai_role: string;
-              zone: string;
-              service_name: string;
-              status: VillageAgentStatus;
-              current_ticket: string;
-              home_x: number;
-              home_y: number;
-              pos_x: number;
-              pos_y: number;
-              metadata_json: string;
-              updated_at: string;
-            }
-          >('SELECT * FROM agent_profiles WHERE id = ?')
+          .prepare<[string], AgentProfileRow>('SELECT * FROM agent_profiles WHERE id = ?')
           .get(id);
-        if (!row) return null;
-        return {
-          id: row.id,
-          name: row.name,
-          occupation: row.occupation,
-          aiRole: row.ai_role,
-          zone: row.zone,
-          serviceName: row.service_name,
-          status: row.status,
-          currentTicket: row.current_ticket,
-          homeX: row.home_x,
-          homeY: row.home_y,
-          posX: row.pos_x,
-          posY: row.pos_y,
-          metadata: parseJsonRecord(row.metadata_json),
-          updatedAt: row.updated_at,
-        };
+        return row ? mapAgentProfileRow(row) : null;
       },
 
       updateAgent(id, patch) {
@@ -2678,19 +2669,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
       listMessages(agentId, limit = 100) {
         const capped = Math.min(Math.max(limit, 1), 500);
-        const rows = sqlite
-          .prepare<
-            [string, number],
-            {
-              id: string;
-              agent_id: string;
-              sender: 'user' | 'agent' | 'system';
-              content: string;
-              model: string | null;
-              metadata_json: string;
-              created_at: string;
-            }
-          >(
+        return sqlite
+          .prepare<[string, number], AgentChatMessageRow>(
             `SELECT * FROM (
                SELECT * FROM agent_chat_messages
                WHERE agent_id = ?
@@ -2698,16 +2678,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
                LIMIT ?
              ) sub ORDER BY created_at ASC`,
           )
-          .all(agentId, capped);
-        return rows.map((row) => ({
-          id: row.id,
-          agentId: row.agent_id,
-          sender: row.sender,
-          content: row.content,
-          model: row.model,
-          metadata: parseJsonRecord(row.metadata_json),
-          createdAt: row.created_at,
-        }));
+          .all(agentId, capped)
+          .map(mapChatMessageRow);
       },
 
       appendMessage(input) {
@@ -2757,28 +2729,11 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         dbApi.village.seedDefaultsIfEmpty();
         const agents = dbApi.village.listAgents();
         const allMessages = sqlite
-          .prepare<
-            [],
-            {
-              id: string;
-              agent_id: string;
-              sender: 'user' | 'agent' | 'system';
-              content: string;
-              model: string | null;
-              metadata_json: string;
-              created_at: string;
-            }
-          >('SELECT * FROM agent_chat_messages ORDER BY created_at ASC')
+          .prepare<[], AgentChatMessageRow>(
+            'SELECT * FROM agent_chat_messages ORDER BY created_at ASC',
+          )
           .all()
-          .map((row) => ({
-            id: row.id,
-            agentId: row.agent_id,
-            sender: row.sender,
-            content: row.content,
-            model: row.model,
-            metadata: parseJsonRecord(row.metadata_json),
-            createdAt: row.created_at,
-          }));
+          .map(mapChatMessageRow);
         return {
           exportedAt: nowIso(),
           villageState: dbApi.village.getState(),

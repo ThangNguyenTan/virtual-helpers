@@ -1,7 +1,8 @@
-import { type HqView, useHqStore } from '@virtual-office/hq-state';
+import { type HqView, useHqStore } from '../store/hqStore.js';
 import { Badge, PillBar } from '@virtual-office/ui-kit';
 import {
   Compass,
+  Keyboard,
   Menu,
   Moon,
   Network,
@@ -24,10 +25,13 @@ const MENU_VIEW_LABELS: Partial<Record<HqView, string>> = {
 
 export function HeaderBar({
   onOpenCommandPalette,
+  onOpenShortcuts,
 }: {
   onOpenCommandPalette: () => void;
+  onOpenShortcuts?: () => void;
 }) {
   const snapshot = useHqStore((s) => s.snapshot);
+  const realAgents = useHqStore((s) => s.realAgents);
   const autoRefresh = useHqStore((s) => s.autoRefresh);
   const toggleAutoRefresh = useHqStore((s) => s.toggleAutoRefresh);
   const fetchDashboard = useHqStore((s) => s.fetchDashboard);
@@ -102,6 +106,17 @@ export function HeaderBar({
   const unreadMailCount =
     snapshot?.inboxMessages.filter((m) => m.triageStatus === 'unread').length ??
     0;
+  const pendingApprovalsCount = snapshot?.summary.pendingApprovalsCount ?? 0;
+  const workingCount = realAgents.filter(
+    (a) => a.status === 'working' || a.status === 'input',
+  ).length;
+  const syncedLabel = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
 
   const menuActiveLabel = MENU_VIEW_LABELS[activeView];
   const needsEnvDot = Boolean(envState && !envState.exists);
@@ -152,15 +167,15 @@ export function HeaderBar({
             {
               id: 'mail',
               label: 'Mail',
-              dot: unreadMailCount > 0,
+              count: unreadMailCount,
+              badgeTone: 'brand',
             },
             { id: 'sources', label: 'Sources' },
             {
               id: 'operations',
               label: 'Operations',
-              dot: Boolean(
-                snapshot && snapshot.summary.pendingApprovalsCount > 0,
-              ),
+              count: pendingApprovalsCount,
+              badgeTone: 'warning',
             },
             { id: 'knowledge', label: 'Knowledge' },
           ]}
@@ -168,6 +183,17 @@ export function HeaderBar({
 
         {/* Right: Quiet Utility Controls */}
         <div className="flex items-center gap-2">
+          {workingCount > 0 ? (
+            <button
+              type="button"
+              onClick={toggleDeckSidebar}
+              title="Toggle live sessions sidebar (Ctrl+B)"
+              className="vo-control hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#16a34a] transition-colors duration-150 xl:inline-flex"
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16a34a]" />
+              <span className="tabular-nums">{workingCount} working</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setActiveView('knowledge')}
@@ -368,11 +394,36 @@ export function HeaderBar({
                     Refresh SQLite
                   </span>
                 </button>
+                {onOpenShortcuts ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenShortcuts();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Keyboard className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                      Keyboard Shortcuts
+                    </span>
+                    <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#737373]">
+                      ?
+                    </kbd>
+                  </button>
+                ) : null}
 
                 <div className="mt-1.5 flex items-center justify-between bg-[#F4F4F5] px-4 py-2.5">
-                  <Badge tone={error ? 'danger' : 'success'} dot>
-                    {error ? 'API Offline' : 'SQLite Live'}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge tone={error ? 'danger' : 'success'} dot>
+                      {error ? 'API Offline' : 'SQLite Live'}
+                    </Badge>
+                    {syncedLabel ? (
+                      <span className="font-mono text-[10px] text-[#737373] tabular-nums">
+                        {syncedLabel}
+                      </span>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     onClick={() => {

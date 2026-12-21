@@ -1,7 +1,8 @@
-import { useHqStore } from '@virtual-office/hq-state';
+import { useHqStore } from '../store/hqStore.js';
 import { Badge } from '@virtual-office/ui-kit';
 import {
   BookOpen,
+  Bot,
   Box,
   Database,
   LayoutDashboard,
@@ -11,15 +12,22 @@ import {
   Play,
   RefreshCw,
   Search,
+  ShieldAlert,
   SlidersHorizontal,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 interface PaletteItem {
   id: string;
-  group: 'Workspaces' | 'Knowledge Hub' | 'Quick Actions';
+  group:
+    | 'Workspaces'
+    | 'Live Sessions'
+    | 'Pending Approvals'
+    | 'Knowledge Hub'
+    | 'Quick Actions';
   label: string;
   hint: string;
+  shortcut?: string;
   icon: ReactNode;
   run: () => void;
 }
@@ -46,6 +54,10 @@ export function CommandPalette({
     lastSyncedAt,
     error,
     snapshot,
+    realAgents,
+    openAgentChat,
+    setSelectedActionId,
+    pushToast,
   } = useHqStore();
 
   const [query, setQuery] = useState('');
@@ -67,6 +79,7 @@ export function CommandPalette({
         group: 'Workspaces',
         label: 'Virtual Office (Village)',
         hint: 'Pixel village & live sessions',
+        shortcut: 'Ctrl+1',
         icon: <Box className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('office'),
       },
@@ -75,6 +88,7 @@ export function CommandPalette({
         group: 'Workspaces',
         label: 'Mail & Briefings',
         hint: 'Read Outlook emails & summarize',
+        shortcut: 'Ctrl+2',
         icon: <Mail className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('mail'),
       },
@@ -83,6 +97,7 @@ export function CommandPalette({
         group: 'Workspaces',
         label: 'Sources Hub',
         hint: 'Jira, Bitbucket & Outlook search',
+        shortcut: 'Ctrl+3',
         icon: <Database className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('sources'),
       },
@@ -91,6 +106,7 @@ export function CommandPalette({
         group: 'Workspaces',
         label: 'Operations',
         hint: 'Approvals, diffs & telemetry',
+        shortcut: 'Ctrl+4',
         icon: <LayoutDashboard className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('operations'),
       },
@@ -99,6 +115,7 @@ export function CommandPalette({
         group: 'Workspaces',
         label: 'KnowledgeHub',
         hint: 'Work graph & hybrid RAG',
+        shortcut: 'Ctrl+5',
         icon: <BookOpen className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('knowledge'),
       },
@@ -153,6 +170,7 @@ export function CommandPalette({
           void fetchRealAgents();
           void fetchKnowledge();
           void fetchSources();
+          pushToast('Refreshing all workspaces', 'info');
         },
       },
       {
@@ -171,6 +189,7 @@ export function CommandPalette({
             error: error ?? null,
           };
           void navigator.clipboard?.writeText(JSON.stringify(diag, null, 2));
+          pushToast('Diagnostic snapshot copied to clipboard', 'success');
         },
       },
       {
@@ -195,7 +214,31 @@ export function CommandPalette({
       },
     }));
 
-    const all = [...base, ...docItems];
+    const sessionItems: PaletteItem[] = realAgents.map((a) => ({
+      id: `sess-${a.id}`,
+      group: 'Live Sessions',
+      label: a.name,
+      hint: `${a.status} · ${a.zone} · ${a.currentTicket}`,
+      icon: <Bot className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
+      run: () => void openAgentChat(a.id),
+    }));
+
+    const approvalItems: PaletteItem[] = (snapshot?.pendingActions ?? [])
+      .filter((a) => a.status === 'pending')
+      .slice(0, 8)
+      .map((a) => ({
+        id: `appr-${a.id}`,
+        group: 'Pending Approvals',
+        label: a.title,
+        hint: `${a.riskLevel} risk · ${a.sourceService}`,
+        icon: <ShieldAlert className="h-4 w-4 stroke-[1.5] text-[#d97706]" />,
+        run: () => {
+          setSelectedActionId(a.id);
+          setActiveView('operations');
+        },
+      }));
+
+    const all = [...base, ...sessionItems, ...approvalItems, ...docItems];
     const q = query.trim().toLowerCase();
     if (!q) {
       return all;
@@ -208,13 +251,24 @@ export function CommandPalette({
     );
   }, [
     knowledgeDocs,
+    realAgents,
+    snapshot,
     query,
     autoRefresh,
+    activeView,
+    lastSyncedAt,
+    error,
     setActiveView,
     setSelectedDocId,
+    setSelectedActionId,
+    openAgentChat,
     simulateApproval,
     fetchDashboard,
+    fetchRealAgents,
+    fetchKnowledge,
+    fetchSources,
     toggleAutoRefresh,
+    pushToast,
   ]);
 
   if (!open) {
@@ -299,7 +353,14 @@ export function CommandPalette({
                       </p>
                     </div>
                   </div>
-                  <Badge tone="neutral">{item.group}</Badge>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {item.shortcut ? (
+                      <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#737373]">
+                        {item.shortcut}
+                      </kbd>
+                    ) : null}
+                    <Badge tone="neutral">{item.group}</Badge>
+                  </div>
                 </button>
               );
             })

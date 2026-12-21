@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import type { VirtualOfficeDb } from '@virtual-office/shared-db';
 import type { VillageAgentStatus } from '@virtual-office/shared-types';
 import { findWorkspaceRoot } from './env-store.js';
+import { listRunningOpencodeSandboxes } from './opencode-sandbox-bridge.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -50,7 +51,7 @@ export const LOL_CHAMPION_NAMES: Record<LolChampionId, string> = {
 
 export interface RealAgentProfileDto {
   id: string;
-  kind: 'agy' | 'service';
+  kind: 'agy' | 'opencode' | 'service';
   name: string;
   occupation: string;
   aiRole: string;
@@ -66,6 +67,7 @@ export interface RealAgentProfileDto {
   posY: number;
   conversationId?: string;
   workspaceDir?: string;
+  sandboxName?: string;
   modified?: string;
   size?: string;
   customName?: string;
@@ -138,7 +140,7 @@ const RUNETERRA_REGION_SLOTS: RuneterraRegionSlot[] = [
     id: 'ionia',
     name: 'Ionia',
     repo: 'ChiaTien',
-    aliases: ['chiatien', 'chia-tien'],
+    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
     cx: 70,
     cy: 52,
     rx: 17,
@@ -246,7 +248,10 @@ export async function buildRealAgentRoster(
   error?: string;
 }> {
   db.village.seedDefaultsIfEmpty();
-  const agyRes = await listRealAgyConversations(0);
+  const [agyRes, opencodeSessions] = await Promise.all([
+    listRealAgyConversations(0),
+    listRunningOpencodeSandboxes(),
+  ]);
   const existing = db.village.listAgents();
   const existingMap = new Map(existing.map((a) => [a.id, a]));
 
@@ -347,6 +352,96 @@ export async function buildRealAgentRoster(
     });
   });
 
+  // Running sandboxed OpenCode sessions (via `sbx ls --json` + read-only SQLite)
+  opencodeSessions.forEach((sb, idx) => {
+    const id = sb.conversationId;
+    const saved = existingMap.get(id);
+    const region = resolveRegionSlot(sb.workspaceDir, agyRes.conversations.length + idx);
+    const slotIdx = regionSlotCounts.get(region.id) ?? 0;
+    regionSlotCounts.set(region.id, slotIdx + 1);
+
+    const [dx, dy] = region.spawns[slotIdx % region.spawns.length]!;
+    const ring = Math.floor(slotIdx / region.spawns.length);
+    const homeX = region.cx + dx + ring * 2;
+    const homeY = region.cy + dy + ring;
+
+    const hasSavedPos =
+      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
+    const isInsideRegion =
+      hasSavedPos &&
+      ((saved!.posX - region.cx) / region.rx) ** 2 +
+        ((saved!.posY - region.cy) / region.ry) ** 2 <=
+        0.92;
+    const posX = isInsideRegion ? saved!.posX : homeX;
+    const posY = isInsideRegion ? saved!.posY : homeY;
+
+    const savedCustomName =
+      typeof saved?.metadata?.customName === 'string' &&
+      saved.metadata.customName.trim().length > 0
+        ? saved.metadata.customName.trim()
+        : undefined;
+    const savedCustomSpriteId =
+      typeof saved?.metadata?.customSpriteId === 'string' &&
+      LOL_CHAMPION_SET.has(saved.metadata.customSpriteId)
+        ? (saved.metadata.customSpriteId as LolChampionId)
+        : undefined;
+    const defaultRegionChamp = region.champions[slotIdx % region.champions.length]!;
+    const activeSpriteId: LolChampionId = savedCustomSpriteId ?? defaultRegionChamp;
+    const championName = LOL_CHAMPION_NAMES[activeSpriteId];
+    const displayName = savedCustomName ?? sb.title ?? sb.sandboxName;
+
+    upsertAgentRow(db, {
+      id,
+      name: displayName,
+      occupation: championName,
+      aiRole: 'OpenCode Sandbox',
+      zone: region.name,
+      serviceName: 'sbx-opencode',
+      status: sb.liveStatus.status,
+      currentTicket: sb.liveStatus.currentTicket,
+      homeX,
+      homeY,
+      posX,
+      posY,
+      metadata: {
+        kind: 'opencode',
+        regionId: region.id,
+        spriteId: activeSpriteId,
+        conversationId: sb.conversationId,
+        workspaceDir: sb.workspaceDir,
+        sandboxName: sb.sandboxName,
+        modified: sb.modified,
+        originalTitle: sb.title,
+        ...(savedCustomName ? { customName: savedCustomName } : {}),
+        ...(savedCustomSpriteId ? { customSpriteId: savedCustomSpriteId } : {}),
+      },
+    });
+
+    roster.push({
+      id,
+      kind: 'opencode',
+      name: displayName,
+      occupation: championName,
+      aiRole: 'OpenCode Sandbox',
+      zone: region.name,
+      regionId: region.id,
+      serviceName: 'sbx-opencode',
+      spriteId: activeSpriteId,
+      status: sb.liveStatus.status,
+      currentTicket: sb.liveStatus.currentTicket,
+      homeX,
+      homeY,
+      posX,
+      posY,
+      conversationId: sb.conversationId,
+      workspaceDir: sb.workspaceDir,
+      sandboxName: sb.sandboxName,
+      modified: sb.modified,
+      customName: savedCustomName,
+      originalTitle: sb.title,
+    });
+  });
+
   const statusRank: Record<VillageAgentStatus, number> = {
     working: 0,
     input: 1,
@@ -362,7 +457,7 @@ export async function buildRealAgentRoster(
 
   return {
     agyAvailable: agyRes.available,
-    totalConversations: agyRes.totalCount,
+    totalConversations: agyRes.totalCount + opencodeSessions.length,
     agents: roster,
     error: agyRes.error,
   };

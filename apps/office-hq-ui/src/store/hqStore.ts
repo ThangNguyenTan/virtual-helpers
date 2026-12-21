@@ -1,0 +1,1672 @@
+import type {
+  CreateKnowledgeDoc,
+  DashboardSnapshot,
+  KnowledgeCategory,
+  KnowledgeDoc,
+  PendingActionStatus,
+  RagSearchResponse,
+  SourceItem,
+  SourceSyncRun,
+  SourceType,
+  UpdateKnowledgeDoc,
+} from '@virtual-office/shared-types';
+import { create } from 'zustand';
+
+export type ApprovalFilter = PendingActionStatus | 'all';
+export type SideTab = 'agents' | 'telemetry' | 'inbox' | 'media';
+export type HqView =
+  | 'office'
+  | 'mail'
+  | 'sources'
+  | 'knowledge'
+  | 'architecture'
+  | 'operations'
+  | 'settings'
+  | 'uikit';
+
+export type ToastTone = 'success' | 'info' | 'warning' | 'danger';
+export interface ToastItem {
+  id: string;
+  message: string;
+  tone: ToastTone;
+}
+
+export interface EnvGroupDto {
+  id: string;
+  title: string;
+  phase: 1 | 2 | 3;
+  description: string;
+}
+
+export interface EnvFieldDto {
+  key: string;
+  group: string;
+  phase: 1 | 2 | 3;
+  label: string;
+  description: string;
+  howToGet: string;
+  defaultValue: string;
+  placeholder: string;
+  secret?: boolean;
+  required?: boolean;
+  generatable?: boolean;
+  options?: string[];
+}
+
+export interface EnvStateDto {
+  envFilePath: string;
+  workspaceRoot: string;
+  exists: boolean;
+  groups: EnvGroupDto[];
+  fields: EnvFieldDto[];
+  values: Record<string, string>;
+  customKeys: string[];
+}
+
+export interface OmniRouteModelDto {
+  id: string;
+  ownedBy: string;
+}
+
+export interface OmniRouteStatusDto {
+  ok: boolean;
+  configured: boolean;
+  baseUrl: string;
+  dashboardUrl: string;
+  defaultModel: string;
+  latencyMs: number | null;
+  models: OmniRouteModelDto[];
+  error: string | null;
+}
+
+export interface OutlookSyncSummaryDto {
+  ok: boolean;
+  totalMatched: number;
+  jiraCount: number;
+  bitbucketCount: number;
+  generalCount?: number;
+  scannedFolders: string[];
+  error: string | null;
+  syncedAt: string;
+}
+
+export interface EmailSummaryDto {
+  ok: boolean;
+  messageId: string;
+  tldr: string;
+  keyPoints: string[];
+  actionItems: string[];
+  suggestedReply: string | null;
+  engine: 'omniroute' | 'local-heuristic';
+  model: string | null;
+  note: string | null;
+  summarizedAt: string;
+  error?: string | null;
+}
+
+export interface InboxDigestDto {
+  ok: boolean;
+  emailCount: number;
+  headline: string;
+  markdown: string;
+  urgentItems: Array<{
+    id: string;
+    subject: string;
+    sender: string;
+    reason: string;
+  }>;
+  engine: 'omniroute' | 'local-heuristic';
+  model: string | null;
+  note: string | null;
+  generatedAt: string;
+}
+
+export interface SourceAskResultDto {
+  ok: boolean;
+  answer: string;
+  citations: Array<{
+    id: string;
+    sourceType: SourceType;
+    externalId: string;
+    title: string;
+    sourceUrl: string | null;
+  }>;
+  engine: 'omniroute' | 'local-heuristic';
+  model: string | null;
+}
+
+export interface KhWorkClusterDto {
+  cluster_key: string;
+  display_id: string;
+  title: string;
+  primary_url: string;
+  status: string;
+  priority_label: string | null;
+  issue_type?: string | null;
+  user_state: 'active' | 'in_progress' | 'snoozed' | 'done';
+  snoozed_until: string | null;
+  score: number;
+  reasons: string[];
+  bucket: 'must_act_today' | 'prs_and_reviews' | 'waiting_blocked' | 'fyi_signals';
+  items: Array<{
+    id: string;
+    canonical_key: string;
+    source: 'jira' | 'bitbucket' | 'outlook';
+    type: string;
+    title: string;
+    url: string;
+    status: string;
+    priority_label: string | null;
+    updated_at: string;
+  }>;
+  events: Array<{
+    id: string;
+    source: 'jira' | 'bitbucket' | 'outlook';
+    actor: string;
+    summary: string;
+    excerpt: string;
+    url: string;
+    occurred_at: string;
+  }>;
+  counts: { jira: number; bitbucket: number; outlook: number; events: number };
+  updated_at: string;
+}
+
+export interface KhClusterNoteDto {
+  cluster_key: string;
+  content: string;
+  updated_at: string;
+}
+
+export interface KhTodayBriefDto {
+  generated_at: string;
+  date: string;
+  mode: string;
+  sprint?: { name?: string; goal?: string | null } | null;
+  ai_summary?: string | null;
+  clusters: KhWorkClusterDto[];
+  buckets: {
+    must_act_today: KhWorkClusterDto[];
+    prs_and_reviews: KhWorkClusterDto[];
+    waiting_blocked: KhWorkClusterDto[];
+    fyi_signals: KhWorkClusterDto[];
+  };
+}
+
+export type VillageSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+export type VillageStatus = 'working' | 'idle' | 'input' | 'setup' | 'alert';
+
+export type RuneterraRegionId =
+  | 'demacia'
+  | 'icathia'
+  | 'noxus'
+  | 'shurima'
+  | 'ionia'
+  | 'shadowisles';
+
+export type LolChampionId =
+  | 'garen'
+  | 'yasuo'
+  | 'fiora'
+  | 'jax'
+  | 'darius'
+  | 'aatrox'
+  | 'mordekaiser'
+  | 'riven'
+  | 'sett'
+  | 'yone';
+
+export interface RuneterraRegionDef {
+  id: RuneterraRegionId;
+  name: string;
+  repo: string;
+  aliases: ReadonlyArray<string>;
+  landmark: string;
+  subtitle: string;
+  accent: string;
+  accent2: string;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  grassA: string;
+  grassB: string;
+  shore: string;
+  road: string;
+  roadDark: string;
+  treeDk: string;
+  treeMid: string;
+  treeHi: string;
+  particle: string;
+  monsterKind: 0 | 1 | 2 | 3;
+  champions: ReadonlyArray<LolChampionId>;
+  spawns: ReadonlyArray<readonly [number, number]>;
+  view: HqView | null;
+}
+
+export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
+  {
+    id: 'demacia',
+    name: 'Demacia',
+    repo: 'VirtualHelpers',
+    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
+    landmark: 'GRAND CITADEL',
+    subtitle: 'Highlands of Petricite & Gold · Garen, Fiora',
+    accent: '#2563eb',
+    accent2: '#f59e0b',
+    cx: 22, cy: 20, rx: 17, ry: 13,
+    grassA: '#3b6b45', grassB: '#325c3b', shore: '#cbb98e',
+    road: '#cbd5e1', roadDark: '#94a3b8',
+    treeDk: '#1f4d2c', treeMid: '#2e6f3e', treeHi: '#56a360',
+    particle: '#fde68a', monsterKind: 0,
+    champions: ['garen', 'fiora'],
+    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
+    view: 'operations',
+  },
+  {
+    id: 'icathia',
+    name: 'Icathia',
+    repo: 'QRVN',
+    aliases: ['qrvn', 'theprinter', 'printer'],
+    landmark: 'FALLEN OBELISK',
+    subtitle: 'Void-Touched Sandstone & Brass Braziers · Jax',
+    accent: '#a855f7',
+    accent2: '#f59e0b',
+    cx: 62, cy: 16, rx: 16, ry: 11,
+    grassA: '#3d2e47', grassB: '#31243a', shore: '#6d5678',
+    road: '#786285', roadDark: '#4a3954',
+    treeDk: '#3b0764', treeMid: '#6b21a8', treeHi: '#c084fc',
+    particle: '#d8b4fe', monsterKind: 2,
+    champions: ['jax'],
+    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
+    view: 'settings',
+  },
+  {
+    id: 'noxus',
+    name: 'Noxus',
+    repo: 'PriceTracker',
+    aliases: ['pricetracker', 'price-tracker', 'shopee'],
+    landmark: 'IMMORTAL BASTION',
+    subtitle: 'Volcanic Basalt & Iron Foundry · Darius, Riven',
+    accent: '#dc2626',
+    accent2: '#fb923c',
+    cx: 103, cy: 20, rx: 18, ry: 13,
+    grassA: '#3b2423', grassB: '#2f1c1c', shore: '#5c3c34',
+    road: '#52525b', roadDark: '#27272a',
+    treeDk: '#451a1a', treeMid: '#7f1d1d', treeHi: '#ea580c',
+    particle: '#fb923c', monsterKind: 1,
+    champions: ['darius', 'riven'],
+    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
+    view: 'sources',
+  },
+  {
+    id: 'shurima',
+    name: 'Shurima',
+    repo: 'KnowledgeHub',
+    aliases: ['knowledgehub', 'knowledge-hub'],
+    landmark: 'SUN DISC SANCTUM',
+    subtitle: 'Golden Sands & Sunken Archives · Aatrox',
+    accent: '#f59e0b',
+    accent2: '#fde047',
+    cx: 34, cy: 55, rx: 18, ry: 13,
+    grassA: '#9a783d', grassB: '#856530', shore: '#d9b973',
+    road: '#d4b475', roadDark: '#9e8048',
+    treeDk: '#14532d', treeMid: '#15803d', treeHi: '#4ade80',
+    particle: '#fde047', monsterKind: 1,
+    champions: ['aatrox'],
+    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
+    view: 'knowledge',
+  },
+  {
+    id: 'ionia',
+    name: 'Ionia',
+    repo: 'ChiaTien',
+    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
+    landmark: 'SPIRIT PAGODA',
+    subtitle: 'Blossom Isles & Jade Shrines · Yasuo, Sett, Yone',
+    accent: '#ec4899',
+    accent2: '#10b981',
+    cx: 70, cy: 52, rx: 17, ry: 13,
+    grassA: '#395e43', grassB: '#2f5038', shore: '#b89f78',
+    road: '#a8a29e', roadDark: '#78716c',
+    treeDk: '#831843', treeMid: '#db2777', treeHi: '#fbcfe8',
+    particle: '#f9a8d4', monsterKind: 3,
+    champions: ['yasuo', 'sett', 'yone'],
+    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
+    view: null,
+  },
+  {
+    id: 'shadowisles',
+    name: 'Shadow Isles',
+    repo: 'MulaKeepr',
+    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
+    landmark: 'REVENANT SPIRE',
+    subtitle: 'Black Mist & Obsidian Shores · Mordekaiser',
+    accent: '#10b981',
+    accent2: '#34d399',
+    cx: 105, cy: 56, rx: 17, ry: 13,
+    grassA: '#1d2b2a', grassB: '#162221', shore: '#2e4542',
+    road: '#334155', roadDark: '#1e293b',
+    treeDk: '#064e3b', treeMid: '#0f766e', treeHi: '#34d399',
+    particle: '#6ee7b7', monsterKind: 2,
+    champions: ['mordekaiser'],
+    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
+    view: 'mail',
+  },
+];
+
+export function resolveRegionForWorkspace(
+  workspaceDir?: string,
+  fallbackIdx = 0,
+): RuneterraRegionDef {
+  const leaf = workspaceDir?.split(/[\\/]/).filter(Boolean).pop()?.toLowerCase();
+  if (leaf) {
+    const matched = RUNETERRA_REGIONS.find(
+      (r) =>
+        r.repo.toLowerCase() === leaf ||
+        r.aliases.some((alias) => leaf.includes(alias)),
+    );
+    if (matched) return matched;
+    let hash = 0;
+    for (let i = 0; i < leaf.length; i++) {
+      hash = (hash * 31 + leaf.charCodeAt(i)) | 0;
+    }
+    return RUNETERRA_REGIONS[Math.abs(hash) % RUNETERRA_REGIONS.length]!;
+  }
+  return RUNETERRA_REGIONS[Math.abs(fallbackIdx) % RUNETERRA_REGIONS.length]!;
+}
+
+export const LOL_CHAMPIONS: ReadonlyArray<{
+  id: LolChampionId;
+  name: string;
+  regionId: RuneterraRegionId;
+  region: string;
+  weapon: string;
+  accent: string;
+}> = [
+  { id: 'garen', name: 'Garen', regionId: 'demacia', region: 'Demacia', weapon: 'Runesteel Greatsword', accent: '#2563eb' },
+  { id: 'yasuo', name: 'Yasuo', regionId: 'ionia', region: 'Ionia', weapon: 'Wind-Forged Katana', accent: '#38bdf8' },
+  { id: 'fiora', name: 'Fiora', regionId: 'demacia', region: 'Demacia', weapon: 'Grand Duelist Rapier', accent: '#ec4899' },
+  { id: 'jax', name: 'Jax', regionId: 'icathia', region: 'Icathia', weapon: 'Brass Lamppost', accent: '#a855f7' },
+  { id: 'darius', name: 'Darius', regionId: 'noxus', region: 'Noxus', weapon: 'Serrated War Axe', accent: '#dc2626' },
+  { id: 'aatrox', name: 'Aatrox', regionId: 'shurima', region: 'Shurima', weapon: 'Darkin Greatsword', accent: '#991b1b' },
+  { id: 'mordekaiser', name: 'Mordekaiser', regionId: 'shadowisles', region: 'Shadow Isles', weapon: 'Nightfall Iron Mace', accent: '#10b981' },
+  { id: 'riven', name: 'Riven', regionId: 'noxus', region: 'Noxus', weapon: 'Runic Greatsword', accent: '#34d399' },
+  { id: 'sett', name: 'Sett', regionId: 'ionia', region: 'Ionia', weapon: 'Brass Knuckles', accent: '#f59e0b' },
+  { id: 'yone', name: 'Yone', regionId: 'ionia', region: 'Ionia', weapon: 'Azakana Twin Blades', accent: '#ef4444' },
+];
+
+export interface RealAgentDto {
+  id: string;
+  kind: 'agy' | 'opencode' | 'service';
+  name: string;
+  occupation: string;
+  aiRole: string;
+  zone: string;
+  regionId?: RuneterraRegionId;
+  serviceName: string;
+  spriteId: LolChampionId;
+  status: VillageStatus;
+  currentTicket: string;
+  homeX: number;
+  homeY: number;
+  posX: number;
+  posY: number;
+  conversationId?: string;
+  workspaceDir?: string;
+  sandboxName?: string;
+  modified?: string;
+  size?: string;
+  customName?: string;
+  originalTitle?: string;
+}
+
+export interface AgentChatMessageDto {
+  id: string;
+  agentId: string;
+  sender: 'user' | 'agent' | 'system';
+  content: string;
+  model: string | null;
+  createdAt: string;
+}
+
+export interface AgyToolCallDto {
+  name: string;
+  summary: string;
+  args: Record<string, string>;
+  output?: string;
+  status: 'DONE' | 'RUNNING' | 'ERROR';
+  outputStepIndex?: number;
+}
+
+export interface AgyChecklistStepDto {
+  title: string;
+  status: 'pending' | 'in_progress' | 'done' | 'skipped' | 'failed';
+}
+
+export interface AgyTranscriptEntryDto {
+  id: string;
+  stepIndex: number;
+  kind: 'user' | 'assistant' | 'system' | 'checkpoint' | 'error';
+  createdAt: string;
+  content: string;
+  thinking?: string;
+  model?: string;
+  inputTokens?: number;
+  cacheReadTokens?: number;
+  outputTokens?: number;
+  status?: string;
+  toolCalls?: AgyToolCallDto[];
+  checklist?: AgyChecklistStepDto[];
+  systemLabel?: string;
+}
+
+export interface AgyActiveTurnDto {
+  runId: string;
+  conversationId: string;
+  prompt: string;
+  workspaceDir: string;
+  startedAt: string;
+  running: boolean;
+  error: string | null;
+  exitCode: number | null;
+}
+
+export interface AgyTranscriptDto {
+  conversationId: string;
+  exists: boolean;
+  mtimeMs: number;
+  totalSteps: number;
+  totalEntries: number;
+  hasMore: boolean;
+  isRunning: boolean;
+  latestModel: string | null;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  latestChecklist: AgyChecklistStepDto[];
+  entries: AgyTranscriptEntryDto[];
+  workspaceDir?: string;
+  liveStatus?: {
+    status: VillageStatus;
+    currentTicket: string;
+    isRunning: boolean;
+  };
+  activeTurn?: AgyActiveTurnDto | null;
+}
+
+async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error ?? `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+const readInitialDeckOpen = (): boolean => {
+  try {
+    return typeof window === 'undefined' || window.localStorage.getItem('vh-deck-open') !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+export interface HqState {
+  snapshot: DashboardSnapshot | null;
+  selectedActionId: string | null;
+  statusFilter: ApprovalFilter;
+  activeSideTab: SideTab;
+  activeView: HqView;
+  envState: EnvStateDto | null;
+  envSaving: boolean;
+  omniRouteStatus: OmniRouteStatusDto | null;
+  omniRouteLoading: boolean;
+  outlookSyncBusy: boolean;
+  lastOutlookSync: OutlookSyncSummaryDto | null;
+  selectedEmailId: string | null;
+  emailSummaryBusyId: string | null;
+  inboxDigestBusy: boolean;
+  inboxDigest: InboxDigestDto | null;
+  sourceItems: SourceItem[];
+  sourceSyncRuns: SourceSyncRun[];
+  sourceCounts: Record<string, number>;
+  selectedSourceItemId: string | null;
+  sourcesGathering: boolean;
+  sourceSummaryBusyId: string | null;
+  sourceAskBusy: boolean;
+  sourceAskResult: SourceAskResultDto | null;
+  knowledgeDocs: KnowledgeDoc[];
+  selectedDocId: string | null;
+  ragResult: RagSearchResponse | null;
+  ragLoading: boolean;
+  uploadingDoc: boolean;
+  khConnected: boolean;
+  khBaseUrl: string;
+  khBrief: KhTodayBriefDto | null;
+  khNotes: Record<string, KhClusterNoteDto>;
+  khLoading: boolean;
+  khSyncing: boolean;
+  khError: string | null;
+  khAskBusy: boolean;
+  khAskAnswer: string | null;
+  khReqMdBusy: boolean;
+  khReqMdByCluster: Record<string, string>;
+  realAgents: RealAgentDto[];
+  agyAvailable: boolean;
+  agyTotalConversations: number;
+  selectedVillageAgentId: string | null;
+  agentFocusNonce: number;
+  deckSidebarOpen: boolean;
+  chatDrawerOpen: boolean;
+  agentChatMessages: Record<string, AgentChatMessageDto[]>;
+  agentChatCounts: Record<string, number>;
+  agentChatSending: boolean;
+  agentChatError: string | null;
+  agyTranscripts: Record<string, AgyTranscriptDto>;
+  agyTranscriptLoading: boolean;
+  agyTranscriptLimits: Record<string, number>;
+  agyActiveTurns: Record<string, AgyActiveTurnDto | null>;
+  agyPendingPrompts: Record<string, { text: string; sentAtMs: number } | null>;
+  agyStreamConnected: Record<string, boolean>;
+  villageSeason: VillageSeason;
+  tourActive: boolean;
+  toasts: ToastItem[];
+  loading: boolean;
+  error: string | null;
+  actionBusyId: string | null;
+  autoRefresh: boolean;
+  lastSyncedAt: string | null;
+  pushToast: (message: string, tone?: ToastTone) => void;
+  dismissToast: (id: string) => void;
+  setSelectedActionId: (id: string | null) => void;
+  setStatusFilter: (filter: ApprovalFilter) => void;
+  setActiveSideTab: (tab: SideTab) => void;
+  setActiveView: (view: HqView) => void;
+  setSelectedDocId: (id: string | null) => void;
+  toggleAutoRefresh: () => void;
+  fetchDashboard: () => Promise<void>;
+  fetchKnowledge: () => Promise<void>;
+  createKnowledgeDoc: (input: CreateKnowledgeDoc) => Promise<KnowledgeDoc | null>;
+  uploadKnowledgeFile: (
+    file: File,
+    meta?: { category?: KnowledgeCategory; linkedServices?: string[]; pinned?: boolean },
+  ) => Promise<KnowledgeDoc | null>;
+  runRagSearch: (
+    query: string,
+    options?: { topK?: number; category?: KnowledgeCategory | 'all'; serviceName?: string },
+  ) => Promise<void>;
+  clearRagSearch: () => void;
+  updateKnowledgeDoc: (id: string, patch: UpdateKnowledgeDoc) => Promise<KnowledgeDoc | null>;
+  deleteKnowledgeDoc: (id: string) => Promise<boolean>;
+  consultKnowledgeDoc: (id: string, agentName: string) => Promise<void>;
+  fetchEnv: () => Promise<void>;
+  fetchOmniRouteStatus: () => Promise<void>;
+  syncOutlookNotifications: () => Promise<OutlookSyncSummaryDto | null>;
+  setSelectedEmailId: (id: string | null) => void;
+  openMailMessage: (id: string) => void;
+  summarizeEmail: (id: string, mode?: 'summary' | 'draft_reply') => Promise<EmailSummaryDto | null>;
+  generateInboxDigest: (
+    filter?: 'all' | 'unread' | 'jira' | 'bitbucket' | 'outlook',
+  ) => Promise<InboxDigestDto | null>;
+  clearInboxDigest: () => void;
+  fetchSources: (params?: { sourceType?: SourceType | 'all'; q?: string }) => Promise<void>;
+  gatherSources: (sources?: SourceType[]) => Promise<void>;
+  setSelectedSourceItemId: (id: string | null) => void;
+  summarizeSourceItem: (id: string) => Promise<void>;
+  askSources: (question: string, sourceType?: SourceType | 'all') => Promise<void>;
+  clearSourceAsk: () => void;
+  promoteSourceToKnowledge: (id: string) => Promise<KnowledgeDoc | null>;
+  setInboxTriageStatus: (
+    id: string,
+    triageStatus: 'unread' | 'triaged' | 'drafted' | 'archived',
+  ) => Promise<void>;
+  saveEnv: (values: Record<string, string>) => Promise<{
+    ok: boolean;
+    updatedKeys: string[];
+    error?: string;
+  }>;
+  decideAction: (
+    actionId: string,
+    decision: 'approved' | 'rejected',
+    decisionNote?: string,
+  ) => Promise<void>;
+  simulateApproval: () => Promise<void>;
+  fetchKnowledgeHubBrief: () => Promise<void>;
+  syncKnowledgeHub: (triggerUpstream?: boolean) => Promise<number>;
+  syncKnowledgeHubTicket: (ticketId: string) => Promise<void>;
+  updateKhClusterState: (
+    clusterKey: string,
+    userState: 'active' | 'in_progress' | 'snoozed' | 'done',
+  ) => Promise<void>;
+  saveKhClusterNote: (clusterKey: string, content: string) => Promise<void>;
+  askKnowledgeHub: (question: string) => Promise<void>;
+  generateKhRequirementMd: (clusterKey: string, useAi?: boolean) => Promise<void>;
+  fetchRealAgents: () => Promise<void>;
+  createNewAgySession: (prompt: string) => Promise<boolean>;
+  fetchAgyTranscript: (
+    conversationId: string,
+    opts?: { limit?: number; silent?: boolean },
+  ) => Promise<void>;
+  applyAgyTranscriptStream: (conversationId: string, payload: AgyTranscriptDto) => void;
+  setAgyTurnState: (conversationId: string, turn: AgyActiveTurnDto | null) => void;
+  setAgyStreamConnected: (conversationId: string, connected: boolean) => void;
+  cancelAgyTurn: (conversationId: string) => Promise<void>;
+  openAgentChat: (agentId: string) => Promise<void>;
+  closeAgentChat: () => void;
+  setDeckSidebarOpen: (open: boolean) => void;
+  toggleDeckSidebar: () => void;
+  toggleChatDrawer: () => void;
+  sendVillageAgentMessage: (agentId: string, content: string) => Promise<void>;
+  setVillageSeason: (season: VillageSeason) => Promise<void>;
+  updateVillageAgentPos: (agentId: string, posX: number, posY: number) => Promise<void>;
+  renameVillageAgent: (agentId: string, name: string) => Promise<boolean>;
+  setVillageAgentSprite: (agentId: string, spriteId: LolChampionId) => Promise<boolean>;
+  setTourActive: (open: boolean) => void;
+}
+
+export const useHqStore = create<HqState>((set, get) => ({
+  snapshot: null,
+  selectedActionId: null,
+  statusFilter: 'pending',
+  activeSideTab: 'agents',
+  activeView: 'office',
+  envState: null,
+  envSaving: false,
+  omniRouteStatus: null,
+  omniRouteLoading: false,
+  outlookSyncBusy: false,
+  lastOutlookSync: null,
+  selectedEmailId: null,
+  emailSummaryBusyId: null,
+  inboxDigestBusy: false,
+  inboxDigest: null,
+  sourceItems: [],
+  sourceSyncRuns: [],
+  sourceCounts: {},
+  selectedSourceItemId: null,
+  sourcesGathering: false,
+  sourceSummaryBusyId: null,
+  sourceAskBusy: false,
+  sourceAskResult: null,
+  knowledgeDocs: [],
+  selectedDocId: null,
+  ragResult: null,
+  ragLoading: false,
+  uploadingDoc: false,
+  khConnected: false,
+  khBaseUrl: 'http://localhost:4810',
+  khBrief: null,
+  khNotes: {},
+  khLoading: false,
+  khSyncing: false,
+  khError: null,
+  khAskBusy: false,
+  khAskAnswer: null,
+  khReqMdBusy: false,
+  khReqMdByCluster: {},
+  realAgents: [],
+  agyAvailable: false,
+  agyTotalConversations: 0,
+  selectedVillageAgentId: null,
+  agentFocusNonce: 0,
+  deckSidebarOpen: readInitialDeckOpen(),
+  chatDrawerOpen: false,
+  agentChatMessages: {},
+  agentChatCounts: {},
+  agentChatSending: false,
+  agentChatError: null,
+  agyTranscripts: {},
+  agyTranscriptLoading: false,
+  agyTranscriptLimits: {},
+  agyActiveTurns: {},
+  agyPendingPrompts: {},
+  agyStreamConnected: {},
+  villageSeason: 'spring',
+  tourActive: false,
+  toasts: [],
+  loading: false,
+  error: null,
+  actionBusyId: null,
+  autoRefresh: true,
+  lastSyncedAt: null,
+
+  pushToast: (message, tone = 'info') => {
+    const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
+    setTimeout(() => get().dismissToast(id), 3200);
+  },
+  dismissToast: (id) =>
+    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+  setSelectedActionId: (id) => set({ selectedActionId: id }),
+  setStatusFilter: (statusFilter) => set({ statusFilter }),
+  setActiveSideTab: (activeSideTab) => set({ activeSideTab }),
+  setActiveView: (activeView) => set({ activeView }),
+  setSelectedDocId: (selectedDocId) => set({ selectedDocId }),
+  toggleAutoRefresh: () => set((s) => ({ autoRefresh: !s.autoRefresh })),
+
+  fetchKnowledge: async () => {
+    try {
+      const data = await apiJson<{ docs: KnowledgeDoc[] }>('/api/knowledge');
+      const cur = get().selectedDocId;
+      const exists = cur !== null && data.docs.some((d) => d.id === cur);
+      set({
+        knowledgeDocs: data.docs,
+        selectedDocId: exists ? cur : (data.docs[0]?.id ?? null),
+      });
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  createKnowledgeDoc: async (input) => {
+    try {
+      const data = await apiJson<{ doc: KnowledgeDoc }>('/api/knowledge', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      await get().fetchKnowledge();
+      set({ selectedDocId: data.doc.id });
+      get().pushToast('Knowledge doc created', 'success');
+      return data.doc;
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+      return null;
+    }
+  },
+
+  uploadKnowledgeFile: async (file, meta = {}) => {
+    set({ uploadingDoc: true, error: null });
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const data = await apiJson<{ doc?: KnowledgeDoc }>('/api/knowledge/upload', {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type || undefined,
+          contentBase64: btoa(binary),
+          category: meta.category ?? 'playbooks',
+          linkedServices: meta.linkedServices ?? [],
+          pinned: meta.pinned ?? false,
+        }),
+      });
+      if (!data.doc) throw new Error('Upload returned empty doc');
+      await get().fetchKnowledge();
+      set({ selectedDocId: data.doc.id, uploadingDoc: false });
+      get().pushToast(`Indexed ${file.name}`, 'success');
+      return data.doc;
+    } catch (err) {
+      set({ uploadingDoc: false, error: err instanceof Error ? err.message : String(err) });
+      return null;
+    }
+  },
+
+  runRagSearch: async (query, options = {}) => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      set({ ragResult: null });
+      return;
+    }
+    set({ ragLoading: true, error: null });
+    try {
+      const ragResult = await apiJson<RagSearchResponse>('/api/knowledge/rag-search', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: trimmed,
+          topK: options.topK ?? 6,
+          category: options.category ?? 'all',
+          ...(options.serviceName ? { serviceName: options.serviceName } : {}),
+        }),
+      });
+      set({ ragResult, ragLoading: false });
+    } catch (err) {
+      set({ ragLoading: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  clearRagSearch: () => set({ ragResult: null }),
+
+  updateKnowledgeDoc: async (id, patch) => {
+    try {
+      const data = await apiJson<{ doc: KnowledgeDoc }>(
+        `/api/knowledge/${encodeURIComponent(id)}`,
+        { method: 'PUT', body: JSON.stringify(patch) },
+      );
+      await get().fetchKnowledge();
+      return data.doc;
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+      return null;
+    }
+  },
+
+  deleteKnowledgeDoc: async (id) => {
+    try {
+      await apiJson(`/api/knowledge/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await get().fetchKnowledge();
+      return true;
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+      return false;
+    }
+  },
+
+  consultKnowledgeDoc: async (id, agentName) => {
+    try {
+      await apiJson(`/api/knowledge/${encodeURIComponent(id)}/consult`, {
+        method: 'POST',
+        body: JSON.stringify({ agentName }),
+      });
+      await Promise.all([get().fetchKnowledge(), get().fetchDashboard()]);
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  fetchEnv: async () => {
+    try {
+      const envState = await apiJson<EnvStateDto>('/api/env');
+      set({ envState });
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  saveEnv: async (values) => {
+    set({ envSaving: true, error: null });
+    try {
+      const payload = await apiJson<{
+        ok?: boolean;
+        updatedKeys?: string[];
+        state?: EnvStateDto;
+        error?: string;
+      }>('/api/env', { method: 'POST', body: JSON.stringify({ values }) });
+      if (!payload.ok || !payload.state) throw new Error(payload.error ?? 'Failed to save .env');
+      set({ envState: payload.state, envSaving: false });
+      get().pushToast('Saved .env configuration', 'success');
+      return { ok: true, updatedKeys: payload.updatedKeys ?? [] };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ envSaving: false });
+      get().pushToast(msg, 'danger');
+      return { ok: false, updatedKeys: [], error: msg };
+    }
+  },
+
+  fetchOmniRouteStatus: async () => {
+    set({ omniRouteLoading: true });
+    try {
+      const omniRouteStatus = await apiJson<OmniRouteStatusDto>('/api/omniroute/status');
+      set({ omniRouteStatus, omniRouteLoading: false });
+    } catch {
+      set({ omniRouteLoading: false });
+    }
+  },
+
+  syncOutlookNotifications: async () => {
+    set({ outlookSyncBusy: true });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        totalMatched?: number;
+        jiraCount?: number;
+        bitbucketCount?: number;
+        generalCount?: number;
+        scannedFolders?: string[];
+        error?: string | null;
+      }>('/api/comms/sync-outlook', { method: 'POST', body: JSON.stringify({}) });
+      const summary: OutlookSyncSummaryDto = {
+        ok: Boolean(data.ok),
+        totalMatched: data.totalMatched ?? 0,
+        jiraCount: data.jiraCount ?? 0,
+        bitbucketCount: data.bitbucketCount ?? 0,
+        generalCount: data.generalCount ?? 0,
+        scannedFolders: data.scannedFolders ?? [],
+        error: data.error ?? null,
+        syncedAt: new Date().toISOString(),
+      };
+      set({ outlookSyncBusy: false, lastOutlookSync: summary });
+      await get().fetchDashboard();
+      get().pushToast(`Outlook synced (${summary.totalMatched} items)`, 'success');
+      return summary;
+    } catch (err) {
+      const summary: OutlookSyncSummaryDto = {
+        ok: false,
+        totalMatched: 0,
+        jiraCount: 0,
+        bitbucketCount: 0,
+        generalCount: 0,
+        scannedFolders: [],
+        error: err instanceof Error ? err.message : String(err),
+        syncedAt: new Date().toISOString(),
+      };
+      set({ outlookSyncBusy: false, lastOutlookSync: summary });
+      get().pushToast(summary.error ?? 'Outlook sync failed', 'danger');
+      return summary;
+    }
+  },
+
+  setSelectedEmailId: (selectedEmailId) => set({ selectedEmailId }),
+  openMailMessage: (id) => set({ selectedEmailId: id, activeView: 'mail' }),
+  clearInboxDigest: () => set({ inboxDigest: null }),
+
+  summarizeEmail: async (id, mode = 'summary') => {
+    set({ emailSummaryBusyId: id });
+    try {
+      const data = await apiJson<EmailSummaryDto>(
+        `/api/comms/${encodeURIComponent(id)}/summarize`,
+        { method: 'POST', body: JSON.stringify({ mode }) },
+      );
+      set({ emailSummaryBusyId: null });
+      if (data.ok) await get().fetchDashboard();
+      return data;
+    } catch (err) {
+      set({ emailSummaryBusyId: null });
+      return {
+        ok: false,
+        messageId: id,
+        tldr: '',
+        keyPoints: [],
+        actionItems: [],
+        suggestedReply: null,
+        engine: 'local-heuristic',
+        model: null,
+        note: null,
+        summarizedAt: new Date().toISOString(),
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  },
+
+  generateInboxDigest: async (filter = 'all') => {
+    set({ inboxDigestBusy: true });
+    try {
+      const inboxDigest = await apiJson<InboxDigestDto>('/api/comms/digest', {
+        method: 'POST',
+        body: JSON.stringify({ filter, limit: 20 }),
+      });
+      set({ inboxDigestBusy: false, inboxDigest });
+      return inboxDigest;
+    } catch {
+      set({ inboxDigestBusy: false });
+      return null;
+    }
+  },
+
+  setSelectedSourceItemId: (selectedSourceItemId) => set({ selectedSourceItemId }),
+  clearSourceAsk: () => set({ sourceAskResult: null }),
+
+  fetchSources: async (params) => {
+    try {
+      const sp = new URLSearchParams({ limit: '200' });
+      if (params?.sourceType && params.sourceType !== 'all') sp.set('source', params.sourceType);
+      if (params?.q?.trim()) sp.set('q', params.q.trim());
+      const data = await apiJson<{
+        items?: SourceItem[];
+        syncRuns?: SourceSyncRun[];
+        countsBySource?: Record<string, number>;
+      }>(`/api/sources?${sp.toString()}`);
+      const items = data.items ?? [];
+      const cur = get().selectedSourceItemId;
+      set({
+        sourceItems: items,
+        sourceSyncRuns: data.syncRuns ?? [],
+        sourceCounts: data.countsBySource ?? {},
+        selectedSourceItemId:
+          cur && items.some((i) => i.id === cur) ? cur : (items[0]?.id ?? null),
+      });
+    } catch {
+      // ignore transient fetch errors
+    }
+  },
+
+  gatherSources: async (sources) => {
+    set({ sourcesGathering: true });
+    try {
+      await apiJson('/api/sources/gather', {
+        method: 'POST',
+        body: JSON.stringify(sources?.length ? { sources } : {}),
+      });
+      await Promise.all([get().fetchSources(), get().fetchDashboard()]);
+      get().pushToast('Sources gathered', 'success');
+    } catch (err) {
+      get().pushToast(err instanceof Error ? err.message : 'Gather failed', 'danger');
+    } finally {
+      set({ sourcesGathering: false });
+    }
+  },
+
+  summarizeSourceItem: async (id) => {
+    set({ sourceSummaryBusyId: id });
+    try {
+      const data = await apiJson<{ ok?: boolean; item?: SourceItem | null }>(
+        `/api/sources/${encodeURIComponent(id)}/summarize`,
+        { method: 'POST', body: JSON.stringify({}) },
+      );
+      if (data.ok && data.item) {
+        set((s) => ({
+          sourceItems: s.sourceItems.map((it) => (it.id === id ? data.item! : it)),
+        }));
+      }
+    } finally {
+      set({ sourceSummaryBusyId: null });
+    }
+  },
+
+  askSources: async (question, sourceType = 'all') => {
+    if (!question.trim()) return;
+    set({ sourceAskBusy: true });
+    try {
+      const sourceAskResult = await apiJson<SourceAskResultDto>('/api/sources/ask', {
+        method: 'POST',
+        body: JSON.stringify({ question: question.trim(), sourceType }),
+      });
+      set({ sourceAskBusy: false, sourceAskResult });
+    } catch {
+      set({ sourceAskBusy: false });
+    }
+  },
+
+  promoteSourceToKnowledge: async (id) => {
+    try {
+      const data = await apiJson<{ doc?: KnowledgeDoc }>(
+        `/api/sources/${encodeURIComponent(id)}/promote-knowledge`,
+        { method: 'POST', body: JSON.stringify({}) },
+      );
+      if (data.doc) {
+        await get().fetchKnowledge();
+        get().pushToast(`Promoted "${data.doc.title}" to Knowledge`, 'success');
+        return data.doc;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  setInboxTriageStatus: async (id, triageStatus) => {
+    try {
+      await apiJson(`/api/comms/${encodeURIComponent(id)}/triage`, {
+        method: 'POST',
+        body: JSON.stringify({ triageStatus }),
+      });
+      await get().fetchDashboard();
+    } catch {
+      // ignore transient error
+    }
+  },
+
+  fetchDashboard: async () => {
+    if (get().snapshot === null) set({ loading: true });
+    try {
+      const data = await apiJson<DashboardSnapshot>('/api/dashboard');
+      const cur = get().selectedActionId;
+      const stillExists = cur !== null && data.pendingActions.some((a) => a.id === cur);
+      const fallback =
+        data.pendingActions.find((a) => a.status === 'pending') ?? data.pendingActions[0] ?? null;
+      set({
+        snapshot: data,
+        selectedActionId: stillExists ? cur : (fallback?.id ?? null),
+        loading: false,
+        error: null,
+        lastSyncedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      set({ loading: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  decideAction: async (actionId, decision, decisionNote) => {
+    set({ actionBusyId: actionId, error: null });
+    try {
+      const res = await fetch(`/api/approvals/${encodeURIComponent(actionId)}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          decision,
+          decidedBy: 'hq-ui',
+          ...(decisionNote?.trim() ? { decisionNote: decisionNote.trim() } : {}),
+        }),
+      });
+      if (!res.ok && res.status !== 409) {
+        const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errPayload.error ?? `Decision failed (${res.status})`);
+      }
+      await get().fetchDashboard();
+      get().pushToast(
+        decision === 'approved' ? 'Action approved' : 'Action rejected',
+        decision === 'approved' ? 'success' : 'warning',
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ error: msg });
+      get().pushToast(msg, 'danger');
+    } finally {
+      set({ actionBusyId: null });
+    }
+  },
+
+  simulateApproval: async () => {
+    set({ error: null });
+    try {
+      const payload = await apiJson<{ action: { id: string } }>('/api/approvals/simulate', {
+        method: 'POST',
+      });
+      set({ statusFilter: 'pending', selectedActionId: payload.action.id });
+      await get().fetchDashboard();
+      get().pushToast('Simulated HITL approval queued', 'info');
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  fetchKnowledgeHubBrief: async () => {
+    set({ khLoading: true, khError: null });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        baseUrl?: string;
+        brief?: KhTodayBriefDto;
+        notes?: Record<string, KhClusterNoteDto>;
+        error?: string;
+      }>('/api/knowledge-hub/brief');
+      if (!data.ok || !data.brief) throw new Error(data.error ?? 'KnowledgeHub unavailable');
+      set({
+        khConnected: true,
+        khBaseUrl: data.baseUrl ?? 'http://localhost:4810',
+        khBrief: data.brief,
+        khNotes: data.notes ?? {},
+        khLoading: false,
+        khError: null,
+      });
+    } catch (err) {
+      set({
+        khConnected: false,
+        khLoading: false,
+        khError: err instanceof Error ? err.message : String(err),
+      });
+    }
+  },
+
+  syncKnowledgeHub: async (triggerUpstream = false) => {
+    set({ khSyncing: true, khError: null });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        baseUrl?: string;
+        syncedCount?: number;
+        brief?: KhTodayBriefDto;
+        notes?: Record<string, KhClusterNoteDto>;
+        error?: string;
+      }>('/api/knowledge-hub/sync', {
+        method: 'POST',
+        body: JSON.stringify({ triggerUpstreamSync: triggerUpstream }),
+      });
+      if (!data.ok || !data.brief) throw new Error(data.error ?? 'Sync failed');
+      set({
+        khConnected: true,
+        khBaseUrl: data.baseUrl ?? 'http://localhost:4810',
+        khBrief: data.brief,
+        khNotes: data.notes ?? {},
+        khSyncing: false,
+      });
+      await get().fetchSources();
+      get().pushToast(`Synced ${data.syncedCount ?? 0} KnowledgeHub clusters`, 'success');
+      return data.syncedCount ?? 0;
+    } catch (err) {
+      set({ khSyncing: false, khError: err instanceof Error ? err.message : String(err) });
+      return 0;
+    }
+  },
+
+  syncKnowledgeHubTicket: async (ticketId) => {
+    const trimmed = ticketId.trim();
+    if (!trimmed) return;
+    set({ khSyncing: true, khError: null });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        brief?: KhTodayBriefDto;
+        notes?: Record<string, KhClusterNoteDto>;
+        error?: string;
+      }>('/api/knowledge-hub/sync-ticket', {
+        method: 'POST',
+        body: JSON.stringify({ ticketId: trimmed }),
+      });
+      if (!data.ok || !data.brief) throw new Error(data.error ?? 'Ticket sync failed');
+      set({
+        khConnected: true,
+        khBrief: data.brief,
+        khNotes: data.notes ?? {},
+        khSyncing: false,
+      });
+      await get().fetchSources();
+    } catch (err) {
+      set({ khSyncing: false, khError: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  updateKhClusterState: async (clusterKey, userState) => {
+    try {
+      const data = await apiJson<{ ok?: boolean; brief?: KhTodayBriefDto; error?: string }>(
+        `/api/knowledge-hub/clusters/${encodeURIComponent(clusterKey)}/state`,
+        { method: 'PATCH', body: JSON.stringify({ user_state: userState }) },
+      );
+      if (data.ok && data.brief) set({ khBrief: data.brief });
+    } catch (err) {
+      set({ khError: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  saveKhClusterNote: async (clusterKey, content) => {
+    try {
+      const data = await apiJson<{ ok?: boolean; note?: KhClusterNoteDto; error?: string }>(
+        `/api/knowledge-hub/clusters/${encodeURIComponent(clusterKey)}/note`,
+        { method: 'PUT', body: JSON.stringify({ content }) },
+      );
+      if (data.ok && data.note) {
+        set((s) => ({ khNotes: { ...s.khNotes, [clusterKey]: data.note! } }));
+      }
+    } catch (err) {
+      set({ khError: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  askKnowledgeHub: async (question) => {
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    set({ khAskBusy: true, khError: null });
+    try {
+      const data = await apiJson<{ ok?: boolean; response?: string; error?: string }>(
+        '/api/knowledge-hub/ask',
+        { method: 'POST', body: JSON.stringify({ question: trimmed }) },
+      );
+      set({ khAskBusy: false, khAskAnswer: data.response ?? '' });
+    } catch (err) {
+      set({ khAskBusy: false, khError: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  generateKhRequirementMd: async (clusterKey, useAi = false) => {
+    set({ khReqMdBusy: true, khError: null });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        requirement?: { markdown?: string };
+        error?: string;
+      }>('/api/knowledge-hub/requirement-md', {
+        method: 'POST',
+        body: JSON.stringify({ cluster_key: clusterKey, use_ai: useAi }),
+      });
+      set((s) => ({
+        khReqMdBusy: false,
+        khReqMdByCluster: {
+          ...s.khReqMdByCluster,
+          [clusterKey]: data.requirement?.markdown ?? '',
+        },
+      }));
+    } catch (err) {
+      set({ khReqMdBusy: false, khError: err instanceof Error ? err.message : String(err) });
+    }
+  },
+
+  fetchRealAgents: async () => {
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        agyAvailable?: boolean;
+        totalConversations?: number;
+        agents?: RealAgentDto[];
+        state?: { season?: VillageSeason; selectedAgentId?: string | null };
+        messageCounts?: Record<string, number>;
+      }>('/api/agy/agents');
+      if (!data.ok || !Array.isArray(data.agents)) return;
+      set((s) => ({
+        realAgents: data.agents!,
+        agyAvailable: Boolean(data.agyAvailable),
+        agyTotalConversations: data.totalConversations ?? 0,
+        villageSeason: data.state?.season ?? s.villageSeason,
+        selectedVillageAgentId:
+          s.selectedVillageAgentId ?? data.state?.selectedAgentId ?? data.agents![0]?.id ?? null,
+        agentChatCounts: data.messageCounts ?? s.agentChatCounts,
+      }));
+    } catch {
+      // ignore transient error
+    }
+  },
+
+  createNewAgySession: async (prompt) => {
+    const trimmed = prompt.trim();
+    if (!trimmed) return false;
+    try {
+      await apiJson<{ ok?: boolean }>('/api/agy/agents/new', {
+        method: 'POST',
+        body: JSON.stringify({ prompt: trimmed }),
+      });
+      await get().fetchRealAgents();
+      get().pushToast('Started new AGY session', 'success');
+      return true;
+    } catch (err) {
+      get().pushToast(
+        err instanceof Error ? err.message : 'Failed to start AGY session',
+        'danger',
+      );
+      return false;
+    }
+  },
+
+  fetchAgyTranscript: async (conversationId, opts) => {
+    if (!conversationId) return;
+    const limit = opts?.limit ?? get().agyTranscriptLimits[conversationId] ?? 40;
+    if (!opts?.silent) set({ agyTranscriptLoading: true });
+    try {
+      const data = await apiJson<{ ok?: boolean } & AgyTranscriptDto>(
+        `/api/agy/transcript/${encodeURIComponent(conversationId)}?limit=${limit}`,
+      );
+      const prev = get().agyTranscripts[conversationId];
+      if (
+        prev &&
+        prev.mtimeMs === data.mtimeMs &&
+        prev.totalSteps === data.totalSteps &&
+        prev.entries.length === data.entries.length
+      ) {
+        if (!opts?.silent) set({ agyTranscriptLoading: false });
+        return;
+      }
+      set((s) => ({
+        agyTranscriptLoading: false,
+        agyTranscriptLimits: { ...s.agyTranscriptLimits, [conversationId]: limit },
+        agyTranscripts: {
+          ...s.agyTranscripts,
+          [conversationId]: {
+            conversationId: data.conversationId,
+            exists: data.exists,
+            mtimeMs: data.mtimeMs,
+            totalSteps: data.totalSteps,
+            totalEntries: data.totalEntries,
+            hasMore: data.hasMore,
+            isRunning: data.isRunning,
+            latestModel: data.latestModel,
+            totalInputTokens: data.totalInputTokens,
+            totalOutputTokens: data.totalOutputTokens,
+            latestChecklist: data.latestChecklist ?? [],
+            entries: data.entries ?? [],
+            workspaceDir: data.workspaceDir,
+          },
+        },
+      }));
+    } catch {
+      if (!opts?.silent) set({ agyTranscriptLoading: false });
+    }
+  },
+
+  applyAgyTranscriptStream: (conversationId, payload) => {
+    set((s) => {
+      const pending = s.agyPendingPrompts[conversationId];
+      let nextPending = pending ?? null;
+      if (pending) {
+        const matched = (payload.entries ?? []).some((e) => {
+          if (e.kind !== 'user') return false;
+          const ts = e.createdAt ? new Date(e.createdAt).getTime() : 0;
+          return (
+            e.content.trim() === pending.text.trim() &&
+            (!Number.isFinite(ts) || ts >= pending.sentAtMs - 5000)
+          );
+        });
+        if (matched || (payload.activeTurn && !payload.activeTurn.running && payload.activeTurn.error)) {
+          nextPending = null;
+        }
+      }
+
+      const nextAgents = payload.liveStatus
+        ? s.realAgents.map((a) =>
+            a.id === `agy:${conversationId}` ||
+            a.id === conversationId ||
+            a.conversationId === conversationId
+              ? {
+                  ...a,
+                  status: payload.liveStatus!.status,
+                  currentTicket: payload.liveStatus!.currentTicket,
+                  workspaceDir: payload.workspaceDir ?? a.workspaceDir,
+                }
+              : a,
+          )
+        : s.realAgents;
+
+      return {
+        agyTranscriptLoading: false,
+        agyTranscripts: { ...s.agyTranscripts, [conversationId]: payload },
+        agyActiveTurns:
+          payload.activeTurn !== undefined
+            ? { ...s.agyActiveTurns, [conversationId]: payload.activeTurn }
+            : s.agyActiveTurns,
+        agyPendingPrompts: { ...s.agyPendingPrompts, [conversationId]: nextPending },
+        realAgents: nextAgents,
+      };
+    });
+  },
+
+  setAgyTurnState: (conversationId, turn) => {
+    set((s) => ({
+      agyActiveTurns: { ...s.agyActiveTurns, [conversationId]: turn },
+      agentChatError: turn?.error ? turn.error : s.agentChatError,
+      agyPendingPrompts:
+        turn && !turn.running && turn.error
+          ? { ...s.agyPendingPrompts, [conversationId]: null }
+          : s.agyPendingPrompts,
+    }));
+  },
+
+  setAgyStreamConnected: (conversationId, connected) => {
+    set((s) => ({
+      agyStreamConnected: { ...s.agyStreamConnected, [conversationId]: connected },
+    }));
+  },
+
+  cancelAgyTurn: async (conversationId) => {
+    if (!conversationId) return;
+    await fetch(`/api/agy/transcript/${encodeURIComponent(conversationId)}/cancel`, {
+      method: 'POST',
+    }).catch(() => undefined);
+  },
+
+  openAgentChat: async (agentId) => {
+    set((s) => ({
+      selectedVillageAgentId: agentId,
+      agentFocusNonce: s.agentFocusNonce + 1,
+      chatDrawerOpen: true,
+      agentChatError: null,
+    }));
+    const convId = agentId.startsWith('agy:')
+      ? agentId.slice(4)
+      : get().realAgents.find((a) => a.id === agentId)?.conversationId;
+    if (convId) {
+      void get().fetchAgyTranscript(convId, { limit: get().agyTranscriptLimits[convId] ?? 40 });
+    }
+    try {
+      await apiJson('/api/village/state', {
+        method: 'PATCH',
+        body: JSON.stringify({ selectedAgentId: agentId }),
+      });
+      const data = await apiJson<{ ok?: boolean; messages?: AgentChatMessageDto[] }>(
+        `/api/agents/${encodeURIComponent(agentId)}/messages`,
+      );
+      if (data.ok && Array.isArray(data.messages)) {
+        set((s) => ({
+          agentChatMessages: { ...s.agentChatMessages, [agentId]: data.messages! },
+          agentChatCounts: { ...s.agentChatCounts, [agentId]: data.messages!.length },
+        }));
+      }
+    } catch {
+      // ignore
+    }
+  },
+
+  closeAgentChat: () => set({ chatDrawerOpen: false }),
+
+  setDeckSidebarOpen: (open) => {
+    set({ deckSidebarOpen: open });
+    try {
+      window.localStorage.setItem('vh-deck-open', String(open));
+    } catch {
+      // ignore
+    }
+  },
+
+  toggleDeckSidebar: () => get().setDeckSidebarOpen(!get().deckSidebarOpen),
+
+  toggleChatDrawer: () => {
+    const s = get();
+    if (s.chatDrawerOpen) {
+      set({ chatDrawerOpen: false });
+      return;
+    }
+    const targetId = s.selectedVillageAgentId ?? s.realAgents[0]?.id ?? null;
+    if (targetId) void s.openAgentChat(targetId);
+    else set({ chatDrawerOpen: true });
+  },
+
+  sendVillageAgentMessage: async (agentId, content) => {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    const convId = agentId.startsWith('agy:')
+      ? agentId.slice(4)
+      : get().realAgents.find((a) => a.id === agentId)?.conversationId;
+
+    if (convId) {
+      set((s) => ({
+        agentChatError: null,
+        agyPendingPrompts: {
+          ...s.agyPendingPrompts,
+          [convId]: { text: trimmed, sentAtMs: Date.now() },
+        },
+      }));
+      try {
+        const data = await apiJson<{ ok?: boolean; turn?: AgyActiveTurnDto; error?: string }>(
+          `/api/agy/transcript/${encodeURIComponent(convId)}/send`,
+          { method: 'POST', body: JSON.stringify({ content: trimmed }) },
+        );
+        if (data.turn) {
+          set((s) => ({ agyActiveTurns: { ...s.agyActiveTurns, [convId]: data.turn! } }));
+        }
+      } catch (err) {
+        set((s) => ({
+          agentChatError: err instanceof Error ? err.message : String(err),
+          agyPendingPrompts: { ...s.agyPendingPrompts, [convId]: null },
+        }));
+      }
+      return;
+    }
+
+    set({ agentChatSending: true, agentChatError: null });
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        userMessage?: AgentChatMessageDto;
+        agentMessage?: AgentChatMessageDto;
+      }>(`/api/agents/${encodeURIComponent(agentId)}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ content: trimmed }),
+      });
+      set((s) => {
+        const prev = s.agentChatMessages[agentId] ?? [];
+        const next = [
+          ...prev,
+          ...(data.userMessage ? [data.userMessage] : []),
+          ...(data.agentMessage ? [data.agentMessage] : []),
+        ];
+        return {
+          agentChatSending: false,
+          agentChatMessages: { ...s.agentChatMessages, [agentId]: next },
+          agentChatCounts: { ...s.agentChatCounts, [agentId]: next.length },
+        };
+      });
+    } catch (err) {
+      set({
+        agentChatSending: false,
+        agentChatError: err instanceof Error ? err.message : String(err),
+      });
+    }
+  },
+
+  setVillageSeason: async (season) => {
+    set({ villageSeason: season });
+    await fetch('/api/village/state', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ season }),
+    }).catch(() => undefined);
+  },
+
+  updateVillageAgentPos: async (agentId, posX, posY) => {
+    set((s) => ({
+      realAgents: s.realAgents.map((a) => (a.id === agentId ? { ...a, posX, posY } : a)),
+    }));
+    await fetch('/api/village/state', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentPatch: { id: agentId, posX, posY } }),
+    }).catch(() => undefined);
+  },
+
+  renameVillageAgent: async (agentId, rawName) => {
+    const trimmed = rawName.trim().slice(0, 80);
+    set((s) => ({
+      realAgents: s.realAgents.map((a) =>
+        a.id === agentId
+          ? { ...a, name: trimmed || a.originalTitle || a.name, customName: trimmed || undefined }
+          : a,
+      ),
+    }));
+    try {
+      const data = await apiJson<{ ok?: boolean; agent?: { name?: string } }>(
+        `/api/agents/${encodeURIComponent(agentId)}`,
+        { method: 'PATCH', body: JSON.stringify({ name: trimmed || null }) },
+      );
+      if (data.ok && data.agent?.name) {
+        set((s) => ({
+          realAgents: s.realAgents.map((a) =>
+            a.id === agentId ? { ...a, name: data.agent!.name!, customName: trimmed || undefined } : a,
+          ),
+        }));
+      }
+      get().pushToast(trimmed ? `Renamed to "${trimmed}"` : 'Reset agent name', 'success');
+      return Boolean(data.ok);
+    } catch {
+      void get().fetchRealAgents();
+      return false;
+    }
+  },
+
+  setVillageAgentSprite: async (agentId, spriteId) => {
+    const champName = LOL_CHAMPIONS.find((c) => c.id === spriteId)?.name;
+    set((s) => ({
+      realAgents: s.realAgents.map((a) =>
+        a.id === agentId ? { ...a, spriteId, occupation: champName ?? a.occupation } : a,
+      ),
+    }));
+    try {
+      await apiJson(`/api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ spriteId }),
+      });
+      get().pushToast(`Switched champion to ${champName ?? spriteId}`, 'success');
+      return true;
+    } catch {
+      void get().fetchRealAgents();
+      return false;
+    }
+  },
+
+  setTourActive: (open) => set({ tourActive: open }),
+}));

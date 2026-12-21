@@ -12,23 +12,18 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@virtual-office/hq-state": "workspace:*",
-    "@virtual-office/mfe-architecture": "workspace:*",
-    "@virtual-office/mfe-control-room": "workspace:*",
-    "@virtual-office/mfe-knowledge": "workspace:*",
-    "@virtual-office/mfe-office-3d": "workspace:*",
-    "@virtual-office/mfe-settings": "workspace:*",
     "@virtual-office/shared-db": "workspace:*",
     "@virtual-office/shared-types": "workspace:*",
     "@virtual-office/ui-kit": "workspace:*",
     "dotenv": "^18.0.0",
     "fflate": "^0.8.3",
     "lucide-react": "^1.85.0",
-    "mammoth": "^1.13.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "mammoth": "^1.13.0",
     "unpdf": "^2.2.3",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.0",

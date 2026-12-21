@@ -1,6 +1,29 @@
-import { type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '@virtual-office/hq-state';
-import { Check, PanelLeftClose, Pencil, RefreshCw, Search, X } from 'lucide-react';
+import { type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '../store/hqStore.js';
+import { Check, PanelLeftClose, Pencil, Pin, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
+
+type DeckFilter = 'all' | 'live' | 'alert' | 'idle';
+
+const STATUS_PRIORITY: Record<RealAgentDto['status'], number> = {
+  alert: 0,
+  input: 1,
+  working: 2,
+  idle: 3,
+  setup: 4,
+};
+
+function readPinnedAgents(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem('vh-pinned-agents');
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((x): x is string => typeof x === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
 const STATUS_STYLE: Record<
   RealAgentDto['status'],
@@ -44,24 +67,79 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
   const openAgentChat = useHqStore((s) => s.openAgentChat);
   const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
   const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
+  const createNewAgySession = useHqStore((s) => s.createNewAgySession);
 
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<DeckFilter>('all');
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => readPinnedAgents());
+  const [newSessionOpen, setNewSessionOpen] = useState(false);
+  const [newPrompt, setNewPrompt] = useState('');
+  const [creatingSession, setCreatingSession] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState('');
   const skipBlurSaveRef = useRef(false);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return realAgents;
-    return realAgents.filter((a) =>
-      `${a.name} ${a.originalTitle ?? ''} ${a.aiRole} ${a.serviceName} ${a.currentTicket}`
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [realAgents, query]);
+  const togglePin = (id: string) => {
+    setPinnedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        window.localStorage.setItem('vh-pinned-agents', JSON.stringify([...next]));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
-  const agyAgents = filtered.filter((a) => a.kind === 'agy');
+  const baseAgents = useMemo(
+    () => realAgents.filter((a) => a.kind === 'agy' || a.kind === 'opencode'),
+    [realAgents],
+  );
+
+  const filterCounts = useMemo(
+    () => ({
+      all: baseAgents.length,
+      live: baseAgents.filter((a) => a.status === 'working' || a.status === 'input').length,
+      alert: baseAgents.filter((a) => a.status === 'alert').length,
+      idle: baseAgents.filter((a) => a.status === 'idle' || a.status === 'setup').length,
+    }),
+    [baseAgents],
+  );
+
+  const agyAgents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return baseAgents
+      .filter((a) => {
+        if (statusFilter === 'live' && a.status !== 'working' && a.status !== 'input') return false;
+        if (statusFilter === 'alert' && a.status !== 'alert') return false;
+        if (statusFilter === 'idle' && a.status !== 'idle' && a.status !== 'setup') return false;
+        if (!q) return true;
+        return `${a.name} ${a.originalTitle ?? ''} ${a.aiRole} ${a.serviceName} ${a.sandboxName ?? ''} ${a.currentTicket}`
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => {
+        const aPin = pinnedIds.has(a.id) ? 0 : 1;
+        const bPin = pinnedIds.has(b.id) ? 0 : 1;
+        if (aPin !== bPin) return aPin - bPin;
+        return STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
+      });
+  }, [baseAgents, pinnedIds, query, statusFilter]);
+
+  const handleCreateSession = async () => {
+    const trimmed = newPrompt.trim();
+    if (!trimmed || creatingSession) return;
+    setCreatingSession(true);
+    const ok = await createNewAgySession(trimmed);
+    setCreatingSession(false);
+    if (ok) {
+      setNewPrompt('');
+      setNewSessionOpen(false);
+    }
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -116,12 +194,23 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
         }`}
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#1B1F27]">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#161a22]"
+            style={{
+              boxShadow: isSelected
+                ? `inset 0 0 0 1px ${
+                    RUNETERRA_REGIONS.find(
+                      (r) => r.id === a.regionId || r.name === a.zone,
+                    )?.accent ?? '#2563eb'
+                  }, 0 0 0 1px rgba(37, 99, 235, 0.25)`
+                : 'inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
+            }}
+          >
             <img
               src={`/assets/lol-champions/portraits/${a.spriteId}-portrait.png`}
               alt={a.name}
-              width={32}
-              height={32}
+              width={36}
+              height={36}
               className="h-full w-full object-contain"
               style={{ imageRendering: 'pixelated' }}
             />
@@ -194,6 +283,22 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      togglePin(a.id);
+                    }}
+                    aria-label={pinnedIds.has(a.id) ? `Unpin ${a.name}` : `Pin ${a.name}`}
+                    title={pinnedIds.has(a.id) ? 'Unpin session' : 'Pin session to top'}
+                    className={`inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity duration-150 ${
+                      pinnedIds.has(a.id)
+                        ? 'text-[#2563eb] opacity-100'
+                        : 'text-[#737373] opacity-0 group-hover:opacity-80 hover:text-[#171717] hover:!opacity-100 focus:opacity-100'
+                    }`}
+                  >
+                    <Pin className="h-2.5 w-2.5 stroke-[1.75]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       startRename(a);
                     }}
                     aria-label={`Rename ${a.name}`}
@@ -236,8 +341,12 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                 : a.zone}
             </span>
           </span>
-          <span className="font-mono tabular-nums">
-            {msgCount > 0 ? `${msgCount}` : 'AGY'}
+          <span className="font-mono tabular-nums" title={a.sandboxName ? `Sandbox: ${a.sandboxName}` : undefined}>
+            {a.kind === 'opencode'
+              ? 'SBX · OpenCode'
+              : msgCount > 0
+                ? `${msgCount}`
+                : 'AGY'}
           </span>
         </div>
       </div>
@@ -261,10 +370,21 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
               Sessions
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-[#737373] tabular-nums">
-              {agyAvailable ? agyAgents.length : 'Offline'}
+              {agyAvailable || agyAgents.length > 0 ? agyAgents.length : 'Offline'}
             </span>
           </div>
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setNewSessionOpen((v) => !v)}
+              aria-label="New AGY session"
+              title="Start new AGY session"
+              className={`vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 ${
+                newSessionOpen ? 'text-[#2563eb]' : 'text-[#737373] hover:text-[#171717]'
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5 stroke-[1.75]" />
+            </button>
             <button
               type="button"
               onClick={() => void handleRefresh()}
@@ -288,6 +408,36 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
           </div>
         </div>
 
+        {newSessionOpen ? (
+          <div className="mb-2.5 flex items-center gap-1.5">
+            <input
+              type="text"
+              value={newPrompt}
+              onChange={(e) => setNewPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleCreateSession();
+                } else if (e.key === 'Escape') {
+                  setNewSessionOpen(false);
+                }
+              }}
+              placeholder="New session prompt (Enter)"
+              disabled={creatingSession}
+              autoFocus
+              className="h-8 min-w-0 flex-1 rounded-lg bg-black/[0.05] px-2.5 text-xs text-[#171717] outline-none"
+            />
+            <button
+              type="button"
+              disabled={creatingSession || !newPrompt.trim()}
+              onClick={() => void handleCreateSession()}
+              className="vo-btn-primary h-8 shrink-0 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium disabled:opacity-45"
+            >
+              {creatingSession ? '...' : 'Go'}
+            </button>
+          </div>
+        ) : null}
+
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[#737373]" />
           <input
@@ -295,8 +445,45 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter sessions"
-            className="h-8 w-full rounded-lg bg-black/[0.05] pr-2.5 pl-8 text-xs text-[#171717] outline-none"
+            className="h-8 w-full rounded-lg bg-black/[0.05] pr-7 pl-8 text-xs text-[#171717] outline-none"
           />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear filter"
+              className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[#737373] hover:text-[#171717]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mt-2 flex items-center gap-1">
+          {(
+            [
+              ['all', 'All'],
+              ['live', 'Live'],
+              ['alert', 'Alert'],
+              ['idle', 'Idle'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setStatusFilter(id)}
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium transition ${
+                statusFilter === id
+                  ? 'vo-shadow-pill bg-white text-[#171717]'
+                  : 'text-[#737373] hover:text-[#171717]'
+              }`}
+            >
+              <span>{label}</span>
+              <span className="font-mono text-[10px] opacity-70 tabular-nums">
+                {filterCounts[id]}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 

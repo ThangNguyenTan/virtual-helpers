@@ -1,4 +1,4 @@
-import { type HqView, useHqStore } from '@virtual-office/hq-state';
+import { type HqView, useHqStore } from './store/hqStore.js';
 import { StatusBanner } from '@virtual-office/ui-kit';
 import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import {
@@ -14,44 +14,45 @@ import { AgentChatSidebar } from './components/AgentChatSidebar.js';
 import { AgentDeckSidebar } from './components/AgentDeckSidebar.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { HeaderBar } from './components/HeaderBar.js';
+import { ToastStack } from './components/ToastStack.js';
 
-const VirtualOfficeStudio = lazy(() =>
-  import('@virtual-office/mfe-office-3d').then((m) => ({
-    default: m.VirtualOfficeStudio,
+const StardewVillageCanvas = lazy(() =>
+  import('./features/office/StardewVillageCanvas.js').then((m) => ({
+    default: m.StardewVillageCanvas,
   })),
 );
 const KnowledgeHubView = lazy(() =>
-  import('@virtual-office/mfe-knowledge').then((m) => ({
+  import('./features/knowledge/KnowledgeHubView.js').then((m) => ({
     default: m.KnowledgeHubView,
   })),
 );
 const ArchitectureView = lazy(() =>
-  import('@virtual-office/mfe-architecture').then((m) => ({
+  import('./features/architecture/ArchitectureView.js').then((m) => ({
     default: m.ArchitectureView,
   })),
 );
 const ControlRoomView = lazy(() =>
-  import('@virtual-office/mfe-control-room').then((m) => ({
+  import('./features/control-room/ControlRoomView.js').then((m) => ({
     default: m.ControlRoomView,
   })),
 );
 const MailView = lazy(() =>
-  import('@virtual-office/mfe-control-room').then((m) => ({
+  import('./features/control-room/MailView.js').then((m) => ({
     default: m.MailView,
   })),
 );
 const SourcesHubView = lazy(() =>
-  import('@virtual-office/mfe-control-room').then((m) => ({
+  import('./features/control-room/SourcesHubView.js').then((m) => ({
     default: m.SourcesHubView,
   })),
 );
 const EnvSettingsView = lazy(() =>
-  import('@virtual-office/mfe-settings').then((m) => ({
+  import('./features/settings/EnvSettingsView.js').then((m) => ({
     default: m.EnvSettingsView,
   })),
 );
 const UiKitGalleryView = lazy(() =>
-  import('@virtual-office/mfe-settings').then((m) => ({
+  import('./features/settings/UiKitGalleryView.js').then((m) => ({
     default: m.UiKitGalleryView,
   })),
 );
@@ -151,6 +152,7 @@ export function App() {
   const error = useHqStore((s) => s.error);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('virtual-helpers-theme');
@@ -214,6 +216,20 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+      if (e.key === '?' && !isEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === 'Escape' && shortcutsOpen) {
+        setShortcutsOpen(false);
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key === 'k') {
@@ -221,11 +237,6 @@ export function App() {
         setPaletteOpen((prev) => !prev);
         return;
       }
-      const target = e.target as HTMLElement | null;
-      const isEditable =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable;
       if (isEditable) return;
       if (key === 'b') {
         e.preventDefault();
@@ -242,15 +253,60 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setActiveView, toggleChatDrawer, toggleDeckSidebar]);
+  }, [setActiveView, shortcutsOpen, toggleChatDrawer, toggleDeckSidebar]);
 
   return (
     <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[var(--vo-bg,#FAFAFA)] text-[var(--vo-ink,#171717)]">
-      <HeaderBar onOpenCommandPalette={() => setPaletteOpen(true)} />
+      <HeaderBar
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
       />
+      <ToastStack />
+      {shortcutsOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4 backdrop-blur-xs"
+          onClick={() => setShortcutsOpen(false)}
+        >
+          <div
+            className="vo-shadow-float w-full max-w-md rounded-2xl bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="vo-display text-base font-bold text-[#171717]">
+                Keyboard Shortcuts
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                className="vo-control cursor-pointer rounded-md px-2 py-1 text-xs text-[#737373]"
+              >
+                Esc
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {[
+                ['Ctrl + K', 'Open Command Palette (views, sessions, approvals)'],
+                ['Ctrl + 1..5', 'Jump to Office, Mail, Sources, Operations, Knowledge'],
+                ['Ctrl + B', 'Toggle Sessions sidebar'],
+                ['Ctrl + J', 'Toggle Agent Chat terminal'],
+                ['j / k', 'Next / Previous approval in Operations'],
+                ['?', 'Toggle this shortcuts modal'],
+              ].map(([keys, desc]) => (
+                <div key={keys} className="flex items-center justify-between gap-3 rounded-lg bg-[#F4F4F5] px-3 py-2">
+                  <span className="text-[#525252]">{desc}</span>
+                  <kbd className="shrink-0 rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#171717]">
+                    {keys}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <AgentDeckSidebar />
@@ -267,7 +323,7 @@ export function App() {
               ) : null}
               <MfeErrorBoundary viewKey={activeView}>
                 <Suspense fallback={<MfeLoadingFallback fullPage />}>
-                  <VirtualOfficeStudio fullPage />
+                  <StardewVillageCanvas />
                 </Suspense>
               </MfeErrorBoundary>
             </div>

@@ -5,16 +5,18 @@ import {
   type AgyTranscriptEntryDto,
   LOL_CHAMPIONS,
   useHqStore,
-} from '@virtual-office/hq-state';
+} from '../store/hqStore.js';
 import { MarkdownContent } from '@virtual-office/ui-kit';
 import {
   AlertCircle,
+  ArrowDown,
   Brain,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Circle,
+  Copy,
   Eye,
   EyeOff,
   FileText,
@@ -24,6 +26,7 @@ import {
   Maximize2,
   Minimize2,
   Pencil,
+  Search,
   Send,
   Square,
   Terminal,
@@ -34,6 +37,18 @@ import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, us
 
 const EMPTY_ENTRIES: AgyTranscriptEntryDto[] = [];
 
+const QUICK_DEV_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
+  { label: '/status', prompt: 'Summarize current git status & recent changes' },
+  { label: '/diff', prompt: 'Inspect current git diff for bugs or edge cases' },
+  { label: '/tests', prompt: 'Run typecheck and tests and report any failures' },
+  { label: '/review', prompt: 'Review the current implementation for simplification opportunities' },
+];
+
+function formatCompactTokens(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
 function formatTime(iso: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -42,19 +57,19 @@ function formatTime(iso: string): string {
 }
 
 function ToolIcon({ name }: { name: string }) {
-  if (name === 'run_command' || name === 'manage_task') {
+  if (name === 'run_command' || name === 'manage_task' || name === 'bash') {
     return <Terminal className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
-  if (name === 'read_file') {
+  if (name === 'read_file' || name === 'read' || name === 'glob' || name === 'grep') {
     return <FileText className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
-  if (name === 'edit_file' || name === 'write_file') {
+  if (name === 'edit_file' || name === 'write_file' || name === 'edit' || name === 'write' || name === 'patch') {
     return <Pencil className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
-  if (name === 'update_steps') {
+  if (name === 'update_steps' || name === 'todowrite') {
     return <ListChecks className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
-  if (name === 'search_web') {
+  if (name === 'search_web' || name === 'webfetch' || name === 'websearch') {
     return <Globe className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
   }
   return <Wrench className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
@@ -347,11 +362,15 @@ export function AgentChatSidebar() {
   const setAgyStreamConnected = useHqStore((s) => s.setAgyStreamConnected);
   const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
   const setVillageAgentSprite = useHqStore((s) => s.setVillageAgentSprite);
+  const pushToast = useHqStore((s) => s.pushToast);
 
   const [draft, setDraft] = useState('');
   const [expandedWidth, setExpandedWidth] = useState(false);
   const [showToolsAndThinking, setShowToolsAndThinking] = useState(true);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [transcriptQuery, setTranscriptQuery] = useState('');
+  const [isScrolledUp, setIsScrolledUp] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [champPickerOpen, setChampPickerOpen] = useState(false);
@@ -369,6 +388,21 @@ export function AgentChatSidebar() {
   const pendingPrompt = convId ? agyPendingPrompts[convId] ?? null : null;
   const currentLimit = convId ? agyTranscriptLimits[convId] ?? 40 : 40;
   const deferredEntries = useDeferredValue(transcript?.entries ?? EMPTY_ENTRIES);
+  const visibleEntries = useMemo(() => {
+    const q = transcriptQuery.trim().toLowerCase();
+    if (!q) return deferredEntries;
+    return deferredEntries.filter(
+      (e) =>
+        e.content.toLowerCase().includes(q) ||
+        (e.thinking?.toLowerCase().includes(q) ?? false) ||
+        (e.toolCalls?.some(
+          (tc) =>
+            tc.name.toLowerCase().includes(q) ||
+            tc.summary.toLowerCase().includes(q),
+        ) ??
+          false),
+    );
+  }, [deferredEntries, transcriptQuery]);
   const sqliteMessages = agent ? agentChatMessages[agent.id] ?? [] : [];
   const workspaceDir = transcript?.workspaceDir ?? agent?.workspaceDir;
   const workspaceName = workspaceDir
@@ -502,7 +536,17 @@ export function AgentChatSidebar() {
     const el = feedRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    pinnedToBottomRef.current = distanceFromBottom < 120;
+    const pinned = distanceFromBottom < 120;
+    pinnedToBottomRef.current = pinned;
+    setIsScrolledUp(!pinned);
+  };
+
+  const jumpToLatest = () => {
+    const el = feedRef.current;
+    if (!el) return;
+    pinnedToBottomRef.current = true;
+    setIsScrolledUp(false);
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   };
 
   const handleSend = async (text = draft) => {
@@ -551,19 +595,19 @@ export function AgentChatSidebar() {
                 onClick={() => setChampPickerOpen((v) => !v)}
                 aria-label="Switch champion model"
                 title="Switch champion model"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-md bg-[#1B1F27] transition-transform duration-150 hover:scale-105"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#161a22] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-transform duration-150 hover:scale-105"
               >
                 <img
                   src={`/assets/lol-champions/portraits/${agent.spriteId}-portrait.png`}
                   alt={agent.name}
-                  width={32}
-                  height={32}
+                  width={36}
+                  height={36}
                   className="h-full w-full object-contain"
                   style={{ imageRendering: 'pixelated' }}
                 />
               </button>
               {champPickerOpen ? (
-                <div className="vo-shadow-float absolute top-10 left-0 z-40 w-64 rounded-xl bg-white p-2">
+                <div className="vo-shadow-float absolute top-11 left-0 z-40 w-72 rounded-xl bg-white p-2">
                   <div className="px-2 py-1 text-[11px] font-medium text-[#737373]">
                     Melee Champion Model (10)
                   </div>
@@ -587,14 +631,23 @@ export function AgentChatSidebar() {
                           <img
                             src={`/assets/lol-champions/portraits/${c.id}-portrait.png`}
                             alt={c.name}
-                            width={28}
-                            height={28}
-                            className="h-7 w-7 shrink-0 rounded bg-[#1B1F27] object-contain"
+                            width={30}
+                            height={30}
+                            className="h-[30px] w-[30px] shrink-0 rounded-md bg-[#161a22] object-contain shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
                             style={{ imageRendering: 'pixelated' }}
                           />
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-medium text-[#171717]">
-                              {c.name}
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: c.accent }}
+                              />
+                              <span className="truncate text-xs font-medium text-[#171717]">
+                                {c.name}
+                              </span>
+                              <span className="truncate text-[10px] text-[#737373]">
+                                · {c.region}
+                              </span>
                             </div>
                             <div className="truncate font-mono text-[10px] text-[#737373]">
                               {c.weapon}
@@ -723,7 +776,7 @@ export function AgentChatSidebar() {
                 })()}
               </div>
               <div
-                className="mt-0.5 truncate font-mono text-[11px] text-[#737373]"
+                className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#737373]"
                 title={[
                   workspaceDir,
                   convId ? `Session ${convId}` : null,
@@ -733,13 +786,64 @@ export function AgentChatSidebar() {
                   .filter(Boolean)
                   .join(' · ')}
               >
-                {workspaceName ?? 'Session'}
-                {transcript?.latestModel ? ` · ${transcript.latestModel}` : ''}
+                <span className="truncate">{workspaceName ?? 'Session'}</span>
+                {agent.sandboxName ? <span>· sbx:{agent.sandboxName}</span> : null}
+                {transcript?.latestModel ? <span>· {transcript.latestModel}</span> : null}
+                {transcript?.totalSteps ? (
+                  <span>· {transcript.totalSteps} steps</span>
+                ) : null}
+                {transcript && (transcript.totalInputTokens > 0 || transcript.totalOutputTokens > 0) ? (
+                  <span>
+                    · {formatCompactTokens(transcript.totalInputTokens)}/{formatCompactTokens(transcript.totalOutputTokens)} tok
+                  </span>
+                ) : null}
+                {convId ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(convId);
+                      pushToast('Copied session ID', 'info');
+                    }}
+                    title="Copy Session ID"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-black/[0.06] hover:text-[#171717]"
+                  >
+                    <Copy className="h-2.5 w-2.5" />
+                    <span>ID</span>
+                  </button>
+                ) : null}
+                {workspaceDir ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(workspaceDir);
+                      pushToast('Copied workspace path', 'info');
+                    }}
+                    title="Copy Workspace Path"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-black/[0.06] hover:text-[#171717]"
+                  >
+                    <Copy className="h-2.5 w-2.5" />
+                    <span>Path</span>
+                  </button>
+                ) : null}
               </div>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen((v) => !v);
+                if (searchOpen) setTranscriptQuery('');
+              }}
+              aria-label="Search transcript"
+              title="Search transcript"
+              className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+                searchOpen ? 'text-[#2563eb]' : 'text-[#737373] hover:text-[#171717]'
+              }`}
+            >
+              <Search className="h-4 w-4 stroke-[1.5]" />
+            </button>
             <button
               type="button"
               onClick={() => setShowToolsAndThinking((v) => !v)}
@@ -786,6 +890,25 @@ export function AgentChatSidebar() {
             </button>
           </div>
         </div>
+
+        {searchOpen ? (
+          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-black/[0.05] px-2.5 py-1.5">
+            <Search className="h-3.5 w-3.5 shrink-0 text-[#737373]" />
+            <input
+              type="text"
+              value={transcriptQuery}
+              onChange={(e) => setTranscriptQuery(e.target.value)}
+              placeholder="Search steps, tools, or output..."
+              autoFocus
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#171717] outline-none"
+            />
+            {transcriptQuery ? (
+              <span className="font-mono text-[10px] text-[#737373]">
+                {visibleEntries.length}/{deferredEntries.length}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Collapsible Live Checklist */}
         {checklist.length > 0 ? (
@@ -841,11 +964,11 @@ export function AgentChatSidebar() {
         {agyTranscriptLoading && !transcript ? (
           <div className="vo-shadow-card flex items-center gap-2 rounded-2xl bg-white p-4 text-xs text-[#615D59]">
             <Loader2 className="h-4 w-4 animate-spin text-[#0075DE]" />
-            Loading live Antigravity transcript...
+            Loading live session transcript...
           </div>
         ) : null}
 
-        {deferredEntries.map((entry) => (
+        {visibleEntries.map((entry) => (
           <TranscriptEntryRow
             key={entry.id}
             entry={entry}
@@ -922,8 +1045,37 @@ export function AgentChatSidebar() {
         ) : null}
       </div>
 
+      {/* Floating Jump to Latest */}
+      {isScrolledUp ? (
+        <div className="flex justify-center pb-1">
+          <button
+            type="button"
+            onClick={jumpToLatest}
+            className="vo-shadow-pill inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#171717] hover:bg-[#F4F4F5]"
+          >
+            <ArrowDown className="h-3 w-3" />
+            Jump to latest
+          </button>
+        </div>
+      ) : null}
+
+      {/* Quick Dev Prompt Chips */}
+      <div className="mx-3 mt-1 flex flex-wrap items-center gap-1">
+        {QUICK_DEV_PROMPTS.map((chip) => (
+          <button
+            key={chip.label}
+            type="button"
+            onClick={() => setDraft(chip.prompt)}
+            title={chip.prompt}
+            className="vo-control cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] font-medium text-[#525252] hover:text-[#171717]"
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+
       {/* Composer */}
-      <div className="vo-shadow-card mx-3 mt-2 mb-3 flex items-end gap-2 rounded-xl bg-white p-2">
+      <div className="vo-shadow-card mx-3 mt-1.5 mb-3 flex items-end gap-2 rounded-xl bg-white p-2">
         <textarea
           rows={2}
           value={draft}

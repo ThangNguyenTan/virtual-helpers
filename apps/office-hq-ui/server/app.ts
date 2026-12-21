@@ -69,6 +69,15 @@ import {
   subscribeAgyTurnEvents,
   watchAgyTranscript,
 } from './agy-bridge.js';
+import {
+  cancelOpencodeSandboxTurn,
+  getActiveOpencodeTurn,
+  isOpencodeConversationId,
+  readOpencodeSandboxTranscript,
+  startOpencodeSandboxTurn,
+  subscribeOpencodeTurnEvents,
+  watchOpencodeSandboxTranscript,
+} from './opencode-sandbox-bridge.js';
 
 export interface HqApiServerOptions {
   approvalWebhookUrl?: string;
@@ -115,6 +124,39 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
     return {};
   }
   return JSON.parse(raw) as unknown;
+}
+
+async function parseBody<T>(
+  req: IncomingMessage,
+  res: ServerResponse,
+  schema: z.ZodType<T>,
+  errorMsg: string,
+): Promise<T | null> {
+  const rawBody = await readJsonBody(req);
+  const parsed = schema.safeParse(rawBody);
+  if (!parsed.success) {
+    sendJson(res, 400, { ok: false, error: errorMsg, issues: parsed.error.issues });
+    return null;
+  }
+  return parsed.data;
+}
+
+async function proxyKnowledgeHub(
+  res: ServerResponse,
+  envFilePath: string,
+  fn: (baseUrl: string) => Promise<unknown>,
+): Promise<void> {
+  const baseUrl = resolveKnowledgeHubUrl(envFilePath);
+  try {
+    const body = await fn(baseUrl);
+    sendJson(res, 200, body);
+  } catch (err) {
+    sendJson(res, 502, {
+      ok: false,
+      baseUrl,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 function tryServeStatic(
@@ -1232,38 +1274,81 @@ export function createHqApiServer(
         });
         res.flushHeaders?.();
 
-        const pushTranscript = () => {
+        const isOpencode = isOpencodeConversationId(conversationId);
+        let pushing = false;
+        let pendingPush = false;
+
+        const pushTranscript = async () => {
           if (res.writableEnded) return;
-          const transcript = readAgyTranscript(conversationId, { limit });
-          const agentRow = db.village.getAgent(`agy:${conversationId}`);
-          const mod =
-            typeof agentRow?.metadata?.modified === 'string'
-              ? agentRow.metadata.modified
-              : '';
-          const sz =
-            typeof agentRow?.metadata?.size === 'string'
-              ? agentRow.metadata.size
-              : '';
-          const liveStatus = inspectAgyLiveStatus(conversationId, mod, sz);
-          const payload = {
-            ...transcript,
-            liveStatus,
-            activeTurn: getActiveAgyTurn(conversationId),
-          };
-          res.write(`event: transcript\ndata: ${JSON.stringify(payload)}\n\n`);
+          if (pushing) {
+            pendingPush = true;
+            return;
+          }
+          pushing = true;
+          try {
+            if (isOpencode) {
+              const transcript = await readOpencodeSandboxTranscript(
+                conversationId,
+                { limit },
+              );
+              const payload = {
+                ...transcript,
+                activeTurn: getActiveOpencodeTurn(conversationId),
+              };
+              if (!res.writableEnded) {
+                res.write(
+                  `event: transcript\ndata: ${JSON.stringify(payload)}\n\n`,
+                );
+              }
+            } else {
+              const transcript = readAgyTranscript(conversationId, { limit });
+              const agentRow = db.village.getAgent(`agy:${conversationId}`);
+              const mod =
+                typeof agentRow?.metadata?.modified === 'string'
+                  ? agentRow.metadata.modified
+                  : '';
+              const sz =
+                typeof agentRow?.metadata?.size === 'string'
+                  ? agentRow.metadata.size
+                  : '';
+              const liveStatus = inspectAgyLiveStatus(conversationId, mod, sz);
+              const payload = {
+                ...transcript,
+                liveStatus,
+                activeTurn: getActiveAgyTurn(conversationId),
+              };
+              if (!res.writableEnded) {
+                res.write(
+                  `event: transcript\ndata: ${JSON.stringify(payload)}\n\n`,
+                );
+              }
+            }
+          } finally {
+            pushing = false;
+            if (pendingPush && !res.writableEnded) {
+              pendingPush = false;
+              void pushTranscript();
+            }
+          }
         };
 
-        pushTranscript();
+        void pushTranscript();
 
-        const stopWatch = watchAgyTranscript(conversationId, () => {
-          pushTranscript();
-        });
+        const stopWatch = isOpencode
+          ? watchOpencodeSandboxTranscript(conversationId, () => {
+              void pushTranscript();
+            })
+          : watchAgyTranscript(conversationId, () => {
+              void pushTranscript();
+            });
 
-        const unsubTurn = subscribeAgyTurnEvents(conversationId, (turn) => {
+        const unsubTurn = (
+          isOpencode ? subscribeOpencodeTurnEvents : subscribeAgyTurnEvents
+        )(conversationId, (turn) => {
           if (res.writableEnded) return;
           res.write(`event: turn\ndata: ${JSON.stringify(turn)}\n\n`);
           if (!turn.running) {
-            pushTranscript();
+            void pushTranscript();
           }
         });
 
@@ -1302,20 +1387,27 @@ export function createHqApiServer(
           return;
         }
         const prompt = parsed.data.content.trim();
-        const result = startAgyConversationTurn({
-          conversationId,
-          prompt,
-          fallbackCwd: workspaceRoot,
-        });
+        const isOpencode = isOpencodeConversationId(conversationId);
+        const result = isOpencode
+          ? startOpencodeSandboxTurn({ conversationId, prompt })
+          : startAgyConversationTurn({
+              conversationId,
+              prompt,
+              fallbackCwd: workspaceRoot,
+            });
         if (!result.ok) {
           sendJson(res, result.conflict ? 409 : 400, {
             ok: false,
-            error: result.error ?? 'Failed to start AGY turn',
+            error:
+              result.error ??
+              (isOpencode
+                ? 'Failed to start OpenCode turn'
+                : 'Failed to start AGY turn'),
             turn: result.turn ?? null,
           });
           return;
         }
-        const agentId = `agy:${conversationId}`;
+        const agentId = isOpencode ? conversationId : `agy:${conversationId}`;
         if (db.village.getAgent(agentId)) {
           db.village.appendMessage({
             agentId,
@@ -1336,7 +1428,9 @@ export function createHqApiServer(
       );
       if (method === 'POST' && agyCancelMatch) {
         const conversationId = decodeURIComponent(agyCancelMatch[1] ?? '');
-        const cancelled = cancelAgyConversationTurn(conversationId);
+        const cancelled = isOpencodeConversationId(conversationId)
+          ? cancelOpencodeSandboxTurn(conversationId)
+          : cancelAgyConversationTurn(conversationId);
         sendJson(res, 200, {
           ok: true,
           cancelled,
@@ -1351,7 +1445,9 @@ export function createHqApiServer(
         const conversationId = decodeURIComponent(agyTranscriptMatch[1] ?? '');
         const limitParam = Number(url.searchParams.get('limit') ?? '80');
         const limit = Number.isFinite(limitParam) ? limitParam : 80;
-        const transcript = readAgyTranscript(conversationId, { limit });
+        const transcript = isOpencodeConversationId(conversationId)
+          ? await readOpencodeSandboxTranscript(conversationId, { limit })
+          : readAgyTranscript(conversationId, { limit });
         sendJson(res, 200, {
           ok: true,
           ...transcript,
@@ -1732,195 +1828,112 @@ export function createHqApiServer(
       }
 
       if (method === 'GET' && pathname === '/api/knowledge-hub/brief') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        try {
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => {
           const { brief, notes } = await fetchKnowledgeHubBrief(baseUrl);
-          sendJson(res, 200, { ok: true, baseUrl, brief, notes });
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+          return { ok: true, baseUrl, brief, notes };
+        });
         return;
       }
 
       if (method === 'POST' && pathname === '/api/knowledge-hub/sync') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
         const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({ triggerUpstreamSync: z.boolean().optional() })
-          .safeParse(rawBody);
-        try {
-          const result = await syncKnowledgeHubToLocalDb(db, baseUrl, {
-            triggerUpstreamSync: parsed.success
-              ? parsed.data.triggerUpstreamSync
-              : false,
-          });
-          sendJson(res, 200, result);
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+        const parsed = z.object({ triggerUpstreamSync: z.boolean().optional() }).safeParse(rawBody);
+        await proxyKnowledgeHub(res, envFilePath, (baseUrl) =>
+          syncKnowledgeHubToLocalDb(db, baseUrl, {
+            triggerUpstreamSync: parsed.success ? parsed.data.triggerUpstreamSync : false,
+          }),
+        );
         return;
       }
 
       if (method === 'POST' && pathname === '/api/knowledge-hub/sync-ticket') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({ ticketId: z.string().min(1) })
-          .safeParse(rawBody);
-        if (!parsed.success) {
-          sendJson(res, 400, { ok: false, error: 'Provide a valid ticketId' });
-          return;
-        }
-        try {
-          await syncKnowledgeHubSingleTicket(baseUrl, parsed.data.ticketId.trim());
-          const synced = await syncKnowledgeHubToLocalDb(db, baseUrl);
-          sendJson(res, 200, synced);
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+        const body = await parseBody(
+          req,
+          res,
+          z.object({ ticketId: z.string().min(1) }),
+          'Provide a valid ticketId',
+        );
+        if (!body) return;
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => {
+          await syncKnowledgeHubSingleTicket(baseUrl, body.ticketId.trim());
+          return syncKnowledgeHubToLocalDb(db, baseUrl);
+        });
         return;
       }
 
-      const khClusterStateMatch = pathname.match(
-        /^\/api\/knowledge-hub\/clusters\/([^/]+)\/state$/,
-      );
+      const khClusterStateMatch = pathname.match(/^\/api\/knowledge-hub\/clusters\/([^/]+)\/state$/);
       if (method === 'PATCH' && khClusterStateMatch) {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        const clusterKey = decodeURIComponent(khClusterStateMatch[1] ?? '');
-        const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({
+        const body = await parseBody(
+          req,
+          res,
+          z.object({
             user_state: z.enum(['active', 'in_progress', 'snoozed', 'done']),
             snoozed_until: z.string().nullable().optional(),
-          })
-          .safeParse(rawBody);
-        if (!parsed.success) {
-          sendJson(res, 400, { ok: false, error: 'Invalid cluster state payload' });
-          return;
-        }
-        try {
-          const brief = await updateKnowledgeHubClusterState(
+          }),
+          'Invalid cluster state payload',
+        );
+        if (!body) return;
+        const clusterKey = decodeURIComponent(khClusterStateMatch[1] ?? '');
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
+          ok: true,
+          baseUrl,
+          brief: await updateKnowledgeHubClusterState(
             baseUrl,
             clusterKey,
-            parsed.data.user_state,
-            parsed.data.snoozed_until ?? null,
-          );
-          sendJson(res, 200, { ok: true, baseUrl, brief });
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+            body.user_state,
+            body.snoozed_until ?? null,
+          ),
+        }));
         return;
       }
 
-      const khClusterNoteMatch = pathname.match(
-        /^\/api\/knowledge-hub\/clusters\/([^/]+)\/note$/,
-      );
+      const khClusterNoteMatch = pathname.match(/^\/api\/knowledge-hub\/clusters\/([^/]+)\/note$/);
       if (method === 'PUT' && khClusterNoteMatch) {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
+        const body = await parseBody(
+          req,
+          res,
+          z.object({ content: z.string() }),
+          'Invalid note payload',
+        );
+        if (!body) return;
         const clusterKey = decodeURIComponent(khClusterNoteMatch[1] ?? '');
-        const rawBody = await readJsonBody(req);
-        const parsed = z.object({ content: z.string() }).safeParse(rawBody);
-        if (!parsed.success) {
-          sendJson(res, 400, { ok: false, error: 'Invalid note payload' });
-          return;
-        }
-        try {
-          const saved = await saveKnowledgeHubClusterNote(
-            baseUrl,
-            clusterKey,
-            parsed.data.content,
-          );
-          sendJson(res, 200, { ok: true, ...saved });
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
+          ok: true,
+          ...(await saveKnowledgeHubClusterNote(baseUrl, clusterKey, body.content)),
+        }));
         return;
       }
 
       if (method === 'POST' && pathname === '/api/knowledge-hub/ask') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({
+        const body = await parseBody(
+          req,
+          res,
+          z.object({
             question: z.string().min(1),
-            history: z
-              .array(
-                z.object({
-                  role: z.enum(['user', 'assistant']),
-                  content: z.string(),
-                }),
-              )
-              .optional(),
-          })
-          .safeParse(rawBody);
-        if (!parsed.success) {
-          sendJson(res, 400, { ok: false, error: 'Invalid question payload' });
-          return;
-        }
-        try {
-          const result = await askKnowledgeHubWorkGraph(
-            baseUrl,
-            parsed.data.question,
-            parsed.data.history ?? [],
-          );
-          sendJson(res, 200, { ok: true, ...result });
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+            history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() })).optional(),
+          }),
+          'Invalid question payload',
+        );
+        if (!body) return;
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
+          ok: true,
+          ...(await askKnowledgeHubWorkGraph(baseUrl, body.question, body.history ?? [])),
+        }));
         return;
       }
 
       if (method === 'POST' && pathname === '/api/knowledge-hub/requirement-md') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({
-            cluster_key: z.string().min(1),
-            use_ai: z.boolean().optional(),
-          })
-          .safeParse(rawBody);
-        if (!parsed.success) {
-          sendJson(res, 400, { ok: false, error: 'Invalid requirement-md payload' });
-          return;
-        }
-        try {
-          const result = await generateKnowledgeHubRequirementMd(
-            baseUrl,
-            parsed.data.cluster_key,
-            parsed.data.use_ai === true,
-          );
-          sendJson(res, 200, { ok: true, ...result });
-        } catch (err) {
-          sendJson(res, 502, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
+        const body = await parseBody(
+          req,
+          res,
+          z.object({ cluster_key: z.string().min(1), use_ai: z.boolean().optional() }),
+          'Invalid requirement-md payload',
+        );
+        if (!body) return;
+        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
+          ok: true,
+          ...(await generateKnowledgeHubRequirementMd(baseUrl, body.cluster_key, body.use_ai === true)),
+        }));
         return;
       }
 
