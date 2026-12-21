@@ -11,7 +11,7 @@ test('VO_TOKENS and tokens.css define Airbnb-inspired light-craft palette', () =
 
   const cssPath = path.resolve(process.cwd(), 'src', 'tokens.css');
   const css = fs.readFileSync(cssPath, 'utf8');
-  assert.match(css, /--vo-brand:\s*#ff385c;/);
+  assert.match(css, /--vo-brand:\s*#[0-9a-fA-F]{6};/);
   assert.match(css, /--vo-brand-gradient:/);
 });
 

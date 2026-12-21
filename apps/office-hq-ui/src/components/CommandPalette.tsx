@@ -37,8 +37,15 @@ export function CommandPalette({
     setSelectedDocId,
     simulateApproval,
     fetchDashboard,
+    fetchRealAgents,
+    fetchKnowledge,
+    fetchSources,
     toggleAutoRefresh,
     autoRefresh,
+    activeView,
+    lastSyncedAt,
+    error,
+    snapshot,
   } = useHqStore();
 
   const [query, setQuery] = useState('');
@@ -134,6 +141,37 @@ export function CommandPalette({
         hint: 'Sync approvals, runs & telemetry',
         icon: <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => void fetchDashboard(),
+      },
+      {
+        id: 'act-refresh-all',
+        group: 'Quick Actions',
+        label: 'Refresh All Workspaces',
+        hint: 'Sync dashboard, agents, knowledge & sources',
+        icon: <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
+        run: () => {
+          void fetchDashboard();
+          void fetchRealAgents();
+          void fetchKnowledge();
+          void fetchSources();
+        },
+      },
+      {
+        id: 'act-copy-diag',
+        group: 'Quick Actions',
+        label: 'Copy Diagnostic Snapshot',
+        hint: 'Copy view, sync time, counts & error to clipboard',
+        icon: <Search className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
+        run: () => {
+          const diag = {
+            view: activeView,
+            lastSyncedAt,
+            autoRefresh,
+            pendingApprovals: snapshot?.summary.pendingApprovalsCount ?? 0,
+            activeRuns: snapshot?.summary.activeRunsCount ?? 0,
+            error: error ?? null,
+          };
+          void navigator.clipboard?.writeText(JSON.stringify(diag, null, 2));
+        },
       },
       {
         id: 'act-poll',

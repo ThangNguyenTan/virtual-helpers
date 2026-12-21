@@ -61,11 +61,11 @@ function MfeLoadingFallback({ fullPage = false }: { fullPage?: boolean }) {
     <div
       className={
         fullPage
-          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[#FAFAFA]'
+          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[var(--vo-bg,#FAFAFA)]'
           : 'flex items-center justify-center py-20'
       }
     >
-      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-[#171717]">
+      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-lg bg-[var(--vo-surface,#ffffff)] px-4 py-2 text-xs font-medium text-[var(--vo-ink,#171717)]">
         <Loader2 className="h-4 w-4 animate-spin text-[#737373]" />
         Loading workspace
       </div>
@@ -176,6 +176,14 @@ export function App() {
   }, [setActiveView]);
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('view') !== activeView) {
+      url.searchParams.set('view', activeView);
+      window.history.replaceState(null, '', url.toString());
+    }
+  }, [activeView]);
+
+  useEffect(() => {
     void fetchDashboard();
     void fetchEnv();
     void fetchKnowledge();
@@ -225,14 +233,19 @@ export function App() {
       } else if (key === 'j') {
         e.preventDefault();
         toggleChatDrawer();
+      } else if (key >= '1' && key <= '5') {
+        e.preventDefault();
+        const views: HqView[] = ['office', 'mail', 'sources', 'operations', 'knowledge'];
+        const nextView = views[Number(key) - 1];
+        if (nextView) setActiveView(nextView);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleChatDrawer, toggleDeckSidebar]);
+  }, [setActiveView, toggleChatDrawer, toggleDeckSidebar]);
 
   return (
-    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[#FAFAFA] text-[#171717]">
+    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[var(--vo-bg,#FAFAFA)] text-[var(--vo-ink,#171717)]">
       <HeaderBar onOpenCommandPalette={() => setPaletteOpen(true)} />
       <CommandPalette
         open={paletteOpen}
