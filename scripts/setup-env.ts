@@ -9,12 +9,6 @@ import {
   verifyTelegramToken,
 } from '../apps/office-hq-ui/server/env-store.js';
 import {
-  autoDetectLocalEnv,
-  openPortalInChrome,
-  verifyAtlassianCredentials,
-  verifyBitbucketCredentials,
-} from '../apps/office-hq-ui/server/env-wizard.js';
-import {
   normalizeOmniRouteBaseUrl,
   testOmniRouteConnection,
 } from '../apps/office-hq-ui/server/omniroute.js';
@@ -40,14 +34,14 @@ function printSummary(values: Record<string, string>): void {
         : 'Missing TELEGRAM_BOT_TOKEN',
     },
     {
-      name: 'Bitbucket Cloud',
+      name: 'Bitbucket',
       ready:
         isSet('BITBUCKET_WORKSPACE') &&
         (isSet('BITBUCKET_ACCESS_TOKEN') ||
           (isSet('BITBUCKET_USERNAME') && isSet('BITBUCKET_APP_PASSWORD'))),
       detail: isSet('BITBUCKET_WORKSPACE')
         ? `workspace=${values['BITBUCKET_WORKSPACE']}`
-        : 'Missing BITBUCKET_ACCESS_TOKEN / workspace',
+        : 'Optional (not set)',
     },
     {
       name: 'Jira & Confluence',
@@ -57,18 +51,12 @@ function printSummary(values: Record<string, string>): void {
           (isSet('JIRA_USERNAME') && isSet('JIRA_API_TOKEN'))),
       detail: isSet('JIRA_URL') ? values['JIRA_URL']! : 'Optional (not set)',
     },
-    {
-      name: 'Comms & Media Secrets',
-      ready:
-        isSet('ZALO_WEBHOOK_SECRET') && isSet('MESSENGER_VERIFY_TOKEN'),
-      detail: 'Webhook secrets & local media directories ready',
-    },
   ];
 
-  console.log('\n=== AI Virtual Office .env Readiness ===');
+  console.log('\n=== Virtual Helpers .env Readiness ===');
   for (const row of rows) {
-    const tag = row.ready ? '[READY]' : '[NEEDS TOKEN]';
-    console.log(`${tag.padEnd(14)} ${row.name.padEnd(24)} ${row.detail}`);
+    const tag = row.ready ? '[READY]' : '[NEEDS SETUP]';
+    console.log(`${tag.padEnd(14)} ${row.name.padEnd(22)} ${row.detail}`);
   }
 }
 
@@ -76,26 +64,37 @@ async function main(): Promise<void> {
   const autoOnly = process.argv.includes('--auto');
   const workspaceRoot = findWorkspaceRoot();
   const envFilePath = path.join(workspaceRoot, '.env');
+  const dataDir = path.join(workspaceRoot, 'data');
+  const dbPath = path.join(dataDir, 'virtual-office.db');
 
   console.log(`Workspace: ${workspaceRoot}`);
   console.log(`Target .env: ${envFilePath}`);
 
-  // Ensure local directories exist
-  for (const relDir of ['data', '.worktrees', 'media/inbox', 'media/output']) {
-    fs.mkdirSync(path.join(workspaceRoot, relDir), { recursive: true });
-  }
+  fs.mkdirSync(dataDir, { recursive: true });
 
-  // Step A: Auto-detect local paths, binaries, OmniRoute, Redis & secrets
   const initial = readEnvState(envFilePath).values;
-  const detected = await autoDetectLocalEnv(workspaceRoot, initial);
-  const savedAuto = saveEnvValues(envFilePath, detected.suggestedValues);
-
-  console.log('\n--- Local Auto-Detect ---');
-  for (const chk of detected.checks) {
-    console.log(`[${chk.ok ? 'OK' : '--'}] ${chk.label}: ${chk.detail}`);
+  const autoPatch: Record<string, string> = {};
+  if (!initial['VIRTUAL_OFFICE_DATA_DIR'] || initial['VIRTUAL_OFFICE_DATA_DIR'] === './data') {
+    autoPatch['VIRTUAL_OFFICE_DATA_DIR'] = dataDir.replaceAll('\\', '/');
   }
+  if (!initial['VIRTUAL_OFFICE_DB_PATH'] || initial['VIRTUAL_OFFICE_DB_PATH'] === './data/virtual-office.db') {
+    autoPatch['VIRTUAL_OFFICE_DB_PATH'] = dbPath.replaceAll('\\', '/');
+  }
+
+  const savedAuto = saveEnvValues(envFilePath, autoPatch);
+  console.log(`Saved ${savedAuto.updatedKeys.length} local path key(s) to ${savedAuto.envFilePath}`);
+
+  const omniProbe = await testOmniRouteConnection({
+    baseUrl: savedAuto.state.values['OMNIROUTE_BASE_URL'] || 'http://127.0.0.1:20128/v1',
+    apiKey: savedAuto.state.values['OMNIROUTE_API_KEY'] || '',
+    timeoutMs: 3000,
+    dashboardUrl: savedAuto.state.values['OMNIROUTE_DASHBOARD_URL'] || 'http://127.0.0.1:20128',
+    defaultModel: savedAuto.state.values['OMNIROUTE_DEFAULT_MODEL'] || 'auto',
+  });
   console.log(
-    `Saved ${detected.filledKeys.length} updated key(s) to ${savedAuto.envFilePath}`,
+    omniProbe.ok
+      ? `[OK] OmniRoute online (${omniProbe.models.length} model(s), ${omniProbe.latencyMs}ms)`
+      : `[--] OmniRoute offline: ${omniProbe.error}`,
   );
 
   if (autoOnly) {
@@ -105,65 +104,24 @@ async function main(): Promise<void> {
 
   const rl = readline.createInterface({ input, output });
   try {
-    let values = readEnvState(envFilePath).values;
+    let values = savedAuto.state.values;
 
-    const askOrOpen = async (
-      promptText: string,
-      portalId: Parameters<typeof openPortalInChrome>[0],
-      customUrl?: string,
-    ): Promise<string> => {
-      while (true) {
-        const answer = (await rl.question(promptText)).trim();
-        if (answer.toLowerCase() === 'o') {
-          const launched = openPortalInChrome(portalId, customUrl);
-          console.log(
-            launched.ok
-              ? `  -> Opened ${launched.url} in ${launched.browser}`
-              : `  -> Could not open browser: ${launched.error}`,
-          );
-          continue;
-        }
-        return answer;
-      }
-    };
-
-    // 1. OmniRoute
-    console.log('\n--- 1/4 OmniRoute AI Gateway ---');
-    const omniProbe = await testOmniRouteConnection({
-      baseUrl: values['OMNIROUTE_BASE_URL'] || 'http://127.0.0.1:20128/v1',
-      apiKey: values['OMNIROUTE_API_KEY'] || '',
-      timeoutMs: 3000,
-      dashboardUrl:
-        values['OMNIROUTE_DASHBOARD_URL'] || 'http://127.0.0.1:20128',
-      defaultModel: values['OMNIROUTE_DEFAULT_MODEL'] || 'auto',
-    });
-    console.log(
-      omniProbe.ok
-        ? `  Gateway online (${omniProbe.models.length} model(s), ${omniProbe.latencyMs}ms)`
-        : `  Gateway offline: ${omniProbe.error}`,
-    );
+    // 1. OmniRoute API key
     if (!(values['OMNIROUTE_API_KEY'] ?? '').trim()) {
-      const key = await askOrOpen(
-        '  Paste OMNIROUTE_API_KEY (or type "o" to open OmniRoute in Chrome, Enter to skip): ',
-        'omniroute',
-        values['OMNIROUTE_DASHBOARD_URL'],
-      );
+      const key = (await rl.question('\nPaste OMNIROUTE_API_KEY (Enter to skip): ')).trim();
       if (key) {
         const verified = await testOmniRouteConnection({
           baseUrl: normalizeOmniRouteBaseUrl(values['OMNIROUTE_BASE_URL']),
           apiKey: key,
           timeoutMs: 4000,
-          dashboardUrl:
-            values['OMNIROUTE_DASHBOARD_URL'] || 'http://127.0.0.1:20128',
+          dashboardUrl: values['OMNIROUTE_DASHBOARD_URL'] || 'http://127.0.0.1:20128',
           defaultModel: values['OMNIROUTE_DEFAULT_MODEL'] || 'auto',
         });
         values = saveEnvValues(envFilePath, {
           OMNIROUTE_API_KEY: key,
           ...(verified.ok && verified.models[0]?.id
             ? {
-                OMNIROUTE_DEFAULT_MODEL: verified.models.some(
-                  (m) => m.id === 'auto',
-                )
+                OMNIROUTE_DEFAULT_MODEL: verified.models.some((m) => m.id === 'auto')
                   ? 'auto'
                   : verified.models[0].id,
               }
@@ -171,19 +129,15 @@ async function main(): Promise<void> {
         }).state.values;
         console.log(
           verified.ok
-            ? `  -> Verified OmniRoute (${verified.models.length} models)!`
-            : `  -> Saved key (gateway check: ${verified.error})`,
+            ? `  -> Verified OmniRoute (${verified.models.length} models)`
+            : `  -> Saved key (check failed: ${verified.error})`,
         );
       }
     }
 
-    // 2. Telegram Hub
+    // 2. Telegram HITL bot
     if (!(values['TELEGRAM_BOT_TOKEN'] ?? '').trim()) {
-      console.log('\n--- 2/4 Telegram HITL Bot ---');
-      const tgToken = await askOrOpen(
-        '  Paste TELEGRAM_BOT_TOKEN (or "o" for @BotFather, Enter to skip): ',
-        'telegram-botfather',
-      );
+      const tgToken = (await rl.question('\nPaste TELEGRAM_BOT_TOKEN (Enter to skip): ')).trim();
       if (tgToken) {
         const tgRes = await verifyTelegramToken(tgToken);
         const patch: Record<string, string> = { TELEGRAM_BOT_TOKEN: tgToken };
@@ -195,69 +149,33 @@ async function main(): Promise<void> {
         values = saveEnvValues(envFilePath, patch).state.values;
         console.log(
           tgRes.ok
-            ? `  -> Verified @${tgRes.botUsername} (auto-filled chatId=${patch['TELEGRAM_ADMIN_CHAT_ID'] ?? 'send /start first'})`
+            ? `  -> Verified @${tgRes.botUsername} (chatId=${patch['TELEGRAM_ADMIN_CHAT_ID'] ?? 'send /start first'})`
             : `  -> Saved token (verify error: ${tgRes.error})`,
         );
       }
     }
 
-    // 3. Bitbucket Cloud
+    // 3. Bitbucket
     if (!(values['BITBUCKET_ACCESS_TOKEN'] ?? '').trim()) {
-      console.log('\n--- 3/4 Bitbucket Cloud ---');
-      const bbToken = await askOrOpen(
-        '  Paste BITBUCKET_ACCESS_TOKEN (or "o" for Bitbucket in Chrome, Enter to skip): ',
-        'bitbucket-tokens',
-      );
-      if (bbToken) {
-        const bbRes = await verifyBitbucketCredentials({ accessToken: bbToken });
-        const patch: Record<string, string> = {
-          BITBUCKET_ACCESS_TOKEN: bbToken,
-        };
-        if (bbRes.username) patch['BITBUCKET_USERNAME'] = bbRes.username;
-        if (bbRes.workspaces[0]?.slug) {
-          patch['BITBUCKET_WORKSPACE'] = bbRes.workspaces[0].slug;
-        }
-        values = saveEnvValues(envFilePath, patch).state.values;
-        console.log(
-          bbRes.ok
-            ? `  -> Verified Bitbucket (workspace=${patch['BITBUCKET_WORKSPACE'] ?? 'n/a'}, user=${patch['BITBUCKET_USERNAME'] ?? 'n/a'})`
-            : `  -> Saved token (verify error: ${bbRes.error})`,
-        );
+      const bbWorkspace = (await rl.question('\nEnter BITBUCKET_WORKSPACE (Enter to skip): ')).trim();
+      if (bbWorkspace) {
+        const bbToken = (await rl.question('Paste BITBUCKET_ACCESS_TOKEN: ')).trim();
+        values = saveEnvValues(envFilePath, {
+          BITBUCKET_WORKSPACE: bbWorkspace,
+          ...(bbToken ? { BITBUCKET_ACCESS_TOKEN: bbToken } : {}),
+        }).state.values;
       }
     }
 
-    // 4. Jira & Confluence
-    if (!(values['JIRA_API_TOKEN'] ?? '').trim()) {
-      console.log('\n--- 4/4 Jira & Confluence ---');
-      const jiraUrl = await askOrOpen(
-        '  Enter JIRA_URL e.g. https://org.atlassian.net (or "o" for Atlassian tokens, Enter to skip): ',
-        'atlassian-tokens',
-      );
+    // 4. Jira
+    if (!(values['JIRA_PERSONAL_TOKEN'] ?? '').trim() && !(values['JIRA_API_TOKEN'] ?? '').trim()) {
+      const jiraUrl = (await rl.question('\nEnter JIRA_URL (Enter to skip): ')).trim();
       if (jiraUrl) {
-        const jiraUser = (await rl.question('  Enter JIRA_USERNAME (email): ')).trim();
-        const jiraToken = (await rl.question('  Paste JIRA_API_TOKEN: ')).trim();
-        if (jiraUser && jiraToken) {
-          const atlRes = await verifyAtlassianCredentials({
-            url: jiraUrl,
-            username: jiraUser,
-            apiToken: jiraToken,
-            product: 'jira',
-          });
-          const normUrl = atlRes.normalizedUrl || jiraUrl;
-          values = saveEnvValues(envFilePath, {
-            JIRA_URL: normUrl,
-            JIRA_USERNAME: jiraUser,
-            JIRA_API_TOKEN: jiraToken,
-            CONFLUENCE_URL: normUrl,
-            CONFLUENCE_USERNAME: jiraUser,
-            CONFLUENCE_API_TOKEN: jiraToken,
-          }).state.values;
-          console.log(
-            atlRes.ok
-              ? `  -> Verified Atlassian (${atlRes.accountName}) & synced Confluence!`
-              : `  -> Saved Atlassian credentials (verify error: ${atlRes.error})`,
-          );
-        }
+        const jiraPat = (await rl.question('Paste JIRA_PERSONAL_TOKEN: ')).trim();
+        values = saveEnvValues(envFilePath, {
+          JIRA_URL: jiraUrl,
+          ...(jiraPat ? { JIRA_PERSONAL_TOKEN: jiraPat } : {}),
+        }).state.values;
       }
     }
 

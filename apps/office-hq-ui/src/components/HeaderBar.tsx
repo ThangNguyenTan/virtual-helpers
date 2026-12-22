@@ -1,27 +1,20 @@
-import { type HqView, useHqStore } from '../store/hqStore.js';
 import { Badge } from '@virtual-office/ui-kit';
 import {
   Compass,
   Keyboard,
   Menu,
   Moon,
-  Network,
-  Palette,
   PanelLeft,
   PanelRight,
-  Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
   Sun,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-const MENU_VIEW_LABELS: Partial<Record<HqView, string>> = {
-  architecture: 'Architecture',
-  settings: 'Environment',
-  uikit: 'UI Kit',
-};
+import { useHqStore } from '../store/hqStore.js';
 
 export function HeaderBar({
   onOpenCommandPalette,
@@ -33,8 +26,12 @@ export function HeaderBar({
   const realAgents = useHqStore((s) => s.realAgents);
   const autoRefresh = useHqStore((s) => s.autoRefresh);
   const toggleAutoRefresh = useHqStore((s) => s.toggleAutoRefresh);
-  const fetchDashboard = useHqStore((s) => s.fetchDashboard);
-  const simulateApproval = useHqStore((s) => s.simulateApproval);
+  const soundAlertsEnabled = useHqStore((s) => s.soundAlertsEnabled);
+  const toggleSoundAlerts = useHqStore((s) => s.toggleSoundAlerts);
+  const fetchRealAgents = useHqStore((s) => s.fetchRealAgents);
+  const fetchGitStatuses = useHqStore((s) => s.fetchGitStatuses);
+  const focusNextAttentionAgent = useHqStore((s) => s.focusNextAttentionAgent);
+  const openAgentChat = useHqStore((s) => s.openAgentChat);
   const lastSyncedAt = useHqStore((s) => s.lastSyncedAt);
   const error = useHqStore((s) => s.error);
   const activeView = useHqStore((s) => s.activeView);
@@ -57,9 +54,7 @@ export function HeaderBar({
 
   useEffect(() => {
     const current = document.documentElement.dataset.theme;
-    if (current === 'dark' || current === 'light') {
-      setTheme(current);
-    }
+    if (current === 'dark' || current === 'light') setTheme(current);
   }, []);
 
   const toggleTheme = () => {
@@ -70,18 +65,14 @@ export function HeaderBar({
   };
 
   useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
+    if (!menuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-      }
+      if (e.key === 'Escape') setMenuOpen(false);
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -91,9 +82,14 @@ export function HeaderBar({
     };
   }, [menuOpen]);
 
-  const workingCount = realAgents.filter(
-    (a) => a.status === 'working' || a.status === 'input',
-  ).length;
+  const workingAgents = realAgents.filter((a) => a.status === 'working');
+  const attentionAgents = realAgents.filter(
+    (a) => a.status === 'input' || a.status === 'alert',
+  );
+  const idleAgents = realAgents.filter(
+    (a) => a.status === 'idle' || a.status === 'setup',
+  );
+
   const syncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleTimeString([], {
         hour: '2-digit',
@@ -101,15 +97,13 @@ export function HeaderBar({
         second: '2-digit',
       })
     : null;
-
-  const menuActiveLabel = MENU_VIEW_LABELS[activeView];
   const needsEnvDot = Boolean(envState && !envState.exists);
 
   return (
     <header id="vh-top-nav" className="vo-header-glass sticky top-0 z-30 h-14">
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-5">
         {/* Left: Sessions Toggle + Wordmark */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={toggleDeckSidebar}
@@ -119,7 +113,7 @@ export function HeaderBar({
             className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
               deckSidebarOpen
                 ? 'vo-hud-active'
-                : 'vo-control text-[#a9bddb] hover:text-white'
+                : 'vo-control text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
             }`}
           >
             <PanelLeft className="h-4 w-4 stroke-[1.75]" />
@@ -136,48 +130,120 @@ export function HeaderBar({
               height={22}
               className="h-[22px] w-[22px] shrink-0 rounded-[5px]"
             />
-            <span className="vo-display text-base font-bold tracking-wide text-[#f9fafb]">
+            <span className="vo-display text-base font-bold tracking-wide text-[var(--vo-ink)]">
               Virtual Helpers
             </span>
           </button>
         </div>
 
-        {/* Center: Clean on Office, Back-to-Office pill on sub-views */}
-        {activeView !== 'office' ? (
+        {/* Center: Live Squad Telemetry Pill (Office) OR Back to Office (Settings) */}
+        {activeView === 'office' ? (
+          <div className="hidden items-center overflow-hidden rounded-lg border border-[var(--vo-border)] bg-[var(--vo-surface-inset)] p-1 sm:inline-flex">
+            <button
+              type="button"
+              onClick={() => {
+                if (workingAgents[0]) void openAgentChat(workingAgents[0].id);
+              }}
+              disabled={workingAgents.length === 0}
+              title="Jump to a working champion"
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-s-md px-3 text-[11px] font-semibold tracking-wider text-[var(--vo-success)] uppercase transition hover:bg-[var(--vo-control-hover)] disabled:cursor-default disabled:opacity-60"
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full bg-[var(--vo-success)] ${
+                  workingAgents.length > 0 ? 'animate-pulse' : ''
+                }`}
+              />
+              <span>Working</span>
+              <span className="font-mono text-[var(--vo-ink)] tabular-nums">
+                {workingAgents.length}
+              </span>
+            </button>
+            <span className="h-4 w-px bg-[var(--vo-border)]" />
+            <button
+              type="button"
+              onClick={focusNextAttentionAgent}
+              disabled={attentionAgents.length === 0}
+              title="Jump to next session needing input or fixing error (Alt+N)"
+              className={`inline-flex h-7 cursor-pointer items-center gap-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase transition hover:bg-[var(--vo-control-hover)] disabled:cursor-default disabled:opacity-60 ${
+                attentionAgents.length > 0 ? 'text-[var(--vo-warning)]' : 'text-[var(--vo-ink-muted)]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  attentionAgents.length > 0
+                    ? 'animate-pulse bg-[var(--vo-warning)]'
+                    : 'bg-[var(--vo-ink-faint)]'
+                }`}
+              />
+              <span>Needs Input</span>
+              <span className="font-mono text-[var(--vo-ink)] tabular-nums">
+                {attentionAgents.length}
+              </span>
+            </button>
+            <span className="h-4 w-px bg-[var(--vo-border)]" />
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-e-md px-3 text-[11px] font-semibold tracking-wider text-[var(--vo-ink-muted)] uppercase">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#4156f6]" />
+              <span>Idle</span>
+              <span className="font-mono text-[var(--vo-ink)] tabular-nums">
+                {idleAgents.length}
+              </span>
+            </span>
+          </div>
+        ) : (
           <button
             type="button"
             onClick={() => setActiveView('office')}
-            className="vo-hud-glass cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#f9fafb] uppercase transition-colors duration-150 hover:bg-white/10"
+            className="vo-control cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[var(--vo-ink)] uppercase transition hover:bg-[var(--vo-control-hover)]"
           >
             Back to Office
           </button>
-        ) : (
-          <div />
         )}
 
-        {/* Right: Quiet Utility Controls */}
+        {/* Right: Quick Developer Controls */}
         <div className="flex items-center gap-2">
-          {workingCount > 0 ? (
-            <button
-              type="button"
-              onClick={toggleDeckSidebar}
-              title="Toggle live sessions sidebar (Ctrl+B)"
-              className="vo-control hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#16a34a] transition-colors duration-150 xl:inline-flex"
-            >
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16a34a]" />
-              <span className="tabular-nums">{workingCount} working</span>
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="vo-control hidden h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] md:inline-flex"
+            className="vo-control hidden h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium text-[var(--vo-ink-secondary)] transition hover:text-[var(--vo-ink)] md:inline-flex"
           >
-            <Search className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+            <Search className="h-3.5 w-3.5 stroke-[1.75] text-[var(--vo-brand)]" />
             <span>Search</span>
-            <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-[#737373]">
+            <kbd className="rounded bg-[var(--vo-surface-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vo-ink-muted)]">
               Ctrl K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView(activeView === 'settings' ? 'office' : 'settings')}
+            aria-label={activeView === 'settings' ? 'Back to Office' : 'Open Environment Settings'}
+            title={activeView === 'settings' ? 'Back to Office' : 'Environment (.env) Settings'}
+            className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+              activeView === 'settings'
+                ? 'vo-hud-active'
+                : 'vo-control text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4 stroke-[1.75]" />
+            {needsEnvDot ? (
+              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vo-warning)]" />
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSoundAlerts}
+            aria-label={soundAlertsEnabled ? 'Mute completion chimes' : 'Enable completion chimes'}
+            title={soundAlertsEnabled ? 'Mute chime alerts' : 'Enable chime alerts'}
+            className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
+              soundAlertsEnabled ? 'text-[var(--vo-brand)]' : 'text-[var(--vo-ink-faint)] hover:text-[var(--vo-ink)]'
+            }`}
+          >
+            {soundAlertsEnabled ? (
+              <Volume2 className="h-4 w-4 stroke-[1.75]" />
+            ) : (
+              <VolumeX className="h-4 w-4 stroke-[1.75]" />
+            )}
           </button>
 
           <button
@@ -185,12 +251,12 @@ export function HeaderBar({
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
+            className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--vo-ink-muted)] transition hover:text-[var(--vo-ink)]"
           >
             {theme === 'dark' ? (
-              <Sun className="h-4 w-4 stroke-[1.5]" />
+              <Sun className="h-4 w-4 stroke-[1.75]" />
             ) : (
-              <Moon className="h-4 w-4 stroke-[1.5]" />
+              <Moon className="h-4 w-4 stroke-[1.75]" />
             )}
           </button>
 
@@ -203,7 +269,7 @@ export function HeaderBar({
             className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
               chatDrawerOpen
                 ? 'vo-hud-active'
-                : 'vo-control text-[#a9bddb] hover:text-white'
+                : 'vo-control text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
             }`}
           >
             <PanelRight className="h-4 w-4 stroke-[1.75]" />
@@ -215,65 +281,23 @@ export function HeaderBar({
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-label="Open Studio Menu"
-              className="vo-control inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
+              className="vo-control inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-[var(--vo-ink-secondary)] transition hover:text-[var(--vo-ink)]"
             >
-              <Menu className="h-4 w-4 stroke-[1.5] text-[#737373]" />
-              {menuActiveLabel ? (
-                <span className="hidden lg:inline">{menuActiveLabel}</span>
-              ) : null}
+              <Menu className="h-4 w-4 stroke-[1.75] text-[var(--vo-ink-muted)]" />
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   error
-                    ? 'bg-[#dc2626]'
+                    ? 'bg-[var(--vo-danger)]'
                     : needsEnvDot
-                      ? 'bg-[#d97706]'
-                      : 'bg-[#16a34a]'
+                      ? 'bg-[var(--vo-warning)]'
+                      : 'bg-[var(--vo-success)]'
                 }`}
               />
             </button>
 
             {menuOpen ? (
-              <div className="vo-shadow-float absolute right-0 mt-2 w-64 overflow-hidden rounded-xl bg-white py-2">
-                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
-                  System
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveView('architecture');
-                    setMenuOpen(false);
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Network className="h-4 w-4 stroke-[1.5] text-[#737373]" />
-                    Architecture
-                  </span>
-                  {activeView === 'architecture' ? (
-                    <Badge tone="brand">Active</Badge>
-                  ) : null}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveView('uikit');
-                    setMenuOpen(false);
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Palette className="h-4 w-4 stroke-[1.5] text-[#737373]" />
-                    UI Kit
-                  </span>
-                  {activeView === 'uikit' ? (
-                    <Badge tone="brand">Active</Badge>
-                  ) : null}
-                </button>
-
-                <div className="my-1.5" />
-
-                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
+              <div className="vo-shadow-float absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] py-2 text-[var(--vo-ink)]">
+                <div className="px-4 py-1.5 text-[11px] font-semibold tracking-wider text-[var(--vo-ink-faint)] uppercase">
                   Configuration
                 </div>
                 <button
@@ -282,10 +306,10 @@ export function HeaderBar({
                     setActiveView('settings');
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <SlidersHorizontal className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                    <SlidersHorizontal className="h-4 w-4 stroke-[1.5] text-[var(--vo-brand)]" />
                     Environment (.env)
                   </span>
                   {needsEnvDot ? (
@@ -295,9 +319,9 @@ export function HeaderBar({
                   ) : null}
                 </button>
 
-                <div className="my-1.5" />
+                <div className="my-1.5 border-t border-[var(--vo-border)]" />
 
-                <div className="px-4 py-1.5 text-xs font-medium text-[#737373]">
+                <div className="px-4 py-1.5 text-[11px] font-semibold tracking-wider text-[var(--vo-ink-faint)] uppercase">
                   Controls
                 </div>
                 <button
@@ -307,31 +331,15 @@ export function HeaderBar({
                     setTourActive(true);
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]"
                 >
-                  <Compass className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                  <Compass className="h-4 w-4 stroke-[1.5] text-[var(--vo-ink-muted)]" />
                   Guided Tour
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (activeView !== 'office' && activeView !== 'operations') {
-                      setActiveView('operations');
-                    }
-                    void simulateApproval();
-                    setMenuOpen(false);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
-                >
-                  <Plus className="h-4 w-4 stroke-[1.5] text-[#737373]" />
-                  Simulate HITL Action
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleAutoRefresh();
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                  onClick={toggleAutoRefresh}
+                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]"
                 >
                   <span>Auto-Poll (5s)</span>
                   <Badge tone={autoRefresh ? 'success' : 'neutral'}>
@@ -341,15 +349,14 @@ export function HeaderBar({
                 <button
                   type="button"
                   onClick={() => {
-                    void fetchDashboard();
+                    void fetchRealAgents();
+                    void fetchGitStatuses();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <RefreshCw className="h-4 w-4 stroke-[1.5] text-[#737373]" />
-                    Refresh SQLite
-                  </span>
+                  <RefreshCw className="h-4 w-4 stroke-[1.5] text-[var(--vo-ink-muted)]" />
+                  Refresh Sessions &amp; Git
                 </button>
                 {onOpenShortcuts ? (
                   <button
@@ -358,25 +365,25 @@ export function HeaderBar({
                       setMenuOpen(false);
                       onOpenShortcuts();
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs font-normal text-[#171717] hover:bg-[#F4F4F5]"
+                    className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-xs text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <Keyboard className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+                      <Keyboard className="h-4 w-4 stroke-[1.5] text-[var(--vo-ink-muted)]" />
                       Keyboard Shortcuts
                     </span>
-                    <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-[#737373]">
+                    <kbd className="rounded bg-[var(--vo-surface-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vo-brand)]">
                       ?
                     </kbd>
                   </button>
                 ) : null}
 
-                <div className="mt-1.5 flex items-center justify-between bg-[#F4F4F5] px-4 py-2.5">
+                <div className="mt-1.5 flex items-center justify-between bg-[var(--vo-surface-inset)] px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <Badge tone={error ? 'danger' : 'success'} dot>
-                      {error ? 'API Offline' : 'SQLite Live'}
+                      {error ? 'Offline' : 'Live'}
                     </Badge>
                     {syncedLabel ? (
-                      <span className="font-mono text-[10px] text-[#737373] tabular-nums">
+                      <span className="font-mono text-[10px] text-[var(--vo-ink-muted)] tabular-nums">
                         {syncedLabel}
                       </span>
                     ) : null}
@@ -387,7 +394,7 @@ export function HeaderBar({
                       setMenuOpen(false);
                       onOpenCommandPalette();
                     }}
-                    className="cursor-pointer font-mono text-[11px] font-medium text-[#737373] hover:text-[#171717]"
+                    className="cursor-pointer font-mono text-[11px] font-medium text-[var(--vo-brand)] hover:text-[var(--vo-ink)]"
                   >
                     Ctrl+K
                   </button>

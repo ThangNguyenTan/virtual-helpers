@@ -6,10 +6,7 @@ export type EnvGroupId =
   | 'omniroute'
   | 'telegram'
   | 'bitbucket'
-  | 'atlassian'
-  | 'code-runner'
-  | 'comms-bridge'
-  | 'media-worker';
+  | 'atlassian';
 
 export type EnvPhase = 1 | 2 | 3;
 
@@ -71,27 +68,6 @@ export const ENV_GROUPS: EnvGroupMeta[] = [
     description:
       'Credentials passed to the Atlassian MCP server in mcp.json (optional).',
   },
-  {
-    id: 'code-runner',
-    title: 'Code Runner Worker',
-    phase: 2,
-    description:
-      'Isolated Git worktree + Claude Code CLI worker configuration.',
-  },
-  {
-    id: 'comms-bridge',
-    title: 'Comms Bridge',
-    phase: 2,
-    description:
-      'Telegram MTProto userbot (GramJS) plus Zalo & Messenger read-and-draft webhooks.',
-  },
-  {
-    id: 'media-worker',
-    title: 'Media Worker',
-    phase: 3,
-    description:
-      'Local folder watcher, auto-editor, faster-whisper, and FFmpeg 9:16 renderer.',
-  },
 ];
 
 function envField(
@@ -142,30 +118,6 @@ export const ENV_VAR_CATALOG: EnvFieldMeta[] = [
   envField('CONFLUENCE_PERSONAL_TOKEN', 'atlassian', 1, 'Confluence Personal Access Token (PAT)', 'Personal Access Token for Confluence Server / Data Center.', 'Open Confluence Profile -> Personal Access Tokens -> Create token.', '', 'Confluence Data Center PAT', { secret: true }),
   envField('CONFLUENCE_USERNAME', 'atlassian', 1, 'Confluence Username / Email', 'Atlassian account email for Confluence MCP.', 'Same Atlassian login email.', '', 'you@company.com'),
   envField('CONFLUENCE_API_TOKEN', 'atlassian', 1, 'Confluence API Token', 'Atlassian API token for Confluence MCP.', 'Can reuse the same token from id.atlassian.com.', '', 'ATATT3x...', { secret: true }),
-
-  envField('REDIS_URL', 'code-runner', 2, 'Redis URL', 'Optional local Redis connection for BullMQ job queues.', 'Start local Redis via "docker compose up -d" (docker-compose.yml).', 'redis://127.0.0.1:6379', 'redis://127.0.0.1:6379'),
-  envField('WORKTREE_BASE_DIR', 'code-runner', 2, 'Worktree Base Directory', 'Directory where isolated git worktree checkouts are created.', 'Keep inside workspace (.worktrees is already gitignored).', './.worktrees', 'C:/VirtualHelpers/.worktrees'),
-  envField('CLAUDE_CLI_BIN', 'code-runner', 2, 'Claude CLI Binary', 'Command or path for invoking Claude Code CLI (`claude -p`).', 'Verify "claude --version" works in your terminal.', 'claude', 'claude'),
-
-  envField('TELEGRAM_API_ID', 'comms-bridge', 2, 'Telegram API ID (MTProto)', 'Numeric App api_id for GramJS personal inbox userbot.', 'Sign in at https://my.telegram.org -> API development tools.', '', '12345678'),
-  envField('TELEGRAM_API_HASH', 'comms-bridge', 2, 'Telegram API Hash (MTProto)', 'App api_hash for GramJS personal inbox userbot.', 'From https://my.telegram.org -> API development tools.', '', '0123456789abcdef...', { secret: true }),
-  envField('TELEGRAM_SESSION_STRING', 'comms-bridge', 2, 'Telegram Session String', 'Saved GramJS session string to avoid re-authenticating on restart.', 'Generated during your first interactive GramJS login.', '', '1BVtsOH...', { secret: true }),
-  envField('ZALO_WEBHOOK_SECRET', 'comms-bridge', 2, 'Zalo Webhook Secret', 'OA Secret Key used to verify incoming Zalo webhook payloads.', 'From https://developers.zalo.me -> your App -> Webhook settings.', '', 'oa_secret_...', { secret: true }),
-  envField('MESSENGER_VERIFY_TOKEN', 'comms-bridge', 2, 'Messenger Verify Token', 'Custom verification token matched during Meta webhook setup.', 'Click Generate, then paste the exact same token into Meta Developers.', '', 'random-verify-token', { secret: true, generatable: true }),
-  envField('MESSENGER_APP_SECRET', 'comms-bridge', 2, 'Messenger App Secret', 'Meta App Secret used to validate X-Hub-Signature-256.', 'From https://developers.facebook.com -> App Settings -> Basic.', '', 'a1b2c3d4...', { secret: true }),
-  envField('COMMS_BRIDGE_PORT', 'comms-bridge', 2, 'Comms Bridge Port', 'Local HTTP port for the Zalo/Messenger webhook receiver.', 'Default is 4200.', '4200', '4200'),
-  envField('COMMS_DIGEST_CRON', 'comms-bridge', 2, 'Comms Digest Cron', '5-field cron schedule for comms triage digests.', 'Default "0 9,18 * * *" runs at 9:00 AM and 6:00 PM daily.', '0 9,18 * * *', '0 9,18 * * *'),
-  envField('OUTLOOK_SYNC_ENABLED', 'comms-bridge', 2, 'Outlook Jira/Bitbucket Sync', 'Read-only local Classic Outlook COM scan for Jira & Bitbucket notification emails.', 'Set true to allow HQ Control Room to pull notifications from Classic Outlook.', 'true', 'true', { options: ['true', 'false'] }),
-  envField('OUTLOOK_POLL_FOLDERS', 'comms-bridge', 2, 'Outlook Folders to Scan', 'Comma-separated Outlook folders (Inbox + Jira/Bitbucket subfolders are scanned automatically).', 'Default: Inbox.', 'Inbox', 'Inbox'),
-  envField('OUTLOOK_FILTER_DOMAINS', 'comms-bridge', 2, 'Outlook Notification Filter Terms', 'Comma-separated domains or keywords used to classify Jira & Bitbucket emails.', 'Default: jira.schwarz,bitbucket.mgm-tp.com,jira,bitbucket', 'jira.schwarz,bitbucket.mgm-tp.com,jira,bitbucket', 'jira.schwarz,bitbucket.mgm-tp.com,jira,bitbucket'),
-  envField('OUTLOOK_WEBMAIL_URL', 'comms-bridge', 2, 'Outlook Webmail (OWA) URL', 'Corporate Outlook Web Access URL used for quick-open links in the HQ Inbox and Setup Wizard.', 'Example: https://webmail.mgm-tp.com', 'https://webmail.mgm-tp.com', 'https://webmail.mgm-tp.com'),
-  envField('OUTLOOK_POLL_INTERVAL_MS', 'comms-bridge', 2, 'Outlook Auto-Sync Interval (ms)', 'Background Classic Outlook polling interval in milliseconds (default 300000 = 5 min; 0 disables background polling).', 'Milliseconds >= 30000, or 0 to disable automatic background sync.', '300000', '300000'),
-
-  envField('MEDIA_INBOX_DIR', 'media-worker', 3, 'Media Inbox Directory', 'Local folder watched for raw incoming video files.', 'Drop raw MP4/MOV clips here for automatic processing.', './media/inbox', 'C:/VirtualHelpers/media/inbox'),
-  envField('MEDIA_OUTPUT_DIR', 'media-worker', 3, 'Media Output Directory', 'Destination folder for cleaned clips, subtitles, and 9:16 renders.', 'Outputs are staged here before HITL publish approval.', './media/output', 'C:/VirtualHelpers/media/output'),
-  envField('AUTO_EDITOR_BIN', 'media-worker', 3, 'auto-editor Binary', 'Command or path to auto-editor for silence removal.', 'Install via "pip install auto-editor" or "uv tool install auto-editor".', 'auto-editor', 'auto-editor'),
-  envField('FASTER_WHISPER_MODEL', 'media-worker', 3, 'faster-whisper Model', 'Offline Whisper transcription model size.', 'Use "base" or "small" on CPU; "large-v3" if you have a GPU.', 'base', 'base', { options: ['tiny', 'base', 'small', 'medium', 'large-v3'] }),
-  envField('FFMPEG_BIN', 'media-worker', 3, 'FFmpeg Binary', 'Command or path to FFmpeg for 9:16 vertical caption rendering.', 'On Windows: "winget install Gyan.FFmpeg" then verify "ffmpeg -version".', 'ffmpeg', 'ffmpeg'),
 ];
 
 const CATALOG_KEYS = new Set(ENV_VAR_CATALOG.map((item) => item.key));

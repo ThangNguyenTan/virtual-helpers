@@ -5,8 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { openDatabase } from '@virtual-office/shared-db';
 import { config as loadDotenv } from 'dotenv';
 import { createHqApiServer } from './app.js';
-import { findWorkspaceRoot, readEnvState } from './env-store.js';
-import { syncOutlookNotificationsToDb } from './outlook-sync.js';
+import { findWorkspaceRoot } from './env-store.js';
 
 const workspaceRoot = findWorkspaceRoot();
 const envFilePath = path.join(workspaceRoot, '.env');
@@ -31,48 +30,6 @@ const server = createHqApiServer(db, {
   staticDir,
   envFilePath,
 });
-
-let outlookBootTimer: ReturnType<typeof setTimeout> | null = null;
-let outlookPollTimer: ReturnType<typeof setInterval> | null = null;
-let outlookPollInFlight = false;
-
-async function runOutlookPoll() {
-  if (outlookPollInFlight) {
-    return;
-  }
-  const saved = readEnvState(envFilePath).values;
-  if (saved['OUTLOOK_SYNC_ENABLED'] === 'false') {
-    return;
-  }
-
-  const filterTerms = (
-    saved['OUTLOOK_FILTER_DOMAINS'] ??
-    'jira.schwarz,bitbucket.mgm-tp.com,jira,bitbucket'
-  )
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  outlookPollInFlight = true;
-  try {
-    const res = await syncOutlookNotificationsToDb(db, { filterTerms });
-    if (res.ok) {
-      console.log(
-        `[office-hq-api] Outlook sync: ${res.totalMatched} synced (${res.generalCount} mail, ${res.jiraCount} Jira, ${res.bitbucketCount} Bitbucket)`,
-      );
-    } else {
-      console.warn(
-        `[office-hq-api] Outlook sync skipped/error: ${res.error ?? 'unknown error'}`,
-      );
-    }
-  } catch (err) {
-    console.warn(
-      `[office-hq-api] Outlook sync skipped/error: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    outlookPollInFlight = false;
-  }
-}
 
 const extraPorts = (process.env.HQ_EXTRA_PORTS ?? '')
   .split(',')
@@ -102,35 +59,9 @@ server.listen(port, host, () => {
     });
     extraServers.push(extra);
   }
-
-  if (process.platform === 'win32') {
-    const saved = readEnvState(envFilePath).values;
-    const rawInterval = Number(
-      saved['OUTLOOK_POLL_INTERVAL_MS'] ?? '300000',
-    );
-    if (Number.isFinite(rawInterval) && rawInterval > 0) {
-      const intervalMs = Math.max(30000, rawInterval);
-      outlookBootTimer = setTimeout(() => {
-        void runOutlookPoll();
-      }, 3000);
-      outlookBootTimer.unref();
-      outlookPollTimer = setInterval(() => {
-        void runOutlookPoll();
-      }, intervalMs);
-      outlookPollTimer.unref();
-    }
-  }
 });
 
 const shutdown = () => {
-  if (outlookBootTimer) {
-    clearTimeout(outlookBootTimer);
-    outlookBootTimer = null;
-  }
-  if (outlookPollTimer) {
-    clearInterval(outlookPollTimer);
-    outlookPollTimer = null;
-  }
   for (const extra of extraServers) {
     extra.close();
   }

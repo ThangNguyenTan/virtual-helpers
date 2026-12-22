@@ -2,10 +2,10 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { type ToastTone, useHqStore } from '../store/hqStore.js';
 
 const TONE_STYLE: Record<ToastTone, { icon: typeof Info; cls: string }> = {
-  success: { icon: CheckCircle2, cls: 'text-[#67e97b]' },
-  warning: { icon: AlertCircle, cls: 'text-[#e9c84e]' },
-  danger: { icon: AlertCircle, cls: 'text-[#ea6e53]' },
-  info: { icon: Info, cls: 'text-[#56eaff]' },
+  success: { icon: CheckCircle2, cls: 'text-[var(--vo-success)]' },
+  warning: { icon: AlertCircle, cls: 'text-[var(--vo-warning)]' },
+  danger: { icon: AlertCircle, cls: 'text-[var(--vo-danger)]' },
+  info: { icon: Info, cls: 'text-[var(--vo-brand)]' },
 };
 
 export function ToastStack() {
@@ -24,7 +24,7 @@ export function ToastStack() {
         return (
           <div
             key={t.id}
-            className="vo-shadow-float pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 text-xs font-medium text-[#171717]"
+            className="vo-shadow-float pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--vo-ink)]"
           >
             <Icon className={`h-4 w-4 shrink-0 ${cls}`} />
             <span className="flex-1">{t.message}</span>

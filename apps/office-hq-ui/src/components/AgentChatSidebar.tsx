@@ -5,9 +5,10 @@ import {
   type AgyTranscriptEntryDto,
   CHAMPION_ASSET_VERSION,
   LOL_CHAMPIONS,
+  type WorkspaceGitDiffDto,
   useHqStore,
 } from '../store/hqStore.js';
-import { MarkdownContent } from '@virtual-office/ui-kit';
+import { CodeDiffView, MarkdownContent } from '@virtual-office/ui-kit';
 import {
   AlertCircle,
   ArrowDown,
@@ -17,10 +18,13 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Code2,
   Copy,
   Eye,
   EyeOff,
   FileText,
+  FolderOpen,
+  GitBranch,
   Globe,
   ListChecks,
   Loader2,
@@ -42,7 +46,9 @@ const QUICK_DEV_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
   { label: '/status', prompt: 'Summarize current git status & recent changes' },
   { label: '/diff', prompt: 'Inspect current git diff for bugs or edge cases' },
   { label: '/tests', prompt: 'Run typecheck and tests and report any failures' },
+  { label: '/fix', prompt: 'Investigate and fix the most recent error or failing test' },
   { label: '/review', prompt: 'Review the current implementation for simplification opportunities' },
+  { label: '/commit', prompt: 'Prepare a clean commit message following repo conventions and commit staged changes' },
 ];
 
 function formatCompactTokens(n: number): string {
@@ -257,19 +263,43 @@ function SystemEventRow({ entry }: { entry: AgyTranscriptEntryDto }) {
 const TranscriptEntryRow = memo(function TranscriptEntryRow({
   entry,
   showToolsAndThinking,
+  onCopy,
+  onReusePrompt,
 }: {
   entry: AgyTranscriptEntryDto;
   showToolsAndThinking: boolean;
+  onCopy: (text: string) => void;
+  onReusePrompt: (text: string) => void;
 }) {
   if (entry.kind === 'user') {
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="group flex flex-col items-end gap-1">
         <div className="vo-btn-primary max-w-[92%] rounded-xl rounded-br-sm px-3.5 py-2.5 text-xs leading-relaxed">
-          <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] opacity-70">
-            <span>&gt;</span>
-            <span>#{entry.stepIndex}</span>
-            <span>·</span>
-            <span>{formatTime(entry.createdAt)}</span>
+          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[11px] opacity-75">
+            <span className="inline-flex items-center gap-1.5">
+              <span>&gt;</span>
+              <span>#{entry.stepIndex}</span>
+              <span>·</span>
+              <span>{formatTime(entry.createdAt)}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+              <button
+                type="button"
+                onClick={() => onReusePrompt(entry.content)}
+                title="Load prompt into composer"
+                className="cursor-pointer rounded px-1 hover:bg-white/20"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => onCopy(entry.content)}
+                title="Copy prompt"
+                className="cursor-pointer rounded px-1 hover:bg-white/20"
+              >
+                <Copy className="h-2.5 w-2.5" />
+              </button>
+            </span>
           </div>
           <div className="whitespace-pre-wrap">{entry.content}</div>
         </div>
@@ -334,7 +364,15 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
       ) : null}
 
       {entry.content ? (
-        <div className="vo-shadow-card rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-xs text-[#191919]">
+        <div className="vo-shadow-card group relative rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-xs text-[#191919]">
+          <button
+            type="button"
+            onClick={() => onCopy(entry.content)}
+            title="Copy message"
+            className="absolute top-2 right-2 cursor-pointer rounded bg-[var(--vo-control-bg)] p-1 text-[var(--vo-ink-muted)] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)]"
+          >
+            <Copy className="h-3 w-3" />
+          </button>
           <MarkdownContent content={entry.content} />
         </div>
       ) : null}
@@ -344,6 +382,7 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
 
 export function AgentChatSidebar() {
   const realAgents = useHqStore((s) => s.realAgents);
+  const gitStatuses = useHqStore((s) => s.gitStatuses);
   const selectedVillageAgentId = useHqStore((s) => s.selectedVillageAgentId);
   const chatDrawerOpen = useHqStore((s) => s.chatDrawerOpen);
   const agentChatMessages = useHqStore((s) => s.agentChatMessages);
@@ -354,15 +393,19 @@ export function AgentChatSidebar() {
   const agyTranscriptLimits = useHqStore((s) => s.agyTranscriptLimits);
   const agyActiveTurns = useHqStore((s) => s.agyActiveTurns);
   const agyPendingPrompts = useHqStore((s) => s.agyPendingPrompts);
+  const agyStreamConnected = useHqStore((s) => s.agyStreamConnected);
+  const transcriptSearchNonce = useHqStore((s) => s.transcriptSearchNonce);
   const closeAgentChat = useHqStore((s) => s.closeAgentChat);
   const sendVillageAgentMessage = useHqStore((s) => s.sendVillageAgentMessage);
   const cancelAgyTurn = useHqStore((s) => s.cancelAgyTurn);
   const fetchAgyTranscript = useHqStore((s) => s.fetchAgyTranscript);
+  const fetchWorkspaceGitDiff = useHqStore((s) => s.fetchWorkspaceGitDiff);
   const applyAgyTranscriptStream = useHqStore((s) => s.applyAgyTranscriptStream);
   const setAgyTurnState = useHqStore((s) => s.setAgyTurnState);
   const setAgyStreamConnected = useHqStore((s) => s.setAgyStreamConnected);
   const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
   const setVillageAgentSprite = useHqStore((s) => s.setVillageAgentSprite);
+  const openWorkspaceTool = useHqStore((s) => s.openWorkspaceTool);
   const pushToast = useHqStore((s) => s.pushToast);
 
   const [draft, setDraft] = useState('');
@@ -371,6 +414,10 @@ export function AgentChatSidebar() {
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [transcriptQuery, setTranscriptQuery] = useState('');
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [gitDiff, setGitDiff] = useState<WorkspaceGitDiffDto | null>(null);
+  const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const [isScrolledUp, setIsScrolledUp] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -378,6 +425,8 @@ export function AgentChatSidebar() {
   const skipBlurSaveRef = useRef(false);
   const champPickerRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const pinnedToBottomRef = useRef(true);
   const programmaticScrollRef = useRef(false);
 
@@ -409,6 +458,21 @@ export function AgentChatSidebar() {
   const workspaceName = workspaceDir
     ? workspaceDir.split(/[\\/]/).filter(Boolean).pop() ?? workspaceDir
     : null;
+  const gitStatus = workspaceDir ? gitStatuses[workspaceDir] : undefined;
+
+  const copyTranscriptMarkdown = () => {
+    const entries = transcript?.entries ?? [];
+    if (entries.length === 0) {
+      pushToast('No transcript entries to copy', 'info');
+      return;
+    }
+    const md = entries
+      .filter((e) => e.kind === 'user' || e.kind === 'assistant')
+      .map((e) => `### ${e.kind === 'user' ? 'User' : agent?.name ?? 'Assistant'} (#${e.stepIndex})\n\n${e.content}`)
+      .join('\n\n---\n\n');
+    void navigator.clipboard?.writeText(md);
+    pushToast('Copied transcript Markdown', 'success');
+  };
 
   // Use transcript.jsonl as the single authoritative 2-way timeline when available
   const fallbackLocalMessages = useMemo(() => {
@@ -416,13 +480,41 @@ export function AgentChatSidebar() {
     return sqliteMessages;
   }, [sqliteMessages, transcript?.exists]);
 
-  // Reset scroll, rename & champion picker state when switching agents or opening drawer
+  const streamConnected = convId ? Boolean(agyStreamConnected[convId]) : false;
+  const userPromptHistory = useMemo(
+    () =>
+      (transcript?.entries ?? [])
+        .filter((e) => e.kind === 'user' && e.content.trim().length > 0)
+        .map((e) => e.content.trim())
+        .reverse(),
+    [transcript?.entries],
+  );
+
+  const loadGitDiff = async () => {
+    if (!workspaceDir) return;
+    setDiffLoading(true);
+    const data = await fetchWorkspaceGitDiff(workspaceDir);
+    setGitDiff(data);
+    setDiffLoading(false);
+  };
+
+  useEffect(() => {
+    if (transcriptSearchNonce > 0 && chatDrawerOpen) {
+      setSearchOpen(true);
+      setTimeout(() => searchInputRef.current?.focus(), 10);
+    }
+  }, [transcriptSearchNonce, chatDrawerOpen]);
+
+  // Reset scroll, rename, diff & champion picker state when switching agents or opening drawer
   useEffect(() => {
     if (chatDrawerOpen) {
       pinnedToBottomRef.current = true;
     }
     setEditingName(false);
     setChampPickerOpen(false);
+    setDiffOpen(false);
+    setGitDiff(null);
+    setHistoryIdx(-1);
   }, [agent?.id, chatDrawerOpen]);
 
   // Close champion picker on outside click or Escape
@@ -551,11 +643,29 @@ export function AgentChatSidebar() {
   };
 
   const handleSend = async (text = draft) => {
-    const trimmed = text.trim();
+    let trimmed = text.trim();
     if (!trimmed || agentChatSending) return;
+    const slashMatch = QUICK_DEV_PROMPTS.find(
+      (chip) => chip.label.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (slashMatch) {
+      trimmed = slashMatch.prompt;
+    }
     if (text === draft) setDraft('');
+    setHistoryIdx(-1);
     pinnedToBottomRef.current = true;
     await sendVillageAgentMessage(agent.id, trimmed);
+  };
+
+  const handleCopyText = (text: string) => {
+    void navigator.clipboard?.writeText(text);
+    pushToast('Copied to clipboard', 'info');
+  };
+
+  const handleReusePrompt = (text: string) => {
+    setDraft(text);
+    setHistoryIdx(-1);
+    composerRef.current?.focus();
   };
 
   const startEditingName = () => {
@@ -581,7 +691,7 @@ export function AgentChatSidebar() {
 
   return (
     <aside
-      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col border-l border-white/12 ${
+      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col border-l border-[var(--vo-border)] ${
         expandedWidth ? 'w-[680px]' : 'w-[464px]'
       }`}
       aria-label="Antigravity Session Terminal"
@@ -607,8 +717,8 @@ export function AgentChatSidebar() {
                 />
               </button>
               {champPickerOpen ? (
-                <div className="vo-shadow-float absolute top-11 left-0 z-40 w-72 rounded-xl border border-white/15 bg-[#1b2a41]/95 p-2 backdrop-blur-[8px]">
-                  <div className="vo-display px-2 py-1 text-[11px] font-bold text-[#a9bddb]">
+                <div className="vo-shadow-float absolute top-11 left-0 z-40 w-72 rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-2">
+                  <div className="vo-display px-2 py-1 text-[11px] font-bold text-[var(--vo-ink-muted)]">
                     Chibi Champions (10)
                   </div>
                   <div className="mt-1 grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto">
@@ -805,6 +915,86 @@ export function AgentChatSidebar() {
                   </span>
                 ) : null}
                 {convId ? (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      streamConnected
+                        ? 'bg-[var(--vo-success-soft)] text-[var(--vo-success)]'
+                        : 'bg-[var(--vo-control-bg)] text-[var(--vo-ink-muted)]'
+                    }`}
+                    title={streamConnected ? 'Real-time SSE connected' : 'Connecting to SSE stream'}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        streamConnected ? 'bg-[var(--vo-success)]' : 'bg-[var(--vo-ink-faint)]'
+                      }`}
+                    />
+                    {streamConnected ? 'Live' : 'Sync'}
+                  </span>
+                ) : null}
+                {gitStatus && workspaceDir ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !diffOpen;
+                      setDiffOpen(next);
+                      if (next) void loadGitDiff();
+                    }}
+                    title="Click to inspect inline git diff"
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition ${
+                      diffOpen
+                        ? 'bg-[#4156f6] text-white'
+                        : 'bg-[var(--vo-surface-inset)] text-[var(--vo-brand)] hover:bg-[var(--vo-control-hover)]'
+                    }`}
+                  >
+                    <GitBranch className="h-2.5 w-2.5" />
+                    {gitStatus.branch}
+                    {gitStatus.dirtyCount > 0 ? (
+                      <span className={diffOpen ? 'text-[#fae7a3]' : 'text-[var(--vo-warning)]'}>
+                        ({gitStatus.dirtyCount}M)
+                      </span>
+                    ) : null}
+                  </button>
+                ) : null}
+                {workspaceDir ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void openWorkspaceTool(workspaceDir, 'vscode')}
+                      title="Open workspace in VS Code"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                    >
+                      <Code2 className="h-2.5 w-2.5" />
+                      <span>Code</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void openWorkspaceTool(workspaceDir, 'terminal')}
+                      title="Open Windows Terminal in workspace"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                    >
+                      <Terminal className="h-2.5 w-2.5" />
+                      <span>Term</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void openWorkspaceTool(workspaceDir, 'explorer')}
+                      title="Reveal folder in Explorer"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                    >
+                      <FolderOpen className="h-2.5 w-2.5" />
+                    </button>
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={copyTranscriptMarkdown}
+                  title="Copy conversation as Markdown"
+                  className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                >
+                  <Copy className="h-2.5 w-2.5" />
+                  <span>MD</span>
+                </button>
+                {convId ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -899,21 +1089,115 @@ export function AgentChatSidebar() {
         </div>
 
         {searchOpen ? (
-          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-black/[0.05] px-2.5 py-1.5">
-            <Search className="h-3.5 w-3.5 shrink-0 text-[#737373]" />
+          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-[var(--vo-surface-inset)] px-2.5 py-1.5">
+            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--vo-ink-muted)]" />
             <input
+              ref={searchInputRef}
               type="text"
               value={transcriptQuery}
               onChange={(e) => setTranscriptQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setTranscriptQuery('');
+                  setSearchOpen(false);
+                }
+              }}
               placeholder="Search steps, tools, or output..."
               autoFocus
-              className="min-w-0 flex-1 bg-transparent text-xs text-[#171717] outline-none"
+              className="min-w-0 flex-1 bg-transparent text-xs text-[var(--vo-ink)] outline-none"
             />
             {transcriptQuery ? (
-              <span className="font-mono text-[10px] text-[#737373]">
-                {visibleEntries.length}/{deferredEntries.length}
-              </span>
+              <>
+                <span className="font-mono text-[10px] text-[var(--vo-ink-muted)]">
+                  {visibleEntries.length}/{deferredEntries.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTranscriptQuery('')}
+                  aria-label="Clear search"
+                  className="cursor-pointer rounded p-0.5 text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </>
             ) : null}
+          </div>
+        ) : null}
+
+        {diffOpen && workspaceDir ? (
+          <div className="mt-2 space-y-2 rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--vo-ink)]">
+                <GitBranch className="h-3.5 w-3.5 text-[var(--vo-brand)]" />
+                <span>{gitDiff?.branch ?? gitStatus?.branch ?? 'git diff'}</span>
+                {gitDiff ? (
+                  <span className="font-mono text-[10px] text-[var(--vo-ink-muted)]">
+                    {gitDiff.dirtyFiles.length} file(s)
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void handleSend('Review the current git diff for bugs, edge cases, and simplifications.')}
+                  disabled={agentChatSending || Boolean(activeTurn?.running)}
+                  className="cursor-pointer rounded bg-[#4156f6] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#6172f5] disabled:opacity-50"
+                >
+                  Ask agent to review
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadGitDiff()}
+                  className="vo-control cursor-pointer rounded px-1.5 py-0.5 text-[10px] text-[var(--vo-ink-secondary)]"
+                >
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDiffOpen(false)}
+                  aria-label="Close diff preview"
+                  className="vo-control cursor-pointer rounded p-0.5 text-[var(--vo-ink-muted)]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+            {diffLoading ? (
+              <div className="flex items-center gap-2 py-3 text-xs text-[var(--vo-ink-muted)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading git diff...
+              </div>
+            ) : gitDiff && gitDiff.dirtyFiles.length > 0 ? (
+              <>
+                <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto">
+                  {gitDiff.dirtyFiles.map((f) => (
+                    <span
+                      key={`${f.status}-${f.path}`}
+                      className="rounded bg-[var(--vo-surface-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vo-ink-secondary)]"
+                    >
+                      <strong className="mr-1 text-[var(--vo-warning)]">{f.status}</strong>
+                      {f.path}
+                    </span>
+                  ))}
+                </div>
+                {gitDiff.diff ? (
+                  <CodeDiffView content={gitDiff.diff} maxHeightClass="max-h-52" />
+                ) : (
+                  <p className="text-[11px] text-[var(--vo-ink-muted)]">
+                    Untracked or binary changes only (no textual diff).
+                  </p>
+                )}
+                {gitDiff.truncated ? (
+                  <p className="text-[10px] text-[var(--vo-ink-muted)]">
+                    Diff truncated at 12,000 characters.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-[11px] text-[var(--vo-ink-muted)]">
+                Working tree is clean.
+              </p>
+            )}
           </div>
         ) : null}
 
@@ -980,6 +1264,8 @@ export function AgentChatSidebar() {
             key={entry.id}
             entry={entry}
             showToolsAndThinking={showToolsAndThinking}
+            onCopy={handleCopyText}
+            onReusePrompt={handleReusePrompt}
           />
         ))}
 
@@ -1072,9 +1358,16 @@ export function AgentChatSidebar() {
           <button
             key={chip.label}
             type="button"
-            onClick={() => setDraft(chip.prompt)}
-            title={chip.prompt}
-            className="vo-control cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] font-medium text-[#525252] hover:text-[#171717]"
+            onClick={(e) => {
+              if (e.shiftKey) {
+                void handleSend(chip.prompt);
+              } else {
+                setDraft(chip.prompt);
+                composerRef.current?.focus();
+              }
+            }}
+            title={`${chip.prompt} (Click to fill · Shift+Click to send)`}
+            className="vo-control cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--vo-ink-secondary)] hover:text-[var(--vo-ink)]"
           >
             {chip.label}
           </button>
@@ -1084,16 +1377,34 @@ export function AgentChatSidebar() {
       {/* Composer */}
       <div className="vo-shadow-card mx-3 mt-1.5 mb-3 flex items-end gap-2 rounded-xl bg-white p-2">
         <textarea
+          ref={composerRef}
           rows={2}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (historyIdx !== -1) setHistoryIdx(-1);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               void handleSend();
+            } else if (
+              e.key === 'ArrowUp' &&
+              (draft.length === 0 || historyIdx >= 0) &&
+              userPromptHistory.length > 0
+            ) {
+              e.preventDefault();
+              const nextIdx = Math.min(historyIdx + 1, userPromptHistory.length - 1);
+              setHistoryIdx(nextIdx);
+              setDraft(userPromptHistory[nextIdx] ?? '');
+            } else if (e.key === 'ArrowDown' && historyIdx >= 0) {
+              e.preventDefault();
+              const nextIdx = historyIdx - 1;
+              setHistoryIdx(nextIdx);
+              setDraft(nextIdx >= 0 ? (userPromptHistory[nextIdx] ?? '') : '');
             }
           }}
-          placeholder={`Message ${agent.name}`}
+          placeholder={`Message ${agent.name} (↑ history · /status, /diff, /tests)`}
           className="max-h-28 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-[#171717] outline-none"
         />
         {activeTurn?.running && convId ? (

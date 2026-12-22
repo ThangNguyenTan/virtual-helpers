@@ -1,5 +1,6 @@
+import { EmptyState } from '@virtual-office/ui-kit';
 import { CHAMPION_ASSET_VERSION, type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '../store/hqStore.js';
-import { Check, PanelLeftClose, Pencil, Pin, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { Check, GitBranch, PanelLeftClose, Pencil, Pin, Plus, RefreshCw, Search, Terminal, X } from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
 
 type DeckFilter = 'all' | 'live' | 'alert' | 'idle';
@@ -58,12 +59,15 @@ const STATUS_STYLE: Record<
 
 export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
   const realAgents = useHqStore((s) => s.realAgents);
+  const gitStatuses = useHqStore((s) => s.gitStatuses);
+  const envState = useHqStore((s) => s.envState);
   const agyAvailable = useHqStore((s) => s.agyAvailable);
   const selectedVillageAgentId = useHqStore((s) => s.selectedVillageAgentId);
   const deckSidebarOpen = useHqStore((s) => s.deckSidebarOpen);
   const chatDrawerOpen = useHqStore((s) => s.chatDrawerOpen);
   const agentChatCounts = useHqStore((s) => s.agentChatCounts);
   const fetchRealAgents = useHqStore((s) => s.fetchRealAgents);
+  const fetchGitStatuses = useHqStore((s) => s.fetchGitStatuses);
   const openAgentChat = useHqStore((s) => s.openAgentChat);
   const renameVillageAgent = useHqStore((s) => s.renameVillageAgent);
   const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
@@ -74,6 +78,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => readPinnedAgents());
   const [newSessionOpen, setNewSessionOpen] = useState(false);
   const [newPrompt, setNewPrompt] = useState('');
+  const [newWorkspaceDir, setNewWorkspaceDir] = useState('');
   const [creatingSession, setCreatingSession] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -129,11 +134,23 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
       });
   }, [baseAgents, pinnedIds, query, statusFilter]);
 
+  const workspaceChoices = useMemo(() => {
+    const dirs = new Set<string>();
+    if (envState?.workspaceRoot) dirs.add(envState.workspaceRoot);
+    for (const a of baseAgents) {
+      if (a.workspaceDir?.trim()) dirs.add(a.workspaceDir.trim());
+    }
+    return [...dirs];
+  }, [baseAgents, envState?.workspaceRoot]);
+
   const handleCreateSession = async () => {
     const trimmed = newPrompt.trim();
     if (!trimmed || creatingSession) return;
     setCreatingSession(true);
-    const ok = await createNewAgySession(trimmed);
+    const ok = await createNewAgySession(
+      trimmed,
+      newWorkspaceDir || workspaceChoices[0] || undefined,
+    );
     setCreatingSession(false);
     if (ok) {
       setNewPrompt('');
@@ -143,7 +160,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchRealAgents();
+    await Promise.all([fetchRealAgents(), fetchGitStatuses()]);
     setRefreshing(false);
   };
 
@@ -165,7 +182,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
     setEditingId(null);
   };
 
-  const renderCard = (a: RealAgentDto) => {
+  const renderCard = (a: RealAgentDto, idx: number) => {
     const st = STATUS_STYLE[a.status];
     const isSelected = selectedVillageAgentId === a.id && chatDrawerOpen;
     const isEditing = editingId === a.id;
@@ -320,10 +337,33 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
             </div>
           </div>
         </div>
-        <div className="mt-2 truncate font-mono text-[11px] text-[#525252]">
+        <div className="mt-2 truncate font-mono text-[11px] text-[var(--vo-ink-secondary)]">
           {a.currentTicket}
         </div>
-        <div className="mt-1 flex items-center justify-between text-[11px] text-[#737373]">
+        {(() => {
+          const gs = a.workspaceDir ? gitStatuses[a.workspaceDir] : undefined;
+          return gs ? (
+            <div className="mt-1 flex items-center gap-1.5 font-mono text-[10px]">
+              <span className="inline-flex min-w-0 items-center gap-1 rounded bg-[var(--vo-surface-inset)] px-1.5 py-0.5 text-[var(--vo-ink-secondary)]">
+                <GitBranch className="h-2.5 w-2.5 shrink-0 text-[var(--vo-brand)]" />
+                <span className="truncate">{gs.branch}</span>
+              </span>
+              {gs.dirtyCount > 0 ? (
+                <span className="shrink-0 rounded bg-[#754a1f] px-1.5 py-0.5 font-semibold text-[#fae7a3] tabular-nums">
+                  {gs.dirtyCount}M
+                </span>
+              ) : (
+                <span className="shrink-0 rounded bg-[#308d40]/50 px-1.5 py-0.5 text-[#92eda0]">
+                  clean
+                </span>
+              )}
+              {gs.ahead > 0 ? (
+                <span className="shrink-0 text-[var(--vo-brand)] tabular-nums">↑{gs.ahead}</span>
+              ) : null}
+            </div>
+          ) : null;
+        })()}
+        <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--vo-ink-muted)]">
           <span className="inline-flex min-w-0 items-center gap-1.5 truncate" title={a.workspaceDir}>
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -340,7 +380,12 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                 : a.zone}
             </span>
           </span>
-          <span className="font-mono tabular-nums" title={a.sandboxName ? `Sandbox: ${a.sandboxName}` : undefined}>
+          <span className="flex items-center gap-1 font-mono tabular-nums" title={a.sandboxName ? `Sandbox: ${a.sandboxName}` : undefined}>
+            {idx < 9 ? (
+              <kbd className="hidden rounded bg-[var(--vo-surface-inset)] px-1 text-[9px] text-[var(--vo-ink-faint)] group-hover:inline-block">
+                Alt+{idx + 1}
+              </kbd>
+            ) : null}
             {a.kind === 'opencode'
               ? 'SBX · OpenCode'
               : msgCount > 0
@@ -359,13 +404,13 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
   return (
     <aside
       id="vh-agent-deck"
-      className="vo-rail flex h-[calc(100vh-56px)] w-[264px] shrink-0 flex-col border-r border-white/12"
+      className="vo-rail flex h-[calc(100vh-56px)] w-[264px] shrink-0 flex-col border-r border-[var(--vo-border)]"
       aria-label="Active AGY Sessions"
     >
       <div className="p-4 pb-2">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="vo-display text-sm font-bold text-[#f9fafb]">
+            <span className="vo-display text-sm font-bold text-[var(--vo-ink)]">
               Sessions
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-[#737373] tabular-nums">
@@ -408,32 +453,48 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
         </div>
 
         {newSessionOpen ? (
-          <div className="mb-2.5 flex items-center gap-1.5">
-            <input
-              type="text"
-              value={newPrompt}
-              onChange={(e) => setNewPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void handleCreateSession();
-                } else if (e.key === 'Escape') {
-                  setNewSessionOpen(false);
-                }
-              }}
-              placeholder="New session prompt (Enter)"
-              disabled={creatingSession}
-              autoFocus
-              className="h-8 min-w-0 flex-1 rounded-lg bg-black/[0.05] px-2.5 text-xs text-[#171717] outline-none"
-            />
-            <button
-              type="button"
-              disabled={creatingSession || !newPrompt.trim()}
-              onClick={() => void handleCreateSession()}
-              className="vo-btn-primary h-8 shrink-0 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium disabled:opacity-45"
-            >
-              {creatingSession ? '...' : 'Go'}
-            </button>
+          <div className="mb-2.5 space-y-1.5 rounded-lg border border-[var(--vo-border)] bg-[var(--vo-surface-inset)] p-2">
+            {workspaceChoices.length > 0 ? (
+              <select
+                value={newWorkspaceDir || workspaceChoices[0]}
+                onChange={(e) => setNewWorkspaceDir(e.target.value)}
+                aria-label="Target repository"
+                className="h-7 w-full rounded-md bg-[var(--vo-surface)] px-2 font-mono text-[11px] text-[var(--vo-ink)] outline-none"
+              >
+                {workspaceChoices.map((dir) => (
+                  <option key={dir} value={dir}>
+                    {dir.split(/[\\/]/).filter(Boolean).pop() ?? dir}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={newPrompt}
+                onChange={(e) => setNewPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleCreateSession();
+                  } else if (e.key === 'Escape') {
+                    setNewSessionOpen(false);
+                  }
+                }}
+                placeholder="New session prompt (Enter)"
+                disabled={creatingSession}
+                autoFocus
+                className="h-8 min-w-0 flex-1 rounded-md bg-[var(--vo-surface)] px-2.5 text-xs text-[var(--vo-ink)] outline-none"
+              />
+              <button
+                type="button"
+                disabled={creatingSession || !newPrompt.trim()}
+                onClick={() => void handleCreateSession()}
+                className="vo-btn-primary h-8 shrink-0 cursor-pointer rounded-md px-2.5 text-[11px] font-semibold disabled:opacity-45"
+              >
+                {creatingSession ? '...' : 'Go'}
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -487,13 +548,41 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-        {agyAgents.map(renderCard)}
+        {agyAgents.map((a, idx) => renderCard(a, idx))}
 
         {agyAgents.length === 0 ? (
-          <div className="p-4 text-center text-xs text-[#737373]">
-            {realAgents.length === 0
-              ? 'No active AGY sessions'
-              : 'No matching sessions'}
+          <div className="pt-2">
+            <EmptyState
+              icon={<Terminal className="h-5 w-5" />}
+              title={realAgents.length === 0 ? 'No active sessions' : 'No matching sessions'}
+              description={
+                realAgents.length === 0
+                  ? 'Start a new AGY session to bring a champion onto the atlas.'
+                  : 'Try clearing your filter or switching status tabs.'
+              }
+              action={
+                realAgents.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setNewSessionOpen(true)}
+                    className="vo-btn-primary cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold"
+                  >
+                    Start New Session
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      setStatusFilter('all');
+                    }}
+                    className="vo-control cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--vo-ink)]"
+                  >
+                    Clear Filters
+                  </button>
+                )
+              }
+            />
           </div>
         ) : null}
       </div>

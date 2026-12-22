@@ -12,18 +12,7 @@ export {
   type CardPadding,
   type SurfaceCardProps,
 } from './components/SurfaceCard.js';
-export {
-  PillBar,
-  type PillBarItem,
-  type PillBarProps,
-} from './components/PillBar.js';
-export {
-  CategoryTabs,
-  type CategoryTabItem,
-  type CategoryTabsProps,
-} from './components/CategoryTabs.js';
 export { Badge, type BadgeProps, type BadgeTone } from './components/Badge.js';
-export { MetricTile, type MetricTileProps } from './components/MetricTile.js';
 export {
   SecretField,
   SelectField,
@@ -42,10 +31,6 @@ export {
   type BannerTone,
   type StatusBannerProps,
 } from './components/StatusBanner.js';
-export {
-  SectionHeader,
-  type SectionHeaderProps,
-} from './components/SectionHeader.js';
 export {
   MarkdownContent,
   detectJiraWiki,

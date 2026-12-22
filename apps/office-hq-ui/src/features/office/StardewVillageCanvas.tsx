@@ -84,8 +84,8 @@ const TOUR_STEPS = [
   {
     mode: 'closeup' as const,
     regionId: 'shurima' as RuneterraRegionId,
-    title: 'Close-Up: Shurima (Sunken Archives)',
-    body: 'Click the Sun Disc Ziggurat or use the top Knowledge tab to browse local playbooks and Hybrid RAG docs.',
+    title: 'Close-Up: Shurima & Icathia',
+    body: 'Each island maps to a workspace repo. Click the Fallen Obelisk in Icathia to open Environment (.env) settings directly.',
   },
   {
     mode: 'closeup' as const,
@@ -102,17 +102,20 @@ const TOUR_STEPS = [
   {
     mode: 'element' as const,
     selector: '#vh-top-nav',
-    title: 'Central Control Room',
-    body: 'Switch seamlessly between World Atlas, Mail, Sources, Operations, and Knowledge.',
+    title: 'Live Squad Telemetry & Shortcuts',
+    body: 'Monitor Working, Needs Input, and Idle champions at a glance. Press Alt+N to jump to the next waiting session or Ctrl+K for the command palette.',
   },
 ];
 
 export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
   const realAgents = useHqStore((s) => s.realAgents);
+  const gitStatuses = useHqStore((s) => s.gitStatuses);
   const selectedVillageAgentId = useHqStore((s) => s.selectedVillageAgentId);
   const agentFocusNonce = useHqStore((s) => s.agentFocusNonce);
   const tourActive = useHqStore((s) => s.tourActive);
   const openAgentChat = useHqStore((s) => s.openAgentChat);
+  const openWorkspaceTool = useHqStore((s) => s.openWorkspaceTool);
+  const pushToast = useHqStore((s) => s.pushToast);
   const updateVillageAgentPos = useHqStore((s) => s.updateVillageAgentPos);
   const setActiveView = useHqStore((s) => s.setActiveView);
   const setTourActive = useHqStore((s) => s.setTourActive);
@@ -1053,12 +1056,15 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         ctx.fillText(text, px + 19, py + ph / 2 + 0.5);
       }
 
-      // Agent Status Speech Bubbles (WorkAdventure style)
+      // Agent Status Speech Bubbles (WorkAdventure style with expressive glyph)
+      ctx.font = '700 10px "Roboto Condensed", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       for (const b of hudBadges) {
         const sp = toScreen(b.wx, b.wy);
-        ctx.fillStyle = 'rgba(27, 42, 65, 0.92)';
+        ctx.fillStyle = 'rgba(27, 42, 65, 0.94)';
         ctx.beginPath();
-        ctx.roundRect(sp.x - 9, sp.y - 9, 18, 16, 6);
+        ctx.roundRect(sp.x - 10, sp.y - 10, 20, 17, 6);
         ctx.fill();
         ctx.beginPath();
         ctx.moveTo(sp.x - 3.5, sp.y + 7);
@@ -1069,13 +1075,22 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(sp.x - 9, sp.y - 9, 18, 16, 6);
+        ctx.roundRect(sp.x - 10, sp.y - 10, 20, 17, 6);
         ctx.stroke();
         ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y - 1, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (b.status === 'input') {
+          ctx.fillText('?', sp.x, sp.y - 1);
+        } else if (b.status === 'alert') {
+          ctx.fillText('!', sp.x, sp.y - 1);
+        } else if (b.status === 'working') {
+          ctx.fillText('⚔', sp.x, sp.y - 1);
+        } else {
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y - 1.5, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
+      ctx.textAlign = 'left';
 
       // Monster HP Bars
       for (const bar of hudHpBars) {
@@ -1297,8 +1312,20 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * factor);
     };
 
-    const onKeyDown = (e: KeyboardEvent) => keysDown.add(e.key);
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      keysDown.add(e.key);
+    };
     const onKeyUp = (e: KeyboardEvent) => keysDown.delete(e.key);
+    const onWindowBlur = () => keysDown.clear();
 
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -1306,6 +1333,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     window.addEventListener('pointerup', onUp);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -1317,6 +1345,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, [focusWorldAtlas, getEffectiveScale, openAgentChat, setActiveView, updateVillageAgentPos]);
 
@@ -1449,6 +1478,81 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           className="h-[115px] w-[184px] cursor-pointer rounded-md border border-white/12"
         />
       </div>
+
+      {/* Floating WorkAdventure Bottom-Center Selected-Champion Action Dock */}
+      {(() => {
+        const sel = realAgents.find((a) => a.id === selectedVillageAgentId);
+        if (!sel) return null;
+        const gs = sel.workspaceDir ? gitStatuses[sel.workspaceDir] : undefined;
+        const reg = RUNETERRA_REGIONS.find(
+          (r) => r.id === sel.regionId || r.name === sel.zone,
+        );
+        return (
+          <div className="vo-hud-glass pointer-events-auto absolute bottom-5 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-xl px-3 py-2 shadow-[0_8px_32px_rgba(2,14,29,0.5)] lg:flex">
+            <img
+              src={`/assets/lol-champions/portraits/${sel.spriteId}-portrait.png?v=${CHAMPION_ASSET_VERSION}`}
+              alt={sel.name}
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-lg bg-[#0b1b32] object-contain"
+              style={{ boxShadow: `inset 0 0 0 1px ${reg?.accent ?? '#4156f6'}` }}
+            />
+            <div className="min-w-0 max-w-[200px]">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-xs font-bold text-[#f9fafb]">
+                  {sel.name}
+                </span>
+                {gs ? (
+                  <span className="shrink-0 rounded bg-[#0b1b32] px-1.5 py-0.5 font-mono text-[10px] text-[#56eaff]">
+                    {gs.branch}
+                    {gs.dirtyCount > 0 ? ` · ${gs.dirtyCount}M` : ''}
+                  </span>
+                ) : null}
+              </div>
+              <div className="truncate font-mono text-[10px] text-[#a9bddb]">
+                {sel.currentTicket}
+              </div>
+            </div>
+            <div className="flex items-center overflow-hidden rounded-lg border border-white/15 bg-[#0b1b32]/75 p-0.5">
+              <button
+                type="button"
+                onClick={() => void openAgentChat(sel.id)}
+                className="cursor-pointer rounded-s-md bg-[#4156f6] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#6172f5]"
+              >
+                Chat
+              </button>
+              {sel.workspaceDir ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void openWorkspaceTool(sel.workspaceDir!, 'vscode')}
+                    className="cursor-pointer px-2.5 py-1 text-[11px] font-semibold text-[#d4deed] hover:bg-white/10 hover:text-white"
+                  >
+                    VS Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void openWorkspaceTool(sel.workspaceDir!, 'terminal')}
+                    className="cursor-pointer px-2.5 py-1 text-[11px] font-semibold text-[#d4deed] hover:bg-white/10 hover:text-white"
+                  >
+                    Term
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(sel.workspaceDir!);
+                      pushToast('Copied workspace path', 'info');
+                    }}
+                    className="cursor-pointer rounded-e-md px-2.5 py-1 text-[11px] font-semibold text-[#a9bddb] hover:bg-white/10 hover:text-white"
+                  >
+                    Copy
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Hover Tooltip */}
       <div

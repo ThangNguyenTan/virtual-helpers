@@ -21,83 +21,44 @@ const StardewVillageCanvas = lazy(() =>
     default: m.StardewVillageCanvas,
   })),
 );
-const KnowledgeHubView = lazy(() =>
-  import('./features/knowledge/KnowledgeHubView.js').then((m) => ({
-    default: m.KnowledgeHubView,
-  })),
-);
-const ArchitectureView = lazy(() =>
-  import('./features/architecture/ArchitectureView.js').then((m) => ({
-    default: m.ArchitectureView,
-  })),
-);
-const ControlRoomView = lazy(() =>
-  import('./features/control-room/ControlRoomView.js').then((m) => ({
-    default: m.ControlRoomView,
-  })),
-);
-const MailView = lazy(() =>
-  import('./features/control-room/MailView.js').then((m) => ({
-    default: m.MailView,
-  })),
-);
-const SourcesHubView = lazy(() =>
-  import('./features/control-room/SourcesHubView.js').then((m) => ({
-    default: m.SourcesHubView,
-  })),
-);
 const EnvSettingsView = lazy(() =>
   import('./features/settings/EnvSettingsView.js').then((m) => ({
     default: m.EnvSettingsView,
   })),
 );
-const UiKitGalleryView = lazy(() =>
-  import('./features/settings/UiKitGalleryView.js').then((m) => ({
-    default: m.UiKitGalleryView,
-  })),
-);
 
-function MfeLoadingFallback({ fullPage = false }: { fullPage?: boolean }) {
+function ViewFallback({ fullPage = false }: { fullPage?: boolean }) {
   return (
     <div
       className={
         fullPage
-          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[var(--vo-bg,#FAFAFA)]'
+          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[#0b1b32]'
           : 'flex items-center justify-center py-20'
       }
     >
-      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-lg bg-[var(--vo-surface,#ffffff)] px-4 py-2 text-xs font-medium text-[var(--vo-ink,#171717)]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#737373]" />
+      <div className="vo-hud-glass vo-shadow-pill inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-[#f9fafb]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#56eaff]" />
         Loading workspace
       </div>
     </div>
   );
 }
 
-interface MfeErrorBoundaryProps {
-  viewKey: string;
-  children: ReactNode;
-}
-
-interface MfeErrorBoundaryState {
-  error: Error | null;
-}
-
-class MfeErrorBoundary extends Component<
-  MfeErrorBoundaryProps,
-  MfeErrorBoundaryState
+class ViewErrorBoundary extends Component<
+  { viewKey: string; children: ReactNode },
+  { error: Error | null }
 > {
-  state: MfeErrorBoundaryState = { error: null };
+  state = { error: null as Error | null };
 
-  static getDerivedStateFromError(error: Error): MfeErrorBoundaryState {
+  static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('[MfeErrorBoundary]', error, info.componentStack);
+    console.error('[ViewErrorBoundary]', error, info.componentStack);
   }
 
-  componentDidUpdate(prevProps: MfeErrorBoundaryProps) {
+  componentDidUpdate(prevProps: { viewKey: string }) {
     if (prevProps.viewKey !== this.props.viewKey && this.state.error) {
       this.setState({ error: null });
     }
@@ -106,22 +67,22 @@ class MfeErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="vo-shadow-float mx-auto my-12 max-w-lg rounded-2xl bg-white p-6">
+        <div className="vo-hud-glass vo-shadow-float mx-auto my-12 max-w-lg rounded-xl p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF0F3] text-[#C13515]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#813232] text-[#ffc1b3]">
               <AlertTriangle className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <h2 className="text-base font-bold text-[#222222]">
-                Unable to render this view
+              <h2 className="vo-display text-base font-bold text-[#f9fafb]">
+                Unable to render view
               </h2>
-              <p className="break-words text-sm text-[#6A6A6A]">
+              <p className="break-words text-sm text-[#d4deed]">
                 {this.state.error.message || 'An unexpected runtime error occurred.'}
               </p>
               <button
                 type="button"
                 onClick={() => this.setState({ error: null })}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#222222] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#3A3A3A]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#4156f6] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#6172f5]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Retry view
@@ -131,7 +92,6 @@ class MfeErrorBoundary extends Component<
         </div>
       );
     }
-
     return this.props.children;
   }
 }
@@ -139,12 +99,14 @@ class MfeErrorBoundary extends Component<
 export function App() {
   const activeView = useHqStore((s) => s.activeView);
   const autoRefresh = useHqStore((s) => s.autoRefresh);
-  const fetchDashboard = useHqStore((s) => s.fetchDashboard);
+  const realAgents = useHqStore((s) => s.realAgents);
+  const chatDrawerOpen = useHqStore((s) => s.chatDrawerOpen);
   const fetchEnv = useHqStore((s) => s.fetchEnv);
-  const fetchKnowledge = useHqStore((s) => s.fetchKnowledge);
-  const fetchOmniRouteStatus = useHqStore((s) => s.fetchOmniRouteStatus);
   const fetchRealAgents = useHqStore((s) => s.fetchRealAgents);
-  const fetchSources = useHqStore((s) => s.fetchSources);
+  const fetchGitStatuses = useHqStore((s) => s.fetchGitStatuses);
+  const focusNextAttentionAgent = useHqStore((s) => s.focusNextAttentionAgent);
+  const openAgentChat = useHqStore((s) => s.openAgentChat);
+  const triggerTranscriptSearch = useHqStore((s) => s.triggerTranscriptSearch);
   const setActiveView = useHqStore((s) => s.setActiveView);
   const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
   const toggleChatDrawer = useHqStore((s) => s.toggleChatDrawer);
@@ -161,17 +123,7 @@ export function App() {
 
   useEffect(() => {
     const viewParam = new URLSearchParams(window.location.search).get('view');
-    const validViews: HqView[] = [
-      'office',
-      'mail',
-      'sources',
-      'operations',
-      'knowledge',
-      'architecture',
-      'settings',
-      'uikit',
-    ];
-    if (viewParam && validViews.includes(viewParam as HqView)) {
+    if (viewParam === 'office' || viewParam === 'settings') {
       setActiveView(viewParam as HqView);
     }
   }, [setActiveView]);
@@ -185,31 +137,36 @@ export function App() {
   }, [activeView]);
 
   useEffect(() => {
-    void fetchDashboard();
-    void fetchEnv();
-    void fetchKnowledge();
-    void fetchOmniRouteStatus();
     void fetchRealAgents();
-    void fetchSources();
-  }, [
-    fetchDashboard,
-    fetchEnv,
-    fetchKnowledge,
-    fetchOmniRouteStatus,
-    fetchRealAgents,
-    fetchSources,
-  ]);
+    void fetchGitStatuses();
+    void fetchEnv();
+  }, [fetchRealAgents, fetchGitStatuses, fetchEnv]);
 
   useEffect(() => {
-    if (!autoRefresh) {
-      return;
-    }
-    const timer = setInterval(() => {
-      void fetchDashboard();
+    if (!autoRefresh) return;
+    const agentTimer = setInterval(() => {
       void fetchRealAgents();
     }, 5000);
-    return () => clearInterval(timer);
-  }, [autoRefresh, fetchDashboard, fetchRealAgents]);
+    const gitTimer = setInterval(() => {
+      void fetchGitStatuses();
+    }, 15000);
+    return () => {
+      clearInterval(agentTimer);
+      clearInterval(gitTimer);
+    };
+  }, [autoRefresh, fetchRealAgents, fetchGitStatuses]);
+
+  useEffect(() => {
+    const attn = realAgents.filter((a) => a.status === 'input' || a.status === 'alert').length;
+    const working = realAgents.filter((a) => a.status === 'working').length;
+    if (attn > 0) {
+      document.title = `(${attn}!) Virtual Helpers`;
+    } else if (working > 0) {
+      document.title = `(${working}⚡) Virtual Helpers`;
+    } else {
+      document.title = 'Virtual Helpers';
+    }
+  }, [realAgents]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -217,6 +174,7 @@ export function App() {
       const isEditable =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
         target?.isContentEditable;
       if (e.key === '?' && !isEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
@@ -225,6 +183,27 @@ export function App() {
       }
       if (e.key === 'Escape' && shortcutsOpen) {
         setShortcutsOpen(false);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        focusNextAttentionAgent();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key >= '1' && e.key <= '9') {
+        const idx = Number(e.key) - 1;
+        const targetAgent = realAgents[idx];
+        if (targetAgent) {
+          e.preventDefault();
+          void openAgentChat(targetAgent.id);
+        }
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        if (chatDrawerOpen) {
+          e.preventDefault();
+          triggerTranscriptSearch();
+        }
         return;
       }
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
@@ -241,19 +220,23 @@ export function App() {
       } else if (key === 'j') {
         e.preventDefault();
         toggleChatDrawer();
-      } else if (key >= '1' && key <= '5') {
-        e.preventDefault();
-        const views: HqView[] = ['office', 'mail', 'sources', 'operations', 'knowledge'];
-        const nextView = views[Number(key) - 1];
-        if (nextView) setActiveView(nextView);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setActiveView, shortcutsOpen, toggleChatDrawer, toggleDeckSidebar]);
+  }, [
+    chatDrawerOpen,
+    focusNextAttentionAgent,
+    openAgentChat,
+    realAgents,
+    shortcutsOpen,
+    toggleChatDrawer,
+    toggleDeckSidebar,
+    triggerTranscriptSearch,
+  ]);
 
   return (
-    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[var(--vo-bg,#FAFAFA)] text-[var(--vo-ink,#171717)]">
+    <div className="vo-borderless flex h-screen flex-col overflow-hidden bg-[var(--vo-bg,#0b1b32)] text-[var(--vo-ink,#f9fafb)]">
       <HeaderBar
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -263,39 +246,47 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
       />
       <ToastStack />
+
       {shortcutsOpen ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#071122]/65 px-4 backdrop-blur-sm"
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="vo-hud-glass vo-shadow-float w-full max-w-md rounded-xl p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Keyboard Shortcuts"
+            className="vo-shadow-float w-full max-w-md rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-5 text-[var(--vo-ink)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="vo-display text-base font-bold text-[#f9fafb]">
+              <h2 className="vo-display text-base font-bold text-[var(--vo-ink)]">
                 Keyboard Shortcuts
               </h2>
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
-                className="vo-control cursor-pointer rounded-md px-2 py-1 text-xs text-[#a9bddb] hover:text-white"
+                className="vo-control cursor-pointer rounded-md px-2 py-1 text-xs text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]"
               >
                 Esc
               </button>
             </div>
             <div className="space-y-2 text-xs">
               {[
-                ['Ctrl + K', 'Open Command Palette (views, sessions, approvals)'],
-                ['Ctrl + 1..5', 'Jump to Office, Mail, Sources, Operations, Knowledge'],
+                ['Ctrl + K', 'Open Command Palette (sessions, VS Code, actions)'],
+                ['Alt + N', 'Jump to next session needing attention'],
+                ['Alt + 1–9', 'Jump directly to live session #1–#9'],
                 ['Ctrl + B', 'Toggle Sessions sidebar'],
                 ['Ctrl + J', 'Toggle Agent Chat terminal'],
-                ['j / k', 'Next / Previous approval in Operations'],
+                ['Ctrl + Shift + F', 'Search active session transcript'],
                 ['?', 'Toggle this shortcuts modal'],
               ].map(([keys, desc]) => (
-                <div key={keys} className="flex items-center justify-between gap-3 rounded-lg bg-[#0b1b32]/70 px-3 py-2">
-                  <span className="text-[#d4deed]">{desc}</span>
-                  <kbd className="shrink-0 rounded bg-[#4156f6]/30 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#56eaff]">
+                <div
+                  key={keys}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-[var(--vo-surface-inset)] px-3 py-2"
+                >
+                  <span className="text-[var(--vo-ink-secondary)]">{desc}</span>
+                  <kbd className="shrink-0 rounded bg-[#4156f6]/18 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#4156f6] dark:text-[#56eaff]">
                     {keys}
                   </kbd>
                 </div>
@@ -312,46 +303,25 @@ export function App() {
           {activeView === 'office' ? (
             <div className="relative h-full">
               {error ? (
-                <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
+                <div className="absolute top-16 left-1/2 z-20 -translate-x-1/2">
                   <StatusBanner tone="danger">
                     {error}: Ensure <code>pnpm dev:hq-api</code> is running.
                   </StatusBanner>
                 </div>
               ) : null}
-              <MfeErrorBoundary viewKey={activeView}>
-                <Suspense fallback={<MfeLoadingFallback fullPage />}>
+              <ViewErrorBoundary viewKey={activeView}>
+                <Suspense fallback={<ViewFallback fullPage />}>
                   <StardewVillageCanvas />
                 </Suspense>
-              </MfeErrorBoundary>
+              </ViewErrorBoundary>
             </div>
           ) : (
-            <main className="mx-auto max-w-[1440px] space-y-8 px-6 py-8">
-              {error ? (
-                <StatusBanner tone="danger">
-                  {error}: Ensure the local HQ API server is running (
-                  <code>pnpm dev:hq-api</code>).
-                </StatusBanner>
-              ) : null}
-
-              <MfeErrorBoundary viewKey={activeView}>
-                <Suspense fallback={<MfeLoadingFallback />}>
-                  {activeView === 'mail' ? (
-                    <MailView />
-                  ) : activeView === 'sources' ? (
-                    <SourcesHubView />
-                  ) : activeView === 'knowledge' ? (
-                    <KnowledgeHubView />
-                  ) : activeView === 'architecture' ? (
-                    <ArchitectureView />
-                  ) : activeView === 'settings' ? (
-                    <EnvSettingsView />
-                  ) : activeView === 'uikit' ? (
-                    <UiKitGalleryView />
-                  ) : (
-                    <ControlRoomView />
-                  )}
+            <main className="mx-auto max-w-[1440px] space-y-6 px-6 py-8">
+              <ViewErrorBoundary viewKey={activeView}>
+                <Suspense fallback={<ViewFallback />}>
+                  <EnvSettingsView />
                 </Suspense>
-              </MfeErrorBoundary>
+              </ViewErrorBoundary>
             </main>
           )}
         </div>

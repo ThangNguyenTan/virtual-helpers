@@ -1,30 +1,18 @@
-import type {
-  CreateKnowledgeDoc,
-  DashboardSnapshot,
-  KnowledgeCategory,
-  KnowledgeDoc,
-  PendingActionStatus,
-  RagSearchResponse,
-  SourceItem,
-  SourceSyncRun,
-  SourceType,
-  UpdateKnowledgeDoc,
+import {
+  type LolChampionId,
+  RUNETERRA_REGION_SLOTS,
+  type RuneterraRegionId,
+  type RuneterraRegionSlot,
 } from '@virtual-office/shared-types';
 import { create } from 'zustand';
 
-export type ApprovalFilter = PendingActionStatus | 'all';
-export type SideTab = 'agents' | 'telemetry' | 'inbox' | 'media';
-export type HqView =
-  | 'office'
-  | 'mail'
-  | 'sources'
-  | 'knowledge'
-  | 'architecture'
-  | 'operations'
-  | 'settings'
-  | 'uikit';
+export type { LolChampionId, RuneterraRegionId };
 
+export type HqView = 'office' | 'settings';
 export type ToastTone = 'success' | 'info' | 'warning' | 'danger';
+export type VillageSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+export type VillageStatus = 'working' | 'idle' | 'input' | 'setup' | 'alert';
+
 export interface ToastItem {
   id: string;
   message: string;
@@ -63,114 +51,27 @@ export interface EnvStateDto {
   customKeys: string[];
 }
 
-export interface OmniRouteModelDto {
-  id: string;
-  ownedBy: string;
+export interface WorkspaceGitStatusDto {
+  branch: string;
+  dirtyCount: number;
+  ahead: number;
+  behind: number;
 }
 
-export interface OmniRouteStatusDto {
-  ok: boolean;
-  configured: boolean;
-  baseUrl: string;
-  dashboardUrl: string;
-  defaultModel: string;
-  latencyMs: number | null;
-  models: OmniRouteModelDto[];
-  error: string | null;
+export interface WorkspaceGitDiffDto {
+  workspaceDir: string;
+  branch: string;
+  dirtyFiles: Array<{ status: string; path: string }>;
+  diffStat: string;
+  diff: string;
+  truncated: boolean;
 }
 
-export interface OutlookSyncSummaryDto {
-  ok: boolean;
-  totalMatched: number;
-  jiraCount: number;
-  bitbucketCount: number;
-  generalCount?: number;
-  scannedFolders: string[];
-  error: string | null;
-  syncedAt: string;
-}
-
-export interface EmailSummaryDto {
-  ok: boolean;
-  messageId: string;
-  tldr: string;
-  keyPoints: string[];
-  actionItems: string[];
-  suggestedReply: string | null;
-  engine: 'omniroute' | 'local-heuristic';
-  model: string | null;
-  note: string | null;
-  summarizedAt: string;
-  error?: string | null;
-}
-
-export interface InboxDigestDto {
-  ok: boolean;
-  emailCount: number;
-  headline: string;
-  markdown: string;
-  urgentItems: Array<{
-    id: string;
-    subject: string;
-    sender: string;
-    reason: string;
-  }>;
-  engine: 'omniroute' | 'local-heuristic';
-  model: string | null;
-  note: string | null;
-  generatedAt: string;
-}
-
-export interface SourceAskResultDto {
-  ok: boolean;
-  answer: string;
-  citations: Array<{
-    id: string;
-    sourceType: SourceType;
-    externalId: string;
-    title: string;
-    sourceUrl: string | null;
-  }>;
-  engine: 'omniroute' | 'local-heuristic';
-  model: string | null;
-}
-
-export type VillageSeason = 'spring' | 'summer' | 'autumn' | 'winter';
-export type VillageStatus = 'working' | 'idle' | 'input' | 'setup' | 'alert';
-
-export type RuneterraRegionId =
-  | 'demacia'
-  | 'icathia'
-  | 'noxus'
-  | 'shurima'
-  | 'ionia'
-  | 'shadowisles';
-
-export type LolChampionId =
-  | 'garen'
-  | 'yasuo'
-  | 'fiora'
-  | 'jax'
-  | 'darius'
-  | 'aatrox'
-  | 'mordekaiser'
-  | 'riven'
-  | 'sett'
-  | 'yone';
-
-export interface RuneterraRegionDef {
-  id: RuneterraRegionId;
-  name: string;
-  repo: string;
-  aliases: ReadonlyArray<string>;
+export interface RuneterraRegionDef extends RuneterraRegionSlot {
   landmark: string;
   subtitle: string;
   accent: string;
   accent2: string;
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
   grassA: string;
   grassB: string;
   shore: string;
@@ -181,142 +82,86 @@ export interface RuneterraRegionDef {
   treeHi: string;
   particle: string;
   monsterKind: 0 | 1 | 2 | 3;
-  champions: ReadonlyArray<LolChampionId>;
-  spawns: ReadonlyArray<readonly [number, number]>;
   view: HqView | null;
 }
 
-export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
-  {
-    id: 'demacia',
-    name: 'Demacia',
-    repo: 'VirtualHelpers',
-    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
+const REGION_VISUALS: Record<
+  RuneterraRegionId,
+  Omit<RuneterraRegionDef, keyof RuneterraRegionSlot>
+> = {
+  demacia: {
     landmark: 'GRAND CITADEL',
     subtitle: 'Highlands of Petricite & Gold · Garen, Fiora',
     accent: '#4156f6',
     accent2: '#facc15',
-    cx: 22, cy: 20, rx: 17, ry: 13,
     grassA: '#5ec269', grassB: '#52b25d', shore: '#f3d9a4',
     road: '#eef2f9', roadDark: '#cbd5e1',
     treeDk: '#247a3f', treeMid: '#38a156', treeHi: '#7ee081',
     particle: '#fde68a', monsterKind: 0,
-    champions: ['garen', 'fiora'],
-    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
-    view: 'operations',
+    view: null,
   },
-  {
-    id: 'icathia',
-    name: 'Icathia',
-    repo: 'QRVN',
-    aliases: ['qrvn', 'theprinter', 'printer'],
+  icathia: {
     landmark: 'FALLEN OBELISK',
     subtitle: 'Void-Touched Sandstone & Brass Braziers · Jax',
     accent: '#8327fc',
     accent2: '#f59e0b',
-    cx: 62, cy: 16, rx: 16, ry: 11,
     grassA: '#7a6199', grassB: '#6a5287', shore: '#a58cc4',
     road: '#b29ad1', roadDark: '#7c629c',
     treeDk: '#4c1d95', treeMid: '#8327fc', treeHi: '#d8b4fe',
     particle: '#d8b4fe', monsterKind: 2,
-    champions: ['jax'],
-    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
     view: 'settings',
   },
-  {
-    id: 'noxus',
-    name: 'Noxus',
-    repo: 'PriceTracker',
-    aliases: ['pricetracker', 'price-tracker', 'shopee'],
+  noxus: {
     landmark: 'IMMORTAL BASTION',
     subtitle: 'Volcanic Basalt & Iron Foundry · Darius, Riven',
     accent: '#ea6e53',
     accent2: '#fb923c',
-    cx: 103, cy: 20, rx: 18, ry: 13,
     grassA: '#734c49', grassB: '#613e3c', shore: '#a86b5e',
     road: '#787b8c', roadDark: '#4a4d5c',
     treeDk: '#7f1d1d', treeMid: '#dc2626', treeHi: '#fb923c',
     particle: '#fb923c', monsterKind: 1,
-    champions: ['darius', 'riven'],
-    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
-    view: 'sources',
+    view: null,
   },
-  {
-    id: 'shurima',
-    name: 'Shurima',
-    repo: 'Archives',
-    aliases: ['archives', 'docs'],
+  shurima: {
     landmark: 'SUN DISC SANCTUM',
     subtitle: 'Golden Sands & Sunken Archives · Aatrox',
     accent: '#e9c84e',
     accent2: '#fde047',
-    cx: 34, cy: 55, rx: 18, ry: 13,
     grassA: '#ebc365', grassB: '#ddb252', shore: '#f7dfa0',
     road: '#f2d999', roadDark: '#cca85e',
     treeDk: '#15803d', treeMid: '#22c55e', treeHi: '#86efac',
     particle: '#fde047', monsterKind: 1,
-    champions: ['aatrox'],
-    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
-    view: 'knowledge',
+    view: null,
   },
-  {
-    id: 'ionia',
-    name: 'Ionia',
-    repo: 'ChiaTien',
-    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
+  ionia: {
     landmark: 'SPIRIT PAGODA',
     subtitle: 'Blossom Isles & Jade Shrines · Yasuo, Sett, Yone',
     accent: '#ec4899',
     accent2: '#67e97b',
-    cx: 70, cy: 52, rx: 17, ry: 13,
     grassA: '#63c978', grassB: '#54b868', shore: '#e8d0ab',
     road: '#e5e7eb', roadDark: '#cbd5e1',
     treeDk: '#be185d', treeMid: '#f472b6', treeHi: '#fbcfe8',
     particle: '#f9a8d4', monsterKind: 3,
-    champions: ['yasuo', 'sett', 'yone'],
-    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
     view: null,
   },
-  {
-    id: 'shadowisles',
-    name: 'Shadow Isles',
-    repo: 'MulaKeepr',
-    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
+  shadowisles: {
     landmark: 'REVENANT SPIRE',
     subtitle: 'Black Mist & Obsidian Shores · Mordekaiser',
     accent: '#67e97b',
     accent2: '#56eaff',
-    cx: 105, cy: 56, rx: 17, ry: 13,
     grassA: '#3a6b65', grassB: '#2f5954', shore: '#5c948c',
     road: '#5c7285', roadDark: '#3b4e5e',
     treeDk: '#0f766e', treeMid: '#10b981', treeHi: '#92eda0',
     particle: '#6ee7b7', monsterKind: 2,
-    champions: ['mordekaiser'],
-    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
-    view: 'mail',
+    view: null,
   },
-];
+};
 
-export function resolveRegionForWorkspace(
-  workspaceDir?: string,
-  fallbackIdx = 0,
-): RuneterraRegionDef {
-  const leaf = workspaceDir?.split(/[\\/]/).filter(Boolean).pop()?.toLowerCase();
-  if (leaf) {
-    const matched = RUNETERRA_REGIONS.find(
-      (r) =>
-        r.repo.toLowerCase() === leaf ||
-        r.aliases.some((alias) => leaf.includes(alias)),
-    );
-    if (matched) return matched;
-    let hash = 0;
-    for (let i = 0; i < leaf.length; i++) {
-      hash = (hash * 31 + leaf.charCodeAt(i)) | 0;
-    }
-    return RUNETERRA_REGIONS[Math.abs(hash) % RUNETERRA_REGIONS.length]!;
-  }
-  return RUNETERRA_REGIONS[Math.abs(fallbackIdx) % RUNETERRA_REGIONS.length]!;
-}
+export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> =
+  RUNETERRA_REGION_SLOTS.map((slot) => ({
+    ...slot,
+    ...REGION_VISUALS[slot.id],
+  }));
 
 export const CHAMPION_ASSET_VERSION = 'chibi-v4';
 
@@ -447,9 +292,7 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
     },
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error ?? `Request failed (${res.status})`);
-  }
+  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
   return data;
 }
 
@@ -461,40 +304,61 @@ const readInitialDeckOpen = (): boolean => {
   }
 };
 
+const readInitialSoundAlerts = (): boolean => {
+  try {
+    return typeof window === 'undefined' || window.localStorage.getItem('vh-sound-alerts') !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+let audioCtx: AudioContext | null = null;
+
+function playNotificationChime(kind: 'done' | 'input' | 'alert'): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    if (!audioCtx) audioCtx = new Ctor();
+    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const notes =
+      kind === 'alert'
+        ? [280, 220]
+        : kind === 'input'
+          ? [520, 680]
+          : [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx!.createOscillator();
+      const gain = audioCtx!.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
+      gain.gain.setValueAtTime(0.001, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.06, now + i * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx!.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.24);
+    });
+  } catch {
+    // Ignore autoplay/audio device errors
+  }
+}
+
 export interface HqState {
-  snapshot: DashboardSnapshot | null;
-  selectedActionId: string | null;
-  statusFilter: ApprovalFilter;
-  activeSideTab: SideTab;
   activeView: HqView;
   envState: EnvStateDto | null;
   envSaving: boolean;
-  omniRouteStatus: OmniRouteStatusDto | null;
-  omniRouteLoading: boolean;
-  outlookSyncBusy: boolean;
-  lastOutlookSync: OutlookSyncSummaryDto | null;
-  selectedEmailId: string | null;
-  emailSummaryBusyId: string | null;
-  inboxDigestBusy: boolean;
-  inboxDigest: InboxDigestDto | null;
-  sourceItems: SourceItem[];
-  sourceSyncRuns: SourceSyncRun[];
-  sourceCounts: Record<string, number>;
-  selectedSourceItemId: string | null;
-  sourcesGathering: boolean;
-  sourceSummaryBusyId: string | null;
-  sourceAskBusy: boolean;
-  sourceAskResult: SourceAskResultDto | null;
-  knowledgeDocs: KnowledgeDoc[];
-  selectedDocId: string | null;
-  ragResult: RagSearchResponse | null;
-  ragLoading: boolean;
-  uploadingDoc: boolean;
   realAgents: RealAgentDto[];
+  gitStatuses: Record<string, WorkspaceGitStatusDto>;
   agyAvailable: boolean;
   agyTotalConversations: number;
   selectedVillageAgentId: string | null;
   agentFocusNonce: number;
+  transcriptSearchNonce: number;
   deckSidebarOpen: boolean;
   chatDrawerOpen: boolean;
   agentChatMessages: Record<string, AgentChatMessageDto[]>;
@@ -509,69 +373,29 @@ export interface HqState {
   agyStreamConnected: Record<string, boolean>;
   villageSeason: VillageSeason;
   tourActive: boolean;
-  toasts: ToastItem[];
-  loading: boolean;
-  error: string | null;
-  actionBusyId: string | null;
+  soundAlertsEnabled: boolean;
   autoRefresh: boolean;
   lastSyncedAt: string | null;
+  toasts: ToastItem[];
+  error: string | null;
   pushToast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: string) => void;
-  setSelectedActionId: (id: string | null) => void;
-  setStatusFilter: (filter: ApprovalFilter) => void;
-  setActiveSideTab: (tab: SideTab) => void;
   setActiveView: (view: HqView) => void;
-  setSelectedDocId: (id: string | null) => void;
   toggleAutoRefresh: () => void;
-  fetchDashboard: () => Promise<void>;
-  fetchKnowledge: () => Promise<void>;
-  createKnowledgeDoc: (input: CreateKnowledgeDoc) => Promise<KnowledgeDoc | null>;
-  uploadKnowledgeFile: (
-    file: File,
-    meta?: { category?: KnowledgeCategory; linkedServices?: string[]; pinned?: boolean },
-  ) => Promise<KnowledgeDoc | null>;
-  runRagSearch: (
-    query: string,
-    options?: { topK?: number; category?: KnowledgeCategory | 'all'; serviceName?: string },
-  ) => Promise<void>;
-  clearRagSearch: () => void;
-  updateKnowledgeDoc: (id: string, patch: UpdateKnowledgeDoc) => Promise<KnowledgeDoc | null>;
-  deleteKnowledgeDoc: (id: string) => Promise<boolean>;
-  consultKnowledgeDoc: (id: string, agentName: string) => Promise<void>;
+  toggleSoundAlerts: () => void;
   fetchEnv: () => Promise<void>;
-  fetchOmniRouteStatus: () => Promise<void>;
-  syncOutlookNotifications: () => Promise<OutlookSyncSummaryDto | null>;
-  setSelectedEmailId: (id: string | null) => void;
-  openMailMessage: (id: string) => void;
-  summarizeEmail: (id: string, mode?: 'summary' | 'draft_reply') => Promise<EmailSummaryDto | null>;
-  generateInboxDigest: (
-    filter?: 'all' | 'unread' | 'jira' | 'bitbucket' | 'outlook',
-  ) => Promise<InboxDigestDto | null>;
-  clearInboxDigest: () => void;
-  fetchSources: (params?: { sourceType?: SourceType | 'all'; q?: string }) => Promise<void>;
-  gatherSources: (sources?: SourceType[]) => Promise<void>;
-  setSelectedSourceItemId: (id: string | null) => void;
-  summarizeSourceItem: (id: string) => Promise<void>;
-  askSources: (question: string, sourceType?: SourceType | 'all') => Promise<void>;
-  clearSourceAsk: () => void;
-  promoteSourceToKnowledge: (id: string) => Promise<KnowledgeDoc | null>;
-  setInboxTriageStatus: (
-    id: string,
-    triageStatus: 'unread' | 'triaged' | 'drafted' | 'archived',
-  ) => Promise<void>;
   saveEnv: (values: Record<string, string>) => Promise<{
     ok: boolean;
     updatedKeys: string[];
     error?: string;
   }>;
-  decideAction: (
-    actionId: string,
-    decision: 'approved' | 'rejected',
-    decisionNote?: string,
-  ) => Promise<void>;
-  simulateApproval: () => Promise<void>;
   fetchRealAgents: () => Promise<void>;
-  createNewAgySession: (prompt: string) => Promise<boolean>;
+  fetchGitStatuses: () => Promise<void>;
+  fetchWorkspaceGitDiff: (workspaceDir: string) => Promise<WorkspaceGitDiffDto | null>;
+  triggerTranscriptSearch: () => void;
+  createNewAgySession: (prompt: string, workspaceDir?: string) => Promise<boolean>;
+  openWorkspaceTool: (workspaceDir: string, tool: 'vscode' | 'terminal' | 'explorer') => Promise<void>;
+  focusNextAttentionAgent: () => void;
   fetchAgyTranscript: (
     conversationId: string,
     opts?: { limit?: number; silent?: boolean },
@@ -581,52 +405,31 @@ export interface HqState {
   setAgyStreamConnected: (conversationId: string, connected: boolean) => void;
   cancelAgyTurn: (conversationId: string) => Promise<void>;
   openAgentChat: (agentId: string) => Promise<void>;
+  focusAgentOnMap: (agentId: string) => void;
   closeAgentChat: () => void;
   setDeckSidebarOpen: (open: boolean) => void;
   toggleDeckSidebar: () => void;
   toggleChatDrawer: () => void;
   sendVillageAgentMessage: (agentId: string, content: string) => Promise<void>;
-  setVillageSeason: (season: VillageSeason) => Promise<void>;
   updateVillageAgentPos: (agentId: string, posX: number, posY: number) => Promise<void>;
   renameVillageAgent: (agentId: string, name: string) => Promise<boolean>;
   setVillageAgentSprite: (agentId: string, spriteId: LolChampionId) => Promise<boolean>;
   setTourActive: (open: boolean) => void;
 }
 
+let attentionCursor = 0;
+
 export const useHqStore = create<HqState>((set, get) => ({
-  snapshot: null,
-  selectedActionId: null,
-  statusFilter: 'pending',
-  activeSideTab: 'agents',
   activeView: 'office',
   envState: null,
   envSaving: false,
-  omniRouteStatus: null,
-  omniRouteLoading: false,
-  outlookSyncBusy: false,
-  lastOutlookSync: null,
-  selectedEmailId: null,
-  emailSummaryBusyId: null,
-  inboxDigestBusy: false,
-  inboxDigest: null,
-  sourceItems: [],
-  sourceSyncRuns: [],
-  sourceCounts: {},
-  selectedSourceItemId: null,
-  sourcesGathering: false,
-  sourceSummaryBusyId: null,
-  sourceAskBusy: false,
-  sourceAskResult: null,
-  knowledgeDocs: [],
-  selectedDocId: null,
-  ragResult: null,
-  ragLoading: false,
-  uploadingDoc: false,
   realAgents: [],
+  gitStatuses: {},
   agyAvailable: false,
   agyTotalConversations: 0,
   selectedVillageAgentId: null,
   agentFocusNonce: 0,
+  transcriptSearchNonce: 0,
   deckSidebarOpen: readInitialDeckOpen(),
   chatDrawerOpen: false,
   agentChatMessages: {},
@@ -641,154 +444,44 @@ export const useHqStore = create<HqState>((set, get) => ({
   agyStreamConnected: {},
   villageSeason: 'spring',
   tourActive: false,
-  toasts: [],
-  loading: false,
-  error: null,
-  actionBusyId: null,
+  soundAlertsEnabled: readInitialSoundAlerts(),
   autoRefresh: true,
   lastSyncedAt: null,
+  toasts: [],
+  error: null,
 
   pushToast: (message, tone = 'info') => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
-    setTimeout(() => get().dismissToast(id), 3200);
+    setTimeout(() => get().dismissToast(id), 3600);
   },
   dismissToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-  setSelectedActionId: (id) => set({ selectedActionId: id }),
-  setStatusFilter: (statusFilter) => set({ statusFilter }),
-  setActiveSideTab: (activeSideTab) => set({ activeSideTab }),
   setActiveView: (activeView) => set({ activeView }),
-  setSelectedDocId: (selectedDocId) => set({ selectedDocId }),
   toggleAutoRefresh: () => set((s) => ({ autoRefresh: !s.autoRefresh })),
 
-  fetchKnowledge: async () => {
+  toggleSoundAlerts: () => {
+    const next = !get().soundAlertsEnabled;
+    set({ soundAlertsEnabled: next });
     try {
-      const data = await apiJson<{ docs: KnowledgeDoc[] }>('/api/knowledge');
-      const cur = get().selectedDocId;
-      const exists = cur !== null && data.docs.some((d) => d.id === cur);
-      set({
-        knowledgeDocs: data.docs,
-        selectedDocId: exists ? cur : (data.docs[0]?.id ?? null),
-      });
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  createKnowledgeDoc: async (input) => {
-    try {
-      const data = await apiJson<{ doc: KnowledgeDoc }>('/api/knowledge', {
-        method: 'POST',
-        body: JSON.stringify(input),
-      });
-      await get().fetchKnowledge();
-      set({ selectedDocId: data.doc.id });
-      get().pushToast('Knowledge doc created', 'success');
-      return data.doc;
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
-      return null;
-    }
-  },
-
-  uploadKnowledgeFile: async (file, meta = {}) => {
-    set({ uploadingDoc: true, error: null });
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      window.localStorage.setItem('vh-sound-alerts', String(next));
+      if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        void Notification.requestPermission().catch(() => {});
       }
-      const data = await apiJson<{ doc?: KnowledgeDoc }>('/api/knowledge/upload', {
-        method: 'POST',
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type || undefined,
-          contentBase64: btoa(binary),
-          category: meta.category ?? 'playbooks',
-          linkedServices: meta.linkedServices ?? [],
-          pinned: meta.pinned ?? false,
-        }),
-      });
-      if (!data.doc) throw new Error('Upload returned empty doc');
-      await get().fetchKnowledge();
-      set({ selectedDocId: data.doc.id, uploadingDoc: false });
-      get().pushToast(`Indexed ${file.name}`, 'success');
-      return data.doc;
-    } catch (err) {
-      set({ uploadingDoc: false, error: err instanceof Error ? err.message : String(err) });
-      return null;
+    } catch {
+      // ignore
     }
+    get().pushToast(next ? 'Alerts enabled' : 'Alerts muted', 'info');
   },
 
-  runRagSearch: async (query, options = {}) => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      set({ ragResult: null });
-      return;
-    }
-    set({ ragLoading: true, error: null });
-    try {
-      const ragResult = await apiJson<RagSearchResponse>('/api/knowledge/rag-search', {
-        method: 'POST',
-        body: JSON.stringify({
-          query: trimmed,
-          topK: options.topK ?? 6,
-          category: options.category ?? 'all',
-          ...(options.serviceName ? { serviceName: options.serviceName } : {}),
-        }),
-      });
-      set({ ragResult, ragLoading: false });
-    } catch (err) {
-      set({ ragLoading: false, error: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  clearRagSearch: () => set({ ragResult: null }),
-
-  updateKnowledgeDoc: async (id, patch) => {
-    try {
-      const data = await apiJson<{ doc: KnowledgeDoc }>(
-        `/api/knowledge/${encodeURIComponent(id)}`,
-        { method: 'PUT', body: JSON.stringify(patch) },
-      );
-      await get().fetchKnowledge();
-      return data.doc;
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
-      return null;
-    }
-  },
-
-  deleteKnowledgeDoc: async (id) => {
-    try {
-      await apiJson(`/api/knowledge/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      await get().fetchKnowledge();
-      return true;
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
-      return false;
-    }
-  },
-
-  consultKnowledgeDoc: async (id, agentName) => {
-    try {
-      await apiJson(`/api/knowledge/${encodeURIComponent(id)}/consult`, {
-        method: 'POST',
-        body: JSON.stringify({ agentName }),
-      });
-      await Promise.all([get().fetchKnowledge(), get().fetchDashboard()]);
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
-    }
-  },
+  triggerTranscriptSearch: () =>
+    set((s) => ({ transcriptSearchNonce: s.transcriptSearchNonce + 1 })),
 
   fetchEnv: async () => {
     try {
-      const envState = await apiJson<EnvStateDto>('/api/env');
-      set({ envState });
+      const data = await apiJson<EnvStateDto>('/api/env');
+      set({ envState: data });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : String(err) });
     }
@@ -797,293 +490,27 @@ export const useHqStore = create<HqState>((set, get) => ({
   saveEnv: async (values) => {
     set({ envSaving: true, error: null });
     try {
-      const payload = await apiJson<{
-        ok?: boolean;
-        updatedKeys?: string[];
-        state?: EnvStateDto;
-        error?: string;
-      }>('/api/env', { method: 'POST', body: JSON.stringify({ values }) });
-      if (!payload.ok || !payload.state) throw new Error(payload.error ?? 'Failed to save .env');
-      set({ envState: payload.state, envSaving: false });
-      get().pushToast('Saved .env configuration', 'success');
-      return { ok: true, updatedKeys: payload.updatedKeys ?? [] };
+      const data = await apiJson<{
+        ok: boolean;
+        updatedKeys: string[];
+        state: EnvStateDto;
+      }>('/api/env', {
+        method: 'POST',
+        body: JSON.stringify({ values }),
+      });
+      set({ envSaving: false, envState: data.state });
+      return { ok: true, updatedKeys: data.updatedKeys };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      set({ envSaving: false });
-      get().pushToast(msg, 'danger');
+      set({ envSaving: false, error: msg });
       return { ok: false, updatedKeys: [], error: msg };
-    }
-  },
-
-  fetchOmniRouteStatus: async () => {
-    set({ omniRouteLoading: true });
-    try {
-      const omniRouteStatus = await apiJson<OmniRouteStatusDto>('/api/omniroute/status');
-      set({ omniRouteStatus, omniRouteLoading: false });
-    } catch {
-      set({ omniRouteLoading: false });
-    }
-  },
-
-  syncOutlookNotifications: async () => {
-    set({ outlookSyncBusy: true });
-    try {
-      const data = await apiJson<{
-        ok?: boolean;
-        totalMatched?: number;
-        jiraCount?: number;
-        bitbucketCount?: number;
-        generalCount?: number;
-        scannedFolders?: string[];
-        error?: string | null;
-      }>('/api/comms/sync-outlook', { method: 'POST', body: JSON.stringify({}) });
-      const summary: OutlookSyncSummaryDto = {
-        ok: Boolean(data.ok),
-        totalMatched: data.totalMatched ?? 0,
-        jiraCount: data.jiraCount ?? 0,
-        bitbucketCount: data.bitbucketCount ?? 0,
-        generalCount: data.generalCount ?? 0,
-        scannedFolders: data.scannedFolders ?? [],
-        error: data.error ?? null,
-        syncedAt: new Date().toISOString(),
-      };
-      set({ outlookSyncBusy: false, lastOutlookSync: summary });
-      await get().fetchDashboard();
-      get().pushToast(`Outlook synced (${summary.totalMatched} items)`, 'success');
-      return summary;
-    } catch (err) {
-      const summary: OutlookSyncSummaryDto = {
-        ok: false,
-        totalMatched: 0,
-        jiraCount: 0,
-        bitbucketCount: 0,
-        generalCount: 0,
-        scannedFolders: [],
-        error: err instanceof Error ? err.message : String(err),
-        syncedAt: new Date().toISOString(),
-      };
-      set({ outlookSyncBusy: false, lastOutlookSync: summary });
-      get().pushToast(summary.error ?? 'Outlook sync failed', 'danger');
-      return summary;
-    }
-  },
-
-  setSelectedEmailId: (selectedEmailId) => set({ selectedEmailId }),
-  openMailMessage: (id) => set({ selectedEmailId: id, activeView: 'mail' }),
-  clearInboxDigest: () => set({ inboxDigest: null }),
-
-  summarizeEmail: async (id, mode = 'summary') => {
-    set({ emailSummaryBusyId: id });
-    try {
-      const data = await apiJson<EmailSummaryDto>(
-        `/api/comms/${encodeURIComponent(id)}/summarize`,
-        { method: 'POST', body: JSON.stringify({ mode }) },
-      );
-      set({ emailSummaryBusyId: null });
-      if (data.ok) await get().fetchDashboard();
-      return data;
-    } catch (err) {
-      set({ emailSummaryBusyId: null });
-      return {
-        ok: false,
-        messageId: id,
-        tldr: '',
-        keyPoints: [],
-        actionItems: [],
-        suggestedReply: null,
-        engine: 'local-heuristic',
-        model: null,
-        note: null,
-        summarizedAt: new Date().toISOString(),
-        error: err instanceof Error ? err.message : String(err),
-      };
-    }
-  },
-
-  generateInboxDigest: async (filter = 'all') => {
-    set({ inboxDigestBusy: true });
-    try {
-      const inboxDigest = await apiJson<InboxDigestDto>('/api/comms/digest', {
-        method: 'POST',
-        body: JSON.stringify({ filter, limit: 20 }),
-      });
-      set({ inboxDigestBusy: false, inboxDigest });
-      return inboxDigest;
-    } catch {
-      set({ inboxDigestBusy: false });
-      return null;
-    }
-  },
-
-  setSelectedSourceItemId: (selectedSourceItemId) => set({ selectedSourceItemId }),
-  clearSourceAsk: () => set({ sourceAskResult: null }),
-
-  fetchSources: async (params) => {
-    try {
-      const sp = new URLSearchParams({ limit: '200' });
-      if (params?.sourceType && params.sourceType !== 'all') sp.set('source', params.sourceType);
-      if (params?.q?.trim()) sp.set('q', params.q.trim());
-      const data = await apiJson<{
-        items?: SourceItem[];
-        syncRuns?: SourceSyncRun[];
-        countsBySource?: Record<string, number>;
-      }>(`/api/sources?${sp.toString()}`);
-      const items = data.items ?? [];
-      const cur = get().selectedSourceItemId;
-      set({
-        sourceItems: items,
-        sourceSyncRuns: data.syncRuns ?? [],
-        sourceCounts: data.countsBySource ?? {},
-        selectedSourceItemId:
-          cur && items.some((i) => i.id === cur) ? cur : (items[0]?.id ?? null),
-      });
-    } catch {
-      // ignore transient fetch errors
-    }
-  },
-
-  gatherSources: async (sources) => {
-    set({ sourcesGathering: true });
-    try {
-      await apiJson('/api/sources/gather', {
-        method: 'POST',
-        body: JSON.stringify(sources?.length ? { sources } : {}),
-      });
-      await Promise.all([get().fetchSources(), get().fetchDashboard()]);
-      get().pushToast('Sources gathered', 'success');
-    } catch (err) {
-      get().pushToast(err instanceof Error ? err.message : 'Gather failed', 'danger');
-    } finally {
-      set({ sourcesGathering: false });
-    }
-  },
-
-  summarizeSourceItem: async (id) => {
-    set({ sourceSummaryBusyId: id });
-    try {
-      const data = await apiJson<{ ok?: boolean; item?: SourceItem | null }>(
-        `/api/sources/${encodeURIComponent(id)}/summarize`,
-        { method: 'POST', body: JSON.stringify({}) },
-      );
-      if (data.ok && data.item) {
-        set((s) => ({
-          sourceItems: s.sourceItems.map((it) => (it.id === id ? data.item! : it)),
-        }));
-      }
-    } finally {
-      set({ sourceSummaryBusyId: null });
-    }
-  },
-
-  askSources: async (question, sourceType = 'all') => {
-    if (!question.trim()) return;
-    set({ sourceAskBusy: true });
-    try {
-      const sourceAskResult = await apiJson<SourceAskResultDto>('/api/sources/ask', {
-        method: 'POST',
-        body: JSON.stringify({ question: question.trim(), sourceType }),
-      });
-      set({ sourceAskBusy: false, sourceAskResult });
-    } catch {
-      set({ sourceAskBusy: false });
-    }
-  },
-
-  promoteSourceToKnowledge: async (id) => {
-    try {
-      const data = await apiJson<{ doc?: KnowledgeDoc }>(
-        `/api/sources/${encodeURIComponent(id)}/promote-knowledge`,
-        { method: 'POST', body: JSON.stringify({}) },
-      );
-      if (data.doc) {
-        await get().fetchKnowledge();
-        get().pushToast(`Promoted "${data.doc.title}" to Knowledge`, 'success');
-        return data.doc;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  },
-
-  setInboxTriageStatus: async (id, triageStatus) => {
-    try {
-      await apiJson(`/api/comms/${encodeURIComponent(id)}/triage`, {
-        method: 'POST',
-        body: JSON.stringify({ triageStatus }),
-      });
-      await get().fetchDashboard();
-    } catch {
-      // ignore transient error
-    }
-  },
-
-  fetchDashboard: async () => {
-    if (get().snapshot === null) set({ loading: true });
-    try {
-      const data = await apiJson<DashboardSnapshot>('/api/dashboard');
-      const cur = get().selectedActionId;
-      const stillExists = cur !== null && data.pendingActions.some((a) => a.id === cur);
-      const fallback =
-        data.pendingActions.find((a) => a.status === 'pending') ?? data.pendingActions[0] ?? null;
-      set({
-        snapshot: data,
-        selectedActionId: stillExists ? cur : (fallback?.id ?? null),
-        loading: false,
-        error: null,
-        lastSyncedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      set({ loading: false, error: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  decideAction: async (actionId, decision, decisionNote) => {
-    set({ actionBusyId: actionId, error: null });
-    try {
-      const res = await fetch(`/api/approvals/${encodeURIComponent(actionId)}/decision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          decision,
-          decidedBy: 'hq-ui',
-          ...(decisionNote?.trim() ? { decisionNote: decisionNote.trim() } : {}),
-        }),
-      });
-      if (!res.ok && res.status !== 409) {
-        const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errPayload.error ?? `Decision failed (${res.status})`);
-      }
-      await get().fetchDashboard();
-      get().pushToast(
-        decision === 'approved' ? 'Action approved' : 'Action rejected',
-        decision === 'approved' ? 'success' : 'warning',
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      set({ error: msg });
-      get().pushToast(msg, 'danger');
-    } finally {
-      set({ actionBusyId: null });
-    }
-  },
-
-  simulateApproval: async () => {
-    set({ error: null });
-    try {
-      const payload = await apiJson<{ action: { id: string } }>('/api/approvals/simulate', {
-        method: 'POST',
-      });
-      set({ statusFilter: 'pending', selectedActionId: payload.action.id });
-      await get().fetchDashboard();
-      get().pushToast('Simulated HITL approval queued', 'info');
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : String(err) });
     }
   },
 
   fetchRealAgents: async () => {
     try {
+      const prevAgents = get().realAgents;
+      const prevMap = new Map(prevAgents.map((a) => [a.id, a]));
       const data = await apiJson<{
         ok?: boolean;
         agyAvailable?: boolean;
@@ -1093,6 +520,49 @@ export const useHqStore = create<HqState>((set, get) => ({
         messageCounts?: Record<string, number>;
       }>('/api/agy/agents');
       if (!data.ok || !Array.isArray(data.agents)) return;
+
+      // Alert developer when a working agent finishes, asks for input, or errors
+      if (prevAgents.length > 0) {
+        const sound = get().soundAlertsEnabled;
+        for (const a of data.agents) {
+          const prev = prevMap.get(a.id);
+          if (!prev || prev.status !== 'working') continue;
+          const notifyDesktop = (title: string, body: string) => {
+            if (
+              sound &&
+              typeof document !== 'undefined' &&
+              document.hidden &&
+              typeof Notification !== 'undefined' &&
+              Notification.permission === 'granted'
+            ) {
+              try {
+                const n = new Notification(title, { body });
+                n.onclick = () => {
+                  window.focus();
+                  void get().openAgentChat(a.id);
+                  n.close();
+                };
+              } catch {
+                // ignore notification errors
+              }
+            }
+          };
+          if (a.status === 'input') {
+            get().pushToast(`${a.name} needs your input`, 'warning');
+            if (sound) playNotificationChime('input');
+            notifyDesktop('Virtual Helpers — Input Needed', `${a.name}: ${a.currentTicket}`);
+          } else if (a.status === 'alert') {
+            get().pushToast(`${a.name} hit an error`, 'danger');
+            if (sound) playNotificationChime('alert');
+            notifyDesktop('Virtual Helpers — Error', `${a.name}: ${a.currentTicket}`);
+          } else if (a.status === 'idle') {
+            get().pushToast(`${a.name} finished working`, 'success');
+            if (sound) playNotificationChime('done');
+            notifyDesktop('Virtual Helpers — Finished', `${a.name} finished working`);
+          }
+        }
+      }
+
       set((s) => ({
         realAgents: data.agents!,
         agyAvailable: Boolean(data.agyAvailable),
@@ -1101,21 +571,60 @@ export const useHqStore = create<HqState>((set, get) => ({
         selectedVillageAgentId:
           s.selectedVillageAgentId ?? data.state?.selectedAgentId ?? data.agents![0]?.id ?? null,
         agentChatCounts: data.messageCounts ?? s.agentChatCounts,
+        lastSyncedAt: new Date().toISOString(),
+        error: null,
       }));
-    } catch {
-      // ignore transient error
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : String(err) });
     }
   },
 
-  createNewAgySession: async (prompt) => {
+  fetchGitStatuses: async () => {
+    try {
+      const data = await apiJson<{
+        ok?: boolean;
+        statuses?: Record<string, WorkspaceGitStatusDto>;
+      }>('/api/workspaces/git-status');
+      if (data.ok && data.statuses) {
+        set({ gitStatuses: data.statuses });
+      }
+    } catch {
+      // ignore transient git check failure
+    }
+  },
+
+  fetchWorkspaceGitDiff: async (workspaceDir) => {
+    try {
+      const data = await apiJson<{ ok?: boolean } & WorkspaceGitDiffDto>(
+        `/api/workspaces/git-diff?workspaceDir=${encodeURIComponent(workspaceDir)}`,
+      );
+      if (!data.ok) return null;
+      return {
+        workspaceDir: data.workspaceDir,
+        branch: data.branch,
+        dirtyFiles: data.dirtyFiles ?? [],
+        diffStat: data.diffStat ?? '',
+        diff: data.diff ?? '',
+        truncated: Boolean(data.truncated),
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  createNewAgySession: async (prompt, workspaceDir) => {
     const trimmed = prompt.trim();
     if (!trimmed) return false;
     try {
       await apiJson<{ ok?: boolean }>('/api/agy/agents/new', {
         method: 'POST',
-        body: JSON.stringify({ prompt: trimmed }),
+        body: JSON.stringify({
+          prompt: trimmed,
+          ...(workspaceDir ? { workspaceDir } : {}),
+        }),
       });
       await get().fetchRealAgents();
+      void get().fetchGitStatuses();
       get().pushToast('Started new AGY session', 'success');
       return true;
     } catch (err) {
@@ -1125,6 +634,38 @@ export const useHqStore = create<HqState>((set, get) => ({
       );
       return false;
     }
+  },
+
+  openWorkspaceTool: async (workspaceDir, tool) => {
+    try {
+      await apiJson('/api/workspaces/open', {
+        method: 'POST',
+        body: JSON.stringify({ workspaceDir, tool }),
+      });
+      const label =
+        tool === 'vscode' ? 'VS Code' : tool === 'terminal' ? 'Terminal' : 'Explorer';
+      get().pushToast(`Opened ${label}`, 'success');
+    } catch (err) {
+      get().pushToast(
+        err instanceof Error ? err.message : 'Failed to open workspace',
+        'danger',
+      );
+    }
+  },
+
+  focusNextAttentionAgent: () => {
+    const agents = get().realAgents;
+    const priority = [
+      ...agents.filter((a) => a.status === 'input'),
+      ...agents.filter((a) => a.status === 'alert'),
+      ...agents.filter((a) => a.status === 'working'),
+    ];
+    const pool = priority.length > 0 ? priority : agents;
+    if (pool.length === 0) return;
+    const target = pool[attentionCursor % pool.length]!;
+    attentionCursor = (attentionCursor + 1) % pool.length;
+    set({ activeView: 'office' });
+    void get().openAgentChat(target.id);
   },
 
   fetchAgyTranscript: async (conversationId, opts) => {
@@ -1274,6 +815,14 @@ export const useHqStore = create<HqState>((set, get) => ({
     }
   },
 
+  focusAgentOnMap: (agentId) => {
+    set((s) => ({
+      activeView: 'office',
+      selectedVillageAgentId: agentId,
+      agentFocusNonce: s.agentFocusNonce + 1,
+    }));
+  },
+
   closeAgentChat: () => set({ chatDrawerOpen: false }),
 
   setDeckSidebarOpen: (open) => {
@@ -1286,17 +835,7 @@ export const useHqStore = create<HqState>((set, get) => ({
   },
 
   toggleDeckSidebar: () => get().setDeckSidebarOpen(!get().deckSidebarOpen),
-
-  toggleChatDrawer: () => {
-    const s = get();
-    if (s.chatDrawerOpen) {
-      set({ chatDrawerOpen: false });
-      return;
-    }
-    const targetId = s.selectedVillageAgentId ?? s.realAgents[0]?.id ?? null;
-    if (targetId) void s.openAgentChat(targetId);
-    else set({ chatDrawerOpen: true });
-  },
+  toggleChatDrawer: () => set((s) => ({ chatDrawerOpen: !s.chatDrawerOpen })),
 
   sendVillageAgentMessage: async (agentId, content) => {
     const trimmed = content.trim();
@@ -1304,9 +843,9 @@ export const useHqStore = create<HqState>((set, get) => ({
     const convId = agentId.startsWith('agy:')
       ? agentId.slice(4)
       : get().realAgents.find((a) => a.id === agentId)?.conversationId;
-
     if (convId) {
       set((s) => ({
+        agentChatSending: true,
         agentChatError: null,
         agyPendingPrompts: {
           ...s.agyPendingPrompts,
@@ -1314,15 +853,21 @@ export const useHqStore = create<HqState>((set, get) => ({
         },
       }));
       try {
-        const data = await apiJson<{ ok?: boolean; turn?: AgyActiveTurnDto; error?: string }>(
-          `/api/agy/transcript/${encodeURIComponent(convId)}/send`,
-          { method: 'POST', body: JSON.stringify({ content: trimmed }) },
-        );
-        if (data.turn) {
-          set((s) => ({ agyActiveTurns: { ...s.agyActiveTurns, [convId]: data.turn! } }));
-        }
+        const data = await apiJson<{
+          ok?: boolean;
+          turn?: AgyActiveTurnDto;
+          error?: string;
+        }>(`/api/agy/transcript/${encodeURIComponent(convId)}/send`, {
+          method: 'POST',
+          body: JSON.stringify({ content: trimmed }),
+        });
+        set((s) => ({
+          agentChatSending: false,
+          agyActiveTurns: { ...s.agyActiveTurns, [convId]: data.turn ?? null },
+        }));
       } catch (err) {
         set((s) => ({
+          agentChatSending: false,
           agentChatError: err instanceof Error ? err.message : String(err),
           agyPendingPrompts: { ...s.agyPendingPrompts, [convId]: null },
         }));
@@ -1342,15 +887,13 @@ export const useHqStore = create<HqState>((set, get) => ({
       });
       set((s) => {
         const prev = s.agentChatMessages[agentId] ?? [];
-        const next = [
-          ...prev,
-          ...(data.userMessage ? [data.userMessage] : []),
-          ...(data.agentMessage ? [data.agentMessage] : []),
-        ];
+        const added = [data.userMessage, data.agentMessage].filter(
+          (m): m is AgentChatMessageDto => Boolean(m),
+        );
         return {
           agentChatSending: false,
-          agentChatMessages: { ...s.agentChatMessages, [agentId]: next },
-          agentChatCounts: { ...s.agentChatCounts, [agentId]: next.length },
+          agentChatMessages: { ...s.agentChatMessages, [agentId]: [...prev, ...added] },
+          agentChatCounts: { ...s.agentChatCounts, [agentId]: prev.length + added.length },
         };
       });
     } catch (err) {
@@ -1361,60 +904,69 @@ export const useHqStore = create<HqState>((set, get) => ({
     }
   },
 
-  setVillageSeason: async (season) => {
-    set({ villageSeason: season });
-    await fetch('/api/village/state', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ season }),
-    }).catch(() => undefined);
-  },
-
   updateVillageAgentPos: async (agentId, posX, posY) => {
     set((s) => ({
-      realAgents: s.realAgents.map((a) => (a.id === agentId ? { ...a, posX, posY } : a)),
-    }));
-    await fetch('/api/village/state', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ agentPatch: { id: agentId, posX, posY } }),
-    }).catch(() => undefined);
-  },
-
-  renameVillageAgent: async (agentId, rawName) => {
-    const trimmed = rawName.trim().slice(0, 80);
-    set((s) => ({
       realAgents: s.realAgents.map((a) =>
-        a.id === agentId
-          ? { ...a, name: trimmed || a.originalTitle || a.name, customName: trimmed || undefined }
-          : a,
+        a.id === agentId ? { ...a, posX, posY } : a,
       ),
     }));
     try {
-      const data = await apiJson<{ ok?: boolean; agent?: { name?: string } }>(
-        `/api/agents/${encodeURIComponent(agentId)}`,
-        { method: 'PATCH', body: JSON.stringify({ name: trimmed || null }) },
-      );
-      if (data.ok && data.agent?.name) {
-        set((s) => ({
-          realAgents: s.realAgents.map((a) =>
-            a.id === agentId ? { ...a, name: data.agent!.name!, customName: trimmed || undefined } : a,
-          ),
-        }));
-      }
-      get().pushToast(trimmed ? `Renamed to "${trimmed}"` : 'Reset agent name', 'success');
-      return Boolean(data.ok);
+      await apiJson('/api/village/state', {
+        method: 'PATCH',
+        body: JSON.stringify({ agentPatch: { id: agentId, posX, posY } }),
+      });
     } catch {
-      void get().fetchRealAgents();
+      // ignore
+    }
+  },
+
+  renameVillageAgent: async (agentId, name) => {
+    const trimmed = name.trim();
+    try {
+      const data = await apiJson<{
+        ok: boolean;
+        agent: { name: string; metadata?: Record<string, unknown> };
+      }>(`/api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: trimmed || null }),
+      });
+      set((s) => ({
+        realAgents: s.realAgents.map((a) =>
+          a.id === agentId
+            ? {
+                ...a,
+                name: data.agent.name,
+                customName:
+                  typeof data.agent.metadata?.customName === 'string'
+                    ? data.agent.metadata.customName
+                    : undefined,
+                originalTitle:
+                  typeof data.agent.metadata?.originalTitle === 'string'
+                    ? data.agent.metadata.originalTitle
+                    : a.originalTitle,
+              }
+            : a,
+        ),
+      }));
+      get().pushToast(
+        trimmed ? `Renamed to "${data.agent.name}"` : 'Name reset to default',
+        'success',
+      );
+      return true;
+    } catch (err) {
+      get().pushToast(
+        err instanceof Error ? err.message : 'Rename failed',
+        'danger',
+      );
       return false;
     }
   },
 
   setVillageAgentSprite: async (agentId, spriteId) => {
-    const champName = LOL_CHAMPIONS.find((c) => c.id === spriteId)?.name;
+    const prevAgents = get().realAgents;
     set((s) => ({
       realAgents: s.realAgents.map((a) =>
-        a.id === agentId ? { ...a, spriteId, occupation: champName ?? a.occupation } : a,
+        a.id === agentId ? { ...a, spriteId } : a,
       ),
     }));
     try {
@@ -1422,14 +974,17 @@ export const useHqStore = create<HqState>((set, get) => ({
         method: 'PATCH',
         body: JSON.stringify({ spriteId }),
       });
-      get().pushToast(`Switched champion to ${champName ?? spriteId}`, 'success');
-      void get().fetchRealAgents();
+      get().pushToast(`Switched champion to ${spriteId}`, 'success');
       return true;
-    } catch {
-      void get().fetchRealAgents();
+    } catch (err) {
+      set({ realAgents: prevAgents });
+      get().pushToast(
+        err instanceof Error ? err.message : 'Champion switch failed',
+        'danger',
+      );
       return false;
     }
   },
 
-  setTourActive: (open) => set({ tourActive: open }),
+  setTourActive: (tourActive) => set({ tourActive }),
 }));

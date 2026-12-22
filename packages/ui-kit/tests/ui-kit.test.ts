@@ -21,17 +21,14 @@ test('All UI Kit primitives are exported', () => {
   const expected = [
     'Button',
     'SurfaceCard',
-    'PillBar',
-    'CategoryTabs',
     'Badge',
-    'MetricTile',
     'TextField',
     'SelectField',
     'SecretField',
     'EmptyState',
     'CodeDiffView',
     'StatusBanner',
-    'SectionHeader',
+    'MarkdownContent',
   ] as const;
 
   for (const name of expected) {

@@ -5,9 +5,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { VirtualOfficeDb } from '@virtual-office/shared-db';
-import type { VillageAgentStatus } from '@virtual-office/shared-types';
+import {
+  LOL_CHAMPION_IDS,
+  LOL_CHAMPION_NAMES,
+  RUNETERRA_REGION_SLOTS,
+  type LolChampionId,
+  type RuneterraRegionSlot,
+  type VillageAgentStatus,
+} from '@virtual-office/shared-types';
 import { findWorkspaceRoot } from './env-store.js';
 import { listRunningOpencodeSandboxes } from './opencode-sandbox-bridge.js';
+
+export { LOL_CHAMPION_IDS, LOL_CHAMPION_NAMES, type LolChampionId };
 
 const execFileAsync = promisify(execFile);
 
@@ -19,35 +28,7 @@ export interface AgyConversationSummary {
   title: string;
 }
 
-export const LOL_CHAMPION_IDS = [
-  'garen',
-  'yasuo',
-  'fiora',
-  'jax',
-  'darius',
-  'aatrox',
-  'mordekaiser',
-  'riven',
-  'sett',
-  'yone',
-] as const;
-
-export type LolChampionId = (typeof LOL_CHAMPION_IDS)[number];
-
 const LOL_CHAMPION_SET = new Set<string>(LOL_CHAMPION_IDS);
-
-export const LOL_CHAMPION_NAMES: Record<LolChampionId, string> = {
-  garen: 'Garen',
-  yasuo: 'Yasuo',
-  fiora: 'Fiora',
-  jax: 'Jax',
-  darius: 'Darius',
-  aatrox: 'Aatrox',
-  mordekaiser: 'Mordekaiser',
-  riven: 'Riven',
-  sett: 'Sett',
-  yone: 'Yone',
-};
 
 export interface RealAgentProfileDto {
   id: string;
@@ -73,94 +54,6 @@ export interface RealAgentProfileDto {
   customName?: string;
   originalTitle?: string;
 }
-
-interface RuneterraRegionSlot {
-  id: string;
-  name: string;
-  repo: string;
-  aliases: string[];
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
-  champions: LolChampionId[];
-  spawns: Array<[number, number]>;
-}
-
-const RUNETERRA_REGION_SLOTS: RuneterraRegionSlot[] = [
-  {
-    id: 'demacia',
-    name: 'Demacia',
-    repo: 'VirtualHelpers',
-    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
-    cx: 22,
-    cy: 20,
-    rx: 17,
-    ry: 13,
-    champions: ['garen', 'fiora'],
-    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
-  },
-  {
-    id: 'icathia',
-    name: 'Icathia',
-    repo: 'QRVN',
-    aliases: ['qrvn', 'theprinter', 'printer'],
-    cx: 62,
-    cy: 16,
-    rx: 16,
-    ry: 11,
-    champions: ['jax'],
-    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
-  },
-  {
-    id: 'noxus',
-    name: 'Noxus',
-    repo: 'PriceTracker',
-    aliases: ['pricetracker', 'price-tracker', 'shopee'],
-    cx: 103,
-    cy: 20,
-    rx: 18,
-    ry: 13,
-    champions: ['darius', 'riven'],
-    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
-  },
-  {
-    id: 'shurima',
-    name: 'Shurima',
-    repo: 'Archives',
-    aliases: ['archives', 'docs'],
-    cx: 34,
-    cy: 55,
-    rx: 18,
-    ry: 13,
-    champions: ['aatrox'],
-    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
-  },
-  {
-    id: 'ionia',
-    name: 'Ionia',
-    repo: 'ChiaTien',
-    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
-    cx: 70,
-    cy: 52,
-    rx: 17,
-    ry: 13,
-    champions: ['yasuo', 'sett', 'yone'],
-    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
-  },
-  {
-    id: 'shadowisles',
-    name: 'Shadow Isles',
-    repo: 'MulaKeepr',
-    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
-    cx: 105,
-    cy: 56,
-    rx: 17,
-    ry: 13,
-    champions: ['mordekaiser'],
-    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
-  },
-];
 
 function resolveRegionSlot(workspaceDir: string | undefined, fallbackIdx: number): RuneterraRegionSlot {
   const leaf = workspaceDir
@@ -348,15 +241,58 @@ export function assignUniqueChampions(
   return assigned;
 }
 
-export async function buildRealAgentRoster(
-  db: VirtualOfficeDb,
-  _envFilePath?: string,
-): Promise<{
+interface RosterResult {
   agyAvailable: boolean;
   totalConversations: number;
   agents: RealAgentProfileDto[];
   error?: string;
-}> {
+}
+
+const ROSTER_CACHE_TTL_MS = 3000;
+const rosterCacheByDb = new Map<string, { expiresAt: number; data: RosterResult }>();
+const rosterInflightByDb = new Map<string, Promise<RosterResult>>();
+
+export function invalidateRosterCache(dbPath?: string): void {
+  if (dbPath) {
+    rosterCacheByDb.delete(dbPath);
+    rosterInflightByDb.delete(dbPath);
+  } else {
+    rosterCacheByDb.clear();
+    rosterInflightByDb.clear();
+  }
+}
+
+export async function buildRealAgentRoster(
+  db: VirtualOfficeDb,
+  _envFilePath?: string,
+  options?: { force?: boolean },
+): Promise<RosterResult> {
+  const key = db.dbPath;
+  const now = Date.now();
+  if (!options?.force) {
+    const cached = rosterCacheByDb.get(key);
+    if (cached && now < cached.expiresAt) {
+      return cached.data;
+    }
+    const inflight = rosterInflightByDb.get(key);
+    if (inflight) {
+      return inflight;
+    }
+  }
+
+  const task = buildRealAgentRosterUncached(db).then((data) => {
+    rosterCacheByDb.set(key, { expiresAt: Date.now() + ROSTER_CACHE_TTL_MS, data });
+    return data;
+  }).finally(() => {
+    rosterInflightByDb.delete(key);
+  });
+  rosterInflightByDb.set(key, task);
+  return task;
+}
+
+async function buildRealAgentRosterUncached(
+  db: VirtualOfficeDb,
+): Promise<RosterResult> {
   db.village.seedDefaultsIfEmpty();
   const [agyRes, opencodeSessions] = await Promise.all([
     listRealAgyConversations(0),
@@ -1222,8 +1158,8 @@ function isStepActivelyRunning(
 
 export function inspectAgyLiveStatus(
   conversationId: string,
-  fallbackModified: string,
-  fallbackSize: string,
+  fallbackModified = '',
+  fallbackSize = '',
 ): {
   status: VillageAgentStatus;
   currentTicket: string;

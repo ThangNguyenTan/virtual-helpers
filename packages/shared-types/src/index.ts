@@ -456,75 +456,132 @@ export const RagSearchResponseSchema = z.object({
 export type RagSearchResponse = z.infer<typeof RagSearchResponseSchema>;
 
 // ============================================================================
-// Unified Sources & Intelligence Database Schemas
+// Runeterra World Atlas & LoL Champion Constants (Single Source of Truth)
 // ============================================================================
 
-export const SourceTypeSchema = z.enum([
-  'jira',
-  'bitbucket',
-  'confluence',
-  'outlook',
-  'omniroute',
-  'telegram',
-  'workspace',
-]);
-export type SourceType = z.infer<typeof SourceTypeSchema>;
+export const LOL_CHAMPION_IDS = [
+  'garen',
+  'yasuo',
+  'fiora',
+  'jax',
+  'darius',
+  'aatrox',
+  'mordekaiser',
+  'riven',
+  'sett',
+  'yone',
+] as const;
 
-export const SourcePrioritySchema = z.enum(['low', 'normal', 'high', 'urgent']);
-export type SourcePriority = z.infer<typeof SourcePrioritySchema>;
+export type LolChampionId = (typeof LOL_CHAMPION_IDS)[number];
 
-export const UpsertSourceItemSchema = z.object({
-  sourceType: SourceTypeSchema,
-  itemKind: z.string().min(1).default('item'),
-  externalId: z.string().min(1),
-  title: z.string().min(1),
-  subtitle: z.string().default(''),
-  status: z.string().default('open'),
-  priority: SourcePrioritySchema.default('normal'),
-  author: z.string().default(''),
-  assignee: z.string().default(''),
-  projectOrSpace: z.string().default(''),
-  sourceUrl: z.string().nullable().optional(),
-  summary: z.string().default(''),
-  contentText: z.string().default(''),
-  tags: z.array(z.string()).default([]),
-  metadata: z.record(z.string(), z.unknown()).default({}),
-  sourceUpdatedAt: z.string().optional(),
-});
-export type UpsertSourceItem = z.input<typeof UpsertSourceItemSchema>;
+export const LOL_CHAMPION_NAMES: Record<LolChampionId, string> = {
+  garen: 'Garen',
+  yasuo: 'Yasuo',
+  fiora: 'Fiora',
+  jax: 'Jax',
+  darius: 'Darius',
+  aatrox: 'Aatrox',
+  mordekaiser: 'Mordekaiser',
+  riven: 'Riven',
+  sett: 'Sett',
+  yone: 'Yone',
+};
 
-export const SourceItemSchema = z.object({
-  id: z.string().min(1),
-  sourceType: SourceTypeSchema,
-  itemKind: z.string().min(1),
-  externalId: z.string().min(1),
-  title: z.string().min(1),
-  subtitle: z.string(),
-  status: z.string(),
-  priority: SourcePrioritySchema,
-  author: z.string(),
-  assignee: z.string(),
-  projectOrSpace: z.string(),
-  sourceUrl: z.string().nullable(),
-  summary: z.string(),
-  contentText: z.string(),
-  tags: z.array(z.string()),
-  metadata: z.record(z.string(), z.unknown()),
-  sourceUpdatedAt: z.string(),
-  syncedAt: z.string(),
-});
-export type SourceItem = z.infer<typeof SourceItemSchema>;
+export type RuneterraRegionId =
+  | 'demacia'
+  | 'icathia'
+  | 'noxus'
+  | 'shurima'
+  | 'ionia'
+  | 'shadowisles';
 
-export const SourceSyncRunSchema = z.object({
-  sourceType: SourceTypeSchema,
-  ok: z.boolean(),
-  itemCount: z.number().int().nonnegative(),
-  accountLabel: z.string().nullable(),
-  sourceBaseUrl: z.string().nullable(),
-  lastError: z.string().nullable(),
-  lastSyncedAt: z.string(),
-});
-export type SourceSyncRun = z.infer<typeof SourceSyncRunSchema>;
+export interface RuneterraRegionSlot {
+  id: RuneterraRegionId;
+  name: string;
+  repo: string;
+  aliases: ReadonlyArray<string>;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  champions: ReadonlyArray<LolChampionId>;
+  spawns: ReadonlyArray<readonly [number, number]>;
+}
+
+export const RUNETERRA_REGION_SLOTS: ReadonlyArray<RuneterraRegionSlot> = [
+  {
+    id: 'demacia',
+    name: 'Demacia',
+    repo: 'VirtualHelpers',
+    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
+    cx: 22,
+    cy: 20,
+    rx: 17,
+    ry: 13,
+    champions: ['garen', 'fiora'],
+    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
+  },
+  {
+    id: 'icathia',
+    name: 'Icathia',
+    repo: 'QRVN',
+    aliases: ['qrvn', 'theprinter', 'printer'],
+    cx: 62,
+    cy: 16,
+    rx: 16,
+    ry: 11,
+    champions: ['jax'],
+    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
+  },
+  {
+    id: 'noxus',
+    name: 'Noxus',
+    repo: 'PriceTracker',
+    aliases: ['pricetracker', 'price-tracker', 'shopee'],
+    cx: 103,
+    cy: 20,
+    rx: 18,
+    ry: 13,
+    champions: ['darius', 'riven'],
+    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
+  },
+  {
+    id: 'shurima',
+    name: 'Shurima',
+    repo: 'Archives',
+    aliases: ['archives', 'docs'],
+    cx: 34,
+    cy: 55,
+    rx: 18,
+    ry: 13,
+    champions: ['aatrox'],
+    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
+  },
+  {
+    id: 'ionia',
+    name: 'Ionia',
+    repo: 'ChiaTien',
+    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
+    cx: 70,
+    cy: 52,
+    rx: 17,
+    ry: 13,
+    champions: ['yasuo', 'sett', 'yone'],
+    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
+  },
+  {
+    id: 'shadowisles',
+    name: 'Shadow Isles',
+    repo: 'MulaKeepr',
+    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
+    cx: 105,
+    cy: 56,
+    rx: 17,
+    ry: 13,
+    champions: ['mordekaiser'],
+    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
+  },
+];
 
 // ============================================================================
 // Village Agents & Persistent Agent Chat Schemas (Local SQLite -> Supabase)
