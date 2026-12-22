@@ -7,6 +7,16 @@ import {
 export const TILE = 16;
 export const MAP_W = 128;
 export const MAP_H = 80;
+export const WORLD_SCALE = 2;
+
+export const REGION_PLAQUE_ANCHORS: Record<RuneterraRegionId, { x: number; y: number }> = {
+  demacia: { x: 22 * TILE, y: 20 * TILE - 11 * TILE },
+  icathia: { x: 62 * TILE, y: 16 * TILE - 10 * TILE },
+  noxus: { x: 103 * TILE - 40, y: 20 * TILE - 10 * TILE },
+  shurima: { x: 34 * TILE, y: 55 * TILE - 9 * TILE },
+  ionia: { x: 70 * TILE, y: 52 * TILE - 9 * TILE },
+  shadowisles: { x: 105 * TILE, y: 56 * TILE - 9 * TILE },
+};
 
 export const SEA_LANES: ReadonlyArray<readonly [RuneterraRegionId, RuneterraRegionId]> = [
   ['demacia', 'icathia'],
@@ -221,12 +231,12 @@ for (const reg of RUNETERRA_REGIONS) {
 }
 
 const CLIFF_PALETTE: Record<RuneterraRegionId, { top: string; mid: string; dark: string; rim: string }> = {
-  demacia: { top: '#cbd5e1', mid: '#64748b', dark: '#334155', rim: '#f8fafc' },
-  icathia: { top: '#6b537d', mid: '#433252', dark: '#271c33', rim: '#a855f7' },
-  noxus: { top: '#573632', mid: '#3b2120', dark: '#1f1010', rim: '#dc2626' },
-  shurima: { top: '#d9b973', mid: '#a37b3b', dark: '#6b4d20', rim: '#fde68a' },
-  ionia: { top: '#b89f78', mid: '#786248', dark: '#453628', rim: '#fbcfe8' },
-  shadowisles: { top: '#2e4542', mid: '#1c2c2b', dark: '#0e1918', rim: '#34d399' },
+  demacia: { top: '#e2e8f0', mid: '#94a3b8', dark: '#365481', rim: '#ffffff' },
+  icathia: { top: '#9d7fc4', mid: '#6d4fa1', dark: '#3d2861', rim: '#d8b4fe' },
+  noxus: { top: '#7c524f', mid: '#563432', dark: '#2d1a19', rim: '#ea6e53' },
+  shurima: { top: '#f7dfa0', mid: '#d1a752', dark: '#8c6b2a', rim: '#fef08a' },
+  ionia: { top: '#e0c7a2', mid: '#a88c66', dark: '#5e4b34', rim: '#fbcfe8' },
+  shadowisles: { top: '#52807a', mid: '#325450', dark: '#1b2a41', rim: '#67e97b' },
 };
 
 function drawCompassRose(c: CanvasRenderingContext2D, cx: number, cy: number) {
@@ -236,12 +246,12 @@ function drawCompassRose(c: CanvasRenderingContext2D, cx: number, cy: number) {
     c.fillStyle = color;
     c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
-  c.strokeStyle = 'rgba(148, 197, 232, 0.22)';
-  c.lineWidth = 1;
+  c.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+  c.lineWidth = 1.2;
   c.beginPath();
   c.arc(0, 0, 26, 0, Math.PI * 2);
   c.stroke();
-  c.strokeStyle = 'rgba(250, 204, 21, 0.20)';
+  c.strokeStyle = 'rgba(254, 240, 138, 0.38)';
   c.beginPath();
   c.arc(0, 0, 19, 0, Math.PI * 2);
   c.stroke();
@@ -254,19 +264,19 @@ function drawCompassRose(c: CanvasRenderingContext2D, cx: number, cy: number) {
     [1, 1],
   ] as const) {
     for (let i = 4; i <= 14; i += 2) {
-      f(dx * i - 1, dy * i - 1, 2, 2, 'rgba(148, 197, 232, 0.24)');
+      f(dx * i - 1, dy * i - 1, 2, 2, 'rgba(255, 255, 255, 0.36)');
     }
   }
   // Cardinal points
-  f(-1, -24, 2, 48, 'rgba(250, 204, 21, 0.34)');
-  f(-24, -1, 48, 2, 'rgba(148, 197, 232, 0.28)');
-  f(-3, -27, 6, 6, 'rgba(250, 204, 21, 0.55)');
-  f(-2, -2, 4, 4, '#f59e0b');
-  c.fillStyle = 'rgba(253, 224, 71, 0.55)';
-  c.font = 'bold 8px monospace';
+  f(-1, -24, 2, 48, 'rgba(254, 240, 138, 0.65)');
+  f(-24, -1, 48, 2, 'rgba(255, 255, 255, 0.5)');
+  f(-3, -27, 6, 6, '#facc15');
+  f(-2, -2, 4, 4, '#56eaff');
+  c.fillStyle = '#fef08a';
+  c.font = 'bold 9px Oswald, "Roboto Condensed", sans-serif';
   c.textAlign = 'center';
   c.fillText('N', 0, -31);
-  c.fillStyle = 'rgba(148, 197, 232, 0.42)';
+  c.fillStyle = 'rgba(255, 255, 255, 0.72)';
   c.fillText('S', 0, 38);
   c.fillText('E', 35, 3);
   c.fillText('W', -35, 3);
@@ -275,17 +285,53 @@ function drawCompassRose(c: CanvasRenderingContext2D, cx: number, cy: number) {
 
 export function buildWorldCache(): HTMLCanvasElement {
   const off = document.createElement('canvas');
-  off.width = MAP_W * TILE;
-  off.height = MAP_H * TILE;
+  off.width = MAP_W * TILE * WORLD_SCALE;
+  off.height = MAP_H * TILE * WORLD_SCALE;
   const c = off.getContext('2d', { alpha: false });
   if (!c) return off;
   const ctx2d = c;
-  ctx2d.imageSmoothingEnabled = false;
+  ctx2d.scale(WORLD_SCALE, WORLD_SCALE);
+  ctx2d.imageSmoothingEnabled = true;
+  ctx2d.imageSmoothingQuality = 'high';
 
   const fill = (x: number, y: number, w: number, h: number, color: string) => {
     ctx2d.fillStyle = color;
-    ctx2d.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    ctx2d.fillRect(x, y, w, h);
   };
+
+  // Base bright sunlit WorkAdventure Azure Ocean gradient
+  const oceanGrad = ctx2d.createLinearGradient(0, 0, MAP_W * TILE, MAP_H * TILE);
+  oceanGrad.addColorStop(0, '#2d8fe0');
+  oceanGrad.addColorStop(0.5, '#1f75c2');
+  oceanGrad.addColorStop(1, '#185da6');
+  ctx2d.fillStyle = oceanGrad;
+  ctx2d.fillRect(0, 0, MAP_W * TILE, MAP_H * TILE);
+
+  // Soft radial turquoise coastal shelf halos around each island
+  for (const reg of RUNETERRA_REGIONS) {
+    const rxPx = (reg.rx + 4.8) * TILE;
+    const ryPx = (reg.ry + 4.8) * TILE;
+    const rMax = Math.max(rxPx, ryPx);
+    ctx2d.save();
+    ctx2d.translate(reg.cx * TILE, reg.cy * TILE);
+    ctx2d.scale(rxPx / rMax, ryPx / rMax);
+    const halo = ctx2d.createRadialGradient(0, 0, rMax * 0.45, 0, 0, rMax);
+    const shelfCol =
+      reg.id === 'shadowisles'
+        ? 'rgba(103, 233, 123, 0.34)'
+        : reg.id === 'noxus'
+          ? 'rgba(234, 110, 83, 0.28)'
+          : reg.id === 'icathia'
+            ? 'rgba(168, 85, 247, 0.32)'
+            : 'rgba(86, 234, 255, 0.36)';
+    halo.addColorStop(0, shelfCol);
+    halo.addColorStop(1, 'rgba(31, 117, 194, 0)');
+    ctx2d.fillStyle = halo;
+    ctx2d.beginPath();
+    ctx2d.arc(0, 0, rMax, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
 
   // 1. Ocean bathymetry & rich 16x16 biome terrain tiles
   for (let ty = 0; ty < MAP_H; ty++) {
@@ -297,49 +343,26 @@ export function buildWorldCache(): HTMLCanvasElement {
 
       if (!reg) {
         const dist = distToLand[ty * MAP_W + tx] ?? 6;
-        const nearReg = nearestRegionGrid[ty * MAP_W + tx];
-        let baseCol = '#081526';
-        let altCol = '#0a192e';
-        if (dist === 1) {
-          baseCol =
-            nearReg?.id === 'shadowisles'
-              ? '#113033'
-              : nearReg?.id === 'shurima'
-                ? '#15445e'
-                : nearReg?.id === 'noxus'
-                  ? '#172940'
-                  : '#184266';
-          altCol = '#1e5078';
-        } else if (dist === 2) {
-          baseCol = nearReg?.id === 'shadowisles' ? '#0d252e' : '#123352';
-          altCol = '#153b5e';
-        } else if (dist === 3) {
-          baseCol = '#0d243d';
-          altCol = '#102b47';
-        } else if (dist === 4) {
-          baseCol = '#0a1c30';
-          altCol = '#0c2138';
+        // Bright sunlit wave sparkles & bubbly white coastal sea-foam
+        if (dist >= 3 && (tx * 19 + ty * 37) % 31 === 0) {
+          ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx2d.lineWidth = 1.0;
+          ctx2d.beginPath();
+          ctx2d.arc(px + 8, py + 9, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+          ctx2d.stroke();
         }
-        fill(px, py, TILE, TILE, hVal > bayer2(tx, ty) ? baseCol : altCol);
-
-        // Subtle cartographic wave flecks
-        if (dist >= 3 && (tx * 19 + ty * 37) % 37 === 0) {
-          fill(px + 3, py + 7, 6, 1, 'rgba(125, 211, 252, 0.14)');
-          fill(px + 5, py + 8, 4, 1, 'rgba(125, 211, 252, 0.08)');
-        }
-        // Surf foam adjacent to land
         if (dist === 1) {
           const nLand = regionAt(tx, ty - 1);
           const sLand = regionAt(tx, ty + 1);
           const wLand = regionAt(tx - 1, ty);
           const eLand = regionAt(tx + 1, ty);
           if (nLand) {
-            fill(px, py + 2, TILE, 2, 'rgba(20, 48, 72, 0.72)');
-            if (hVal > 0.35) fill(px + 2, py + 4, 10, 1, 'rgba(186, 230, 253, 0.32)');
+            fill(px, py, TILE, 3, 'rgba(27, 42, 65, 0.28)');
+            fill(px + 1, py + 3.5, TILE - 2, 1.8, 'rgba(255, 255, 255, 0.65)');
           }
-          if (sLand && hVal > 0.3) fill(px + 2, py + 14, 11, 1, 'rgba(186, 230, 253, 0.28)');
-          if (wLand && hVal > 0.3) fill(px + 1, py + 3, 1, 9, 'rgba(186, 230, 253, 0.26)');
-          if (eLand && hVal > 0.3) fill(px + 14, py + 3, 1, 9, 'rgba(186, 230, 253, 0.26)');
+          if (sLand && hVal > 0.2) fill(px + 2, py + 13.5, 12, 1.8, 'rgba(255, 255, 255, 0.6)');
+          if (wLand && hVal > 0.2) fill(px + 1, py + 3, 1.8, 10, 'rgba(255, 255, 255, 0.55)');
+          if (eLand && hVal > 0.2) fill(px + 13.2, py + 3, 1.8, 10, 'rgba(255, 255, 255, 0.55)');
         }
         continue;
       }
@@ -358,15 +381,15 @@ export function buildWorldCache(): HTMLCanvasElement {
           fill(px + 4, py + 5, 3, 2, reg.grassA);
         }
         if (nOpen) {
-          fill(px, py, TILE, 1, '#10131a');
+          fill(px, py, TILE, 1, '#1b2a41');
           fill(px, py + 1, TILE, 1, cliff.rim);
         }
         if (sOpen) {
-          // 3/4 elevated rocky coastal drop-edge
+          // 3/4 elevated coastal drop-edge with #1b2a41 outline
           fill(px, py + 9, TILE, 1, cliff.top);
           fill(px, py + 10, TILE, 3, cliff.mid);
           fill(px, py + 13, TILE, 2, cliff.dark);
-          fill(px, py + 15, TILE, 1, '#08101a');
+          fill(px, py + 15, TILE, 1, '#1b2a41');
           if (hVal > 0.4) fill(px + 4, py + 11, 2, 3, cliff.dark);
           if (hVal < 0.6) fill(px + 11, py + 10, 2, 2, cliff.top);
         }
@@ -559,9 +582,9 @@ export function buildWorldCache(): HTMLCanvasElement {
     }
   }
 
-  // 2. Antique cartographic grid lines & compass rose on ocean
+  // 2. Crisp nautical grid lines & compass rose on sunlit ocean
   ctx2d.save();
-  ctx2d.strokeStyle = 'rgba(148, 197, 232, 0.06)';
+  ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx2d.lineWidth = 1;
   for (let gx = 128; gx < MAP_W * TILE; gx += 256) {
     ctx2d.beginPath();
@@ -578,9 +601,9 @@ export function buildWorldCache(): HTMLCanvasElement {
   drawCompassRose(ctx2d, MAP_W * TILE - 110, MAP_H * TILE - 92);
 
   // Curved quadratic Bézier sea-lane routes
-  ctx2d.setLineDash([4, 6]);
-  ctx2d.lineWidth = 1.5;
-  ctx2d.strokeStyle = 'rgba(125, 211, 252, 0.24)';
+  ctx2d.setLineDash([5, 6]);
+  ctx2d.lineWidth = 1.8;
+  ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.36)';
   for (let i = 0; i < SEA_LANES.length; i++) {
     const [aId, bId] = SEA_LANES[i]!;
     const ra = RUNETERRA_REGIONS.find((r) => r.id === aId);
@@ -614,7 +637,7 @@ export function buildWorldCache(): HTMLCanvasElement {
       topY = by - 28;
       fill(bx + 6, by + 10, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
       for (const sx of [bx - 4, bx + bw - 22]) {
-        fill(sx, by - 24, 26, bh + 18, '#10131a');
+        fill(sx, by - 24, 26, bh + 18, '#1b2a41');
         fill(sx + 2, by - 10, 22, bh + 2, '#cbd5e1');
         fill(sx + 4, by - 10, 6, bh + 2, '#f8fafc');
         fill(sx + 16, by - 10, 6, bh + 2, '#94a3b8');
@@ -625,21 +648,21 @@ export function buildWorldCache(): HTMLCanvasElement {
         fill(sx + 9, by + 12, 8, 12, '#1e293b');
         fill(sx + 10, by + 13, 6, 10, '#38bdf8');
       }
-      fill(bx + 18, by, bw - 36, bh, '#10131a');
+      fill(bx + 18, by, bw - 36, bh, '#1b2a41');
       fill(bx + 20, by + 40, bw - 40, bh - 42, '#e2e8f0');
       fill(bx + 20, by + bh - 10, bw - 40, 8, '#94a3b8');
       fill(bx + 20, by + 2, bw - 40, 38, '#1e40af');
       fill(bx + 24, by + 6, bw - 48, 8, '#3b82f6');
       fill(bx + 20, by + 38, bw - 40, 4, '#f59e0b');
       // Rose window & winged crest
-      fill(cx - 10, by + 14, 20, 20, '#10131a');
+      fill(cx - 10, by + 14, 20, 20, '#1b2a41');
       fill(cx - 8, by + 16, 16, 16, '#38bdf8');
       fill(cx - 4, by + 20, 8, 8, '#fde047');
       for (const px of [bx + 28, bx + 46, bx + bw - 54, bx + bw - 36]) {
         fill(px, by + 42, 8, bh - 52, '#cbd5e1');
         fill(px + 2, by + 42, 3, bh - 52, '#f8fafc');
       }
-      fill(cx - 14, by + bh - 38, 28, 28, '#10131a');
+      fill(cx - 14, by + bh - 38, 28, 28, '#1b2a41');
       fill(cx - 12, by + bh - 36, 24, 26, '#0f172a');
       fill(cx - 10, by + bh - 34, 20, 4, '#f59e0b');
       fill(cx - 8, by + bh - 46, 16, 6, '#f59e0b');
@@ -649,7 +672,7 @@ export function buildWorldCache(): HTMLCanvasElement {
       const ax = cx - 172;
       const ay = cy - 4 * TILE;
       fill(ax + 4, ay + 6, 76, 62, 'rgba(10, 13, 20, 0.38)');
-      fill(ax, ay, 76, 62, '#10131a');
+      fill(ax, ay, 76, 62, '#1b2a41');
       fill(ax + 2, ay + 20, 72, 40, '#cbd5e1');
       fill(ax + 2, ay + 20, 10, 40, '#f1f5f9');
       fill(ax + 2, ay + 2, 72, 18, '#1e40af');
@@ -665,21 +688,21 @@ export function buildWorldCache(): HTMLCanvasElement {
       const bh = 96;
       topY = by - 24;
       fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.42)');
-      fill(bx + 8, by + 40, bw - 16, bh - 40, '#10131a');
+      fill(bx + 8, by + 40, bw - 16, bh - 40, '#1b2a41');
       fill(bx + 12, by + 48, bw - 24, bh - 50, '#f5f5f4');
-      fill(bx - 6, by + 36, bw + 12, 12, '#10131a');
+      fill(bx - 6, by + 36, bw + 12, 12, '#1b2a41');
       fill(bx - 4, by + 38, bw + 8, 8, '#be185d');
       fill(bx, by + 38, bw, 2, '#f472b6');
-      fill(bx + 22, by + 12, bw - 44, 24, '#10131a');
+      fill(bx + 22, by + 12, bw - 44, 24, '#1b2a41');
       fill(bx + 24, by + 20, bw - 48, 14, '#e7e5e4');
-      fill(bx + 10, by + 10, bw - 20, 12, '#10131a');
+      fill(bx + 10, by + 10, bw - 20, 12, '#1b2a41');
       fill(bx + 12, by + 12, bw - 24, 8, '#be185d');
       fill(bx + 16, by + 12, bw - 32, 2, '#f472b6');
-      fill(bx + bw / 2 - 20, by - 12, 40, 22, '#10131a');
+      fill(bx + bw / 2 - 20, by - 12, 40, 22, '#1b2a41');
       fill(bx + bw / 2 - 18, by - 10, 36, 18, '#9d174d');
       fill(bx + bw / 2 - 3, by - 22, 6, 12, '#f59e0b');
       fill(bx + bw / 2 - 2, by - 25, 4, 4, '#fde047');
-      fill(bx + bw / 2 - 10, by + bh - 28, 20, 26, '#10131a');
+      fill(bx + bw / 2 - 10, by + bh - 28, 20, 26, '#1b2a41');
       fill(bx + bw / 2 - 8, by + bh - 26, 16, 22, '#fde68a');
       fill(bx + 22, by + 56, 12, 16, '#fde68a');
       fill(bx + bw - 34, by + 56, 12, 16, '#fde68a');
@@ -687,9 +710,9 @@ export function buildWorldCache(): HTMLCanvasElement {
       const dx2 = cx + 48;
       const dy2 = cy - 6 * TILE;
       fill(dx2 + 4, dy2 + 8, 108, 76, 'rgba(10, 13, 20, 0.38)');
-      fill(dx2, dy2 + 18, 108, 62, '#10131a');
+      fill(dx2, dy2 + 18, 108, 62, '#1b2a41');
       fill(dx2 + 2, dy2 + 34, 104, 44, '#e7e5e4');
-      fill(dx2 - 6, dy2 + 14, 120, 20, '#10131a');
+      fill(dx2 - 6, dy2 + 14, 120, 20, '#1b2a41');
       fill(dx2 - 4, dy2 + 16, 116, 16, '#065f46');
       fill(dx2 - 2, dy2 + 16, 112, 4, '#34d399');
       fill(dx2 + 42, dy2 + 48, 24, 30, '#292524');
@@ -710,30 +733,30 @@ export function buildWorldCache(): HTMLCanvasElement {
       topY = by - 20;
       plaqueCx = cx - 40;
       fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
-      fill(bx + 4, by + 8, bw - 8, bh - 8, '#10131a');
+      fill(bx + 4, by + 8, bw - 8, bh - 8, '#1b2a41');
       fill(bx + 8, by + 12, bw - 16, bh - 14, '#27272a');
       fill(bx + 10, by + 14, 14, bh - 18, '#3f3f46');
-      fill(bx + bw / 2 - 26, by - 14, 52, 28, '#10131a');
+      fill(bx + bw / 2 - 26, by - 14, 52, 28, '#1b2a41');
       fill(bx + bw / 2 - 24, by - 12, 48, 24, '#3f3f46');
       fill(bx + bw / 2 - 20, by - 10, 40, 4, '#71717a');
       for (let sx = bx + 10; sx < bx + bw - 16; sx += 20) {
-        fill(sx, by - 4, 10, 14, '#10131a');
+        fill(sx, by - 4, 10, 14, '#1b2a41');
         fill(sx + 2, by - 2, 6, 10, '#52525b');
       }
       fill(bx + 20, by + 26, 12, 38, '#dc2626');
       fill(bx + 22, by + 28, 8, 32, '#ef4444');
       fill(bx + bw - 32, by + 26, 12, 38, '#dc2626');
       fill(bx + bw - 30, by + 28, 8, 32, '#ef4444');
-      fill(bx + bw / 2 - 14, by + bh - 36, 28, 36, '#10131a');
+      fill(bx + bw / 2 - 14, by + bh - 36, 28, 36, '#1b2a41');
       fill(bx + bw / 2 - 10, by + bh - 32, 20, 30, '#ea580c');
       fill(bx + bw / 2 - 5, by + bh - 22, 10, 18, '#fde047');
 
       const fx = cx + 44;
       const fy = cy + 1 * TILE;
       fill(fx + 4, fy + 6, 104, 68, 'rgba(10, 13, 20, 0.42)');
-      fill(fx, fy + 16, 104, 56, '#10131a');
+      fill(fx, fy + 16, 104, 56, '#1b2a41');
       fill(fx + 2, fy + 18, 100, 52, '#27272a');
-      fill(fx + 76, fy - 12, 18, 32, '#10131a');
+      fill(fx + 76, fy - 12, 18, 32, '#1b2a41');
       fill(fx + 78, fy - 10, 14, 28, '#52525b');
       fill(fx + 80, fy - 14, 10, 4, '#ea580c');
       fill(fx + 24, fy + 38, 28, 32, '#7c2d12');
@@ -746,27 +769,27 @@ export function buildWorldCache(): HTMLCanvasElement {
       const bh = 96;
       topY = by - 18;
       fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.42)');
-      fill(bx + 4, by + 48, bw - 8, bh - 48, '#10131a');
+      fill(bx + 4, by + 48, bw - 8, bh - 48, '#1b2a41');
       fill(bx + 6, by + 50, bw - 12, bh - 52, '#c29b53');
       fill(bx + 6, by + 50, bw - 12, 4, '#fde68a');
-      fill(bx + 18, by + 24, bw - 36, 26, '#10131a');
+      fill(bx + 18, by + 24, bw - 36, 26, '#1b2a41');
       fill(bx + 20, by + 26, bw - 40, 22, '#d4b475');
       fill(bx + 20, by + 26, bw - 40, 3, '#fde047');
-      fill(bx + 34, by + 4, bw - 68, 22, '#10131a');
+      fill(bx + 34, by + 4, bw - 68, 22, '#1b2a41');
       fill(bx + 36, by + 6, bw - 72, 18, '#f59e0b');
       for (const ox of [bx + 10, bx + bw - 24]) {
-        fill(ox, by + 10, 14, bh - 16, '#10131a');
+        fill(ox, by + 10, 14, bh - 16, '#1b2a41');
         fill(ox + 2, by + 12, 10, bh - 20, '#d97706');
         fill(ox + 4, by + 20, 6, 20, '#2dd4bf');
       }
-      fill(bx + bw / 2 - 14, by + bh - 34, 28, 34, '#10131a');
+      fill(bx + bw / 2 - 14, by + bh - 34, 28, 34, '#1b2a41');
       fill(bx + bw / 2 - 10, by + bh - 28, 20, 26, '#0e7490');
       fill(bx + bw / 2 - 6, by + bh - 24, 12, 18, '#2dd4bf');
 
       const wx = cx - 166;
       const wy = cy - 5 * TILE;
       fill(wx + 4, wy + 6, 88, 62, 'rgba(10, 13, 20, 0.38)');
-      fill(wx, wy + 12, 88, 56, '#10131a');
+      fill(wx, wy + 12, 88, 56, '#1b2a41');
       fill(wx + 2, wy + 14, 84, 52, '#d4b475');
       fill(wx + 18, wy, 52, 16, '#f59e0b');
       fill(wx + 32, wy + 34, 24, 32, '#0e7490');
@@ -777,25 +800,25 @@ export function buildWorldCache(): HTMLCanvasElement {
       const bh = 88;
       topY = by - 22;
       fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
-      fill(bx + 10, by + 14, bw - 20, bh - 14, '#10131a');
+      fill(bx + 10, by + 14, bw - 20, bh - 14, '#1b2a41');
       fill(bx + 12, by + 16, bw - 24, bh - 18, '#584466');
       fill(bx + 14, by + 18, 12, bh - 22, '#786285');
-      fill(bx + bw / 2 - 18, by - 12, 36, 32, '#10131a');
+      fill(bx + bw / 2 - 18, by - 12, 36, 32, '#1b2a41');
       fill(bx + bw / 2 - 16, by - 10, 32, 28, '#6b21a8');
       fill(bx + bw / 2 - 5, by - 4, 10, 22, '#c084fc');
       for (const lx of [bx + 2, bx + bw - 18]) {
-        fill(lx, by + 6, 16, bh - 10, '#10131a');
+        fill(lx, by + 6, 16, bh - 10, '#1b2a41');
         fill(lx + 2, by + 16, 12, bh - 22, '#78350f');
         fill(lx + 3, by + 8, 10, 10, '#f59e0b');
         fill(lx + 5, by + 10, 6, 6, '#fef08a');
       }
-      fill(bx + bw / 2 - 12, by + bh - 32, 24, 32, '#10131a');
+      fill(bx + bw / 2 - 12, by + bh - 32, 24, 32, '#1b2a41');
       fill(bx + bw / 2 - 8, by + bh - 28, 16, 26, '#a855f7');
 
       const rx2 = cx - 172;
       const ry2 = cy - 3 * TILE;
       for (const px of [rx2, rx2 + 26, rx2 + 52]) {
-        fill(px, ry2, 14, 48, '#10131a');
+        fill(px, ry2, 14, 48, '#1b2a41');
         fill(px + 2, ry2 + 2, 10, 44, '#6b537d');
         fill(px + 4, ry2 + 12, 6, 12, '#c084fc');
       }
@@ -807,11 +830,11 @@ export function buildWorldCache(): HTMLCanvasElement {
       const bh = 96;
       topY = by - 26;
       fill(bx + 6, by + 8, bw - 4, bh - 4, 'rgba(10, 13, 20, 0.44)');
-      fill(bx + 10, by + 14, bw - 20, bh - 14, '#10131a');
+      fill(bx + 10, by + 14, bw - 20, bh - 14, '#1b2a41');
       fill(bx + 12, by + 16, bw - 24, bh - 18, '#1e293b');
       for (const sx of [bx + 4, bx + bw / 2 - 9, bx + bw - 20]) {
         const hBoost = sx === bx + bw / 2 - 9 ? 24 : 14;
-        fill(sx, by - hBoost, 16, bh + hBoost - 12, '#10131a');
+        fill(sx, by - hBoost, 16, bh + hBoost - 12, '#1b2a41');
         fill(sx + 2, by - hBoost + 2, 12, bh + hBoost - 16, '#334155');
         fill(sx + 5, by - hBoost + 6, 6, 12, '#10b981');
         fill(sx + 6, by - hBoost + 8, 4, 8, '#a7f3d0');
@@ -820,12 +843,12 @@ export function buildWorldCache(): HTMLCanvasElement {
       fill(bx + 26, by + 44, 6, 20, '#6ee7b7');
       fill(bx + bw - 34, by + 40, 10, 28, '#10b981');
       fill(bx + bw - 32, by + 44, 6, 20, '#6ee7b7');
-      fill(bx + bw / 2 - 12, by + bh - 34, 24, 34, '#10131a');
+      fill(bx + bw / 2 - 12, by + bh - 34, 24, 34, '#1b2a41');
       fill(bx + bw / 2 - 8, by + bh - 28, 16, 26, '#10b981');
 
       const mx = cx - 156;
       const my = cy - 5 * TILE;
-      fill(mx, my + 8, 68, 52, '#10131a');
+      fill(mx, my + 8, 68, 52, '#1b2a41');
       fill(mx + 2, my + 10, 64, 48, '#334155');
       fill(mx + 24, my - 4, 20, 14, '#065f46');
       fill(mx + 26, my + 32, 16, 26, '#34d399');
@@ -835,20 +858,8 @@ export function buildWorldCache(): HTMLCanvasElement {
       }
     }
 
-    // Heraldic notched obsidian cartouche plaque
-    const label = `${reg.name.toUpperCase()} · ${reg.repo}`;
-    ctx2d.font = 'bold 8px monospace';
-    const lw = Math.ceil(ctx2d.measureText(label).width) + 20;
-    const lx = Math.round(plaqueCx - lw / 2);
-    const ly = Math.round(topY - 20);
-    fill(lx - 2, ly + 3, lw + 4, 10, '#090d14');
-    fill(lx, ly, lw, 16, '#090d14');
-    fill(lx + 1, ly + 1, lw - 2, 14, reg.accent);
-    fill(lx + 2, ly + 2, lw - 4, 12, '#0e131d');
-    fill(lx + 4, ly + 6, 4, 4, reg.accent);
-    fill(lx + lw - 8, ly + 6, 4, 4, reg.accent);
-    ctx2d.fillStyle = '#f8fafc';
-    ctx2d.fillText(label, lx + 11, ly + 11);
+    // Record world-space plaque anchor for razor-sharp screen-space HUD rendering
+    REGION_PLAQUE_ANCHORS[reg.id] = { x: plaqueCx, y: topY - 14 };
   }
 
   for (const reg of RUNETERRA_REGIONS) {
@@ -860,10 +871,12 @@ export function buildWorldCache(): HTMLCanvasElement {
 
 export function buildMinimapCache(): HTMLCanvasElement {
   const off = document.createElement('canvas');
-  off.width = MAP_W;
-  off.height = MAP_H;
+  off.width = MAP_W * 2;
+  off.height = MAP_H * 2;
   const mc = off.getContext('2d', { alpha: false });
   if (!mc) return off;
+  mc.scale(2, 2);
+  mc.imageSmoothingEnabled = true;
   for (let ty = 0; ty < MAP_H; ty++) {
     for (let tx = 0; tx < MAP_W; tx++) {
       const reg = regionAt(tx, ty);
@@ -871,14 +884,16 @@ export function buildMinimapCache(): HTMLCanvasElement {
         mc.fillStyle = isEdgeTile[ty * MAP_W + tx] === 1 ? reg.shore : reg.grassA;
       } else {
         const d = distToLand[ty * MAP_W + tx] ?? 6;
-        mc.fillStyle = d <= 1 ? '#153759' : d <= 3 ? '#0e243e' : '#081526';
+        mc.fillStyle = d <= 1 ? '#38a3eb' : d <= 3 ? '#2582cf' : '#1b68b0';
       }
       mc.fillRect(tx, ty, 1, 1);
     }
   }
   for (const reg of RUNETERRA_REGIONS) {
     mc.fillStyle = reg.accent;
-    mc.fillRect(reg.cx - 3, reg.cy - 6, 6, 4);
+    mc.beginPath();
+    mc.roundRect(reg.cx - 3, reg.cy - 6, 6, 4, 1);
+    mc.fill();
   }
   return off;
 }
@@ -892,77 +907,113 @@ export function drawRegionFoliage(
   nowSec: number,
 ) {
   const rid = t.reg.id;
+  ctx.save();
+  // Soft elliptical ground shadow
+  ctx.fillStyle = 'rgba(8, 12, 20, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(px + 8, py + 16, 7.5, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   if (rid === 'noxus') {
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.35)';
-    ctx.fillRect(px + 2, py + 15, 12, 3);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + 3, py - 4, 10, 22);
-    ctx.fillRect(px + 5, py - 9, 6, 6);
-    ctx.fillStyle = '#27272a';
-    ctx.fillRect(px + 4, py - 3, 8, 20);
-    ctx.fillStyle = '#52525b';
-    ctx.fillRect(px + 5, py - 2, 2, 16);
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(px + 7, py + 2, 2, 10);
+    // Jagged volcanic obsidian spire with magma core
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py - 9);
+    ctx.lineTo(px + 13, py + 16);
+    ctx.lineTo(px + 3, py + 16);
+    ctx.closePath();
+    ctx.fillStyle = '#18181b';
+    ctx.fill();
+    ctx.strokeStyle = '#09090b';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.roundRect(px + 7, py + 1, 2.2, 10, 1);
+    ctx.fill();
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(px + 7, py + 4, 2, 3);
+    ctx.beginPath();
+    ctx.arc(px + 8, py + 5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
   } else if (rid === 'icathia') {
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.35)';
-    ctx.fillRect(px + 3, py + 15, 10, 3);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + 4, py - 5, 8, 22);
-    ctx.fillRect(px + 1, py + 4, 5, 12);
-    ctx.fillStyle = '#7e22ce';
-    ctx.fillRect(px + 5, py - 4, 6, 20);
-    ctx.fillRect(px + 2, py + 5, 3, 10);
-    ctx.fillStyle = '#d8b4fe';
-    ctx.fillRect(px + 6, py - 2, 2, 14);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(px + 6, py, 1, 5);
+    // Faceted glowing void crystal cluster
+    const drawCrystal = (cx: number, cy: number, cw: number, ch: number) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ch);
+      ctx.lineTo(cx + cw / 2, cy);
+      ctx.lineTo(cx - cw / 2, cy);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(cx, cy - ch, cx, cy);
+      grad.addColorStop(0, '#e9d5ff');
+      grad.addColorStop(0.5, '#9333ea');
+      grad.addColorStop(1, '#3b0764');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = '#1b2a41';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    };
+    drawCrystal(px + 8, py + 16, 8, 22);
+    drawCrystal(px + 3.5, py + 16, 5, 12);
+    drawCrystal(px + 12.5, py + 16, 4.5, 10);
   } else if (rid === 'shurima') {
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.32)';
-    ctx.fillRect(px + 4, py + 15, 9, 3);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + 6, py + 2, 4, 16);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(px + 7, py + 3, 2, 14);
-    ctx.fillStyle = '#15803d';
-    ctx.fillRect(px + sway, py - 1, 16, 4);
-    ctx.fillRect(px + sway + 3, py - 4, 10, 4);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(px + sway + 2, py - 3, 6, 2);
+    // Curved oasis palm
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + 16);
+    ctx.quadraticCurveTo(px + 6, py + 7, px + 8 + sway * 0.5, py);
+    ctx.stroke();
+    const topX = px + 8 + sway * 0.5;
+    const topY = py;
+    ctx.fillStyle = '#16a34a';
+    for (const [dx, dy] of [[-7, -1], [-5, -4], [0, -5], [5, -4], [7, -1]] as const) {
+      ctx.beginPath();
+      ctx.ellipse(topX + dx, topY + dy, 4.5, 1.8, Math.atan2(dy, dx), 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (rid === 'shadowisles') {
     const pulse = Math.sin(nowSec * 3.2 + px) * 0.15 + 0.85;
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.35)';
-    ctx.fillRect(px + 4, py + 15, 8, 3);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + 6, py + 2, 4, 16);
-    ctx.fillRect(px + 2, py + 4, 12, 3);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(px + 7, py + 3, 2, 14);
-    ctx.fillStyle = '#10b981';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + 16);
+    ctx.lineTo(px + 8, py + 2);
+    ctx.moveTo(px + 3, py + 5);
+    ctx.lineTo(px + 13, py + 5);
+    ctx.stroke();
     ctx.globalAlpha = pulse;
-    ctx.fillRect(px + 5 + sway, py - 4, 6, 5);
-    ctx.fillStyle = '#a7f3d0';
-    ctx.fillRect(px + 7 + sway, py - 3, 2, 3);
-    ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(px + 8 + sway, py - 1, 0.5, px + 8 + sway, py - 1, 7);
+    glow.addColorStop(0, '#a7f3d0');
+    glow.addColorStop(0.5, '#10b981');
+    glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(px + 8 + sway, py - 1, 7, 0, Math.PI * 2);
+    ctx.fill();
   } else {
-    ctx.fillStyle = 'rgba(10, 13, 20, 0.35)';
-    ctx.fillRect(px + 1, py + 15, 14, 3);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + 5, py + 9, 6, 10);
+    // Organic layered canopy (Demacia Oak / Ionia Cherry Blossom)
     ctx.fillStyle = '#451a03';
-    ctx.fillRect(px + 6, py + 9, 4, 9);
-    ctx.fillStyle = '#10131a';
-    ctx.fillRect(px + sway - 2, py - 5, 20, 16);
-    ctx.fillRect(px + sway + 1, py - 8, 14, 4);
-    ctx.fillStyle = t.reg.treeDk;
-    ctx.fillRect(px + sway - 1, py - 4, 18, 14);
-    ctx.fillStyle = t.reg.treeMid;
-    ctx.fillRect(px + sway, py - 5, 16, 11);
-    ctx.fillStyle = t.reg.treeHi;
-    ctx.fillRect(px + sway + 2, py - 6, 9, 6);
+    ctx.beginPath();
+    ctx.roundRect(px + 6, py + 8, 4, 9, 1.5);
+    ctx.fill();
+    const cx = px + 8 + sway;
+    const cy = py + 2;
+    const grad = ctx.createRadialGradient(cx - 3, cy - 3, 2, cx, cy, 11);
+    grad.addColorStop(0, t.reg.treeHi);
+    grad.addColorStop(0.55, t.reg.treeMid);
+    grad.addColorStop(1, t.reg.treeDk);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1, 8.5, 0, Math.PI * 2);
+    ctx.arc(cx - 4.5, cy + 2, 5.5, 0, Math.PI * 2);
+    ctx.arc(cx + 4.5, cy + 2, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(10, 14, 22, 0.65)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
   }
+  ctx.restore();
 }
 
 export function drawLiveLandmarkEffects(
@@ -973,7 +1024,7 @@ export function drawLiveLandmarkEffects(
   canvasH: number,
   nowSec: number,
 ) {
-  // Shurima rotating Sun Disc
+  // Shurima rotating Sun Disc with radial golden bloom
   const shur = RUNETERRA_REGIONS.find((reg) => reg.id === 'shurima');
   if (shur) {
     const hx = shur.cx * TILE + 100 - ox;
@@ -981,6 +1032,14 @@ export function drawLiveLandmarkEffects(
     if (hx > -48 && hy > -48 && hx < canvasW + 48 && hy < canvasH + 48) {
       ctx.save();
       ctx.translate(hx, hy);
+      const bloom = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+      bloom.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+      bloom.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = bloom;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.rotate(nowSec * 1.1);
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 2;
@@ -996,40 +1055,58 @@ export function drawLiveLandmarkEffects(
       ctx.arc(0, 0, 10, 0.2, Math.PI * 1.2);
       ctx.stroke();
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-3, -3, 6, 6);
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
 
-  // Demacia fluttering spire pennants & fountain sparkle
+  // Demacia fluttering spire pennants
   const dem = RUNETERRA_REGIONS.find((reg) => reg.id === 'demacia');
   if (dem) {
     const f1x = dem.cx * TILE - 65 - ox;
     const f2x = dem.cx * TILE + 61 - ox;
     const fy = (dem.cy - 8) * TILE - 31 - oy;
     if (fy > -24 && fy < canvasH + 24) {
-      const wave = Math.round(Math.sin(nowSec * 5.2) * 2);
+      const wave = Math.sin(nowSec * 5.2) * 1.8;
       for (const fx of [f1x, f2x]) {
         if (fx > -24 && fx < canvasW + 24) {
           ctx.fillStyle = '#3b82f6';
-          ctx.fillRect(Math.round(fx + 2), Math.round(fy), 8, 3);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(Math.round(fx + 9), Math.round(fy + wave * 0.5), 4, 2);
+          ctx.beginPath();
+          ctx.moveTo(fx + 2, fy);
+          ctx.quadraticCurveTo(fx + 7, fy + wave * 0.5, fx + 13, fy + 1.5 + wave);
+          ctx.lineTo(fx + 2, fy + 4);
+          ctx.closePath();
+          ctx.fill();
         }
       }
     }
   }
 
-  // Icathia levitating void crystal over obelisk
+  // Icathia levitating faceted void crystal
   const ica = RUNETERRA_REGIONS.find((reg) => reg.id === 'icathia');
   if (ica) {
     const ix = ica.cx * TILE + 4 - ox;
     const iy = (ica.cy - 8) * TILE - 20 + Math.sin(nowSec * 2.8) * 3 - oy;
     if (ix > -24 && iy > -24 && ix < canvasW + 24 && iy < canvasH + 24) {
-      ctx.fillStyle = '#c084fc';
-      ctx.fillRect(Math.round(ix - 3), Math.round(iy - 5), 6, 10);
-      ctx.fillStyle = '#f3e8ff';
-      ctx.fillRect(Math.round(ix - 1), Math.round(iy - 3), 2, 6);
+      ctx.save();
+      const aura = ctx.createRadialGradient(ix, iy, 1, ix, iy, 12);
+      aura.addColorStop(0, 'rgba(216, 180, 254, 0.7)');
+      aura.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(ix, iy, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e9d5ff';
+      ctx.beginPath();
+      ctx.moveTo(ix, iy - 6);
+      ctx.lineTo(ix + 4, iy);
+      ctx.lineTo(ix, iy + 6);
+      ctx.lineTo(ix - 4, iy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 }
@@ -1053,63 +1130,147 @@ export function drawPixelMonster(
   ctx.translate(mx, my);
   ctx.scale(facingToChampion * scaleX, scaleY);
 
-  const pxr = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
+  const drawBody = (x: number, y: number, w: number, h: number, r: number, topCol: string, botCol: string) => {
+    const grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, topCol);
+    grad.addColorStop(1, botCol);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+    ctx.strokeStyle = '#0c1018';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
   };
 
   if (kind === 0) {
-    // Petricite Sentinel Golem
-    pxr(-11, -26, 22, 24, '#10131a');
-    pxr(-10, -25, 20, 22, '#475569');
-    pxr(-8, -23, 16, 16, '#94a3b8');
-    pxr(-6, -22, 12, 5, '#cbd5e1');
-    pxr(-14, -20, 5, 13, '#10131a');
-    pxr(-13, -19, 3, 11, '#64748b');
-    pxr(9, -20, 5, 13, '#10131a');
-    pxr(10, -19, 3, 11, '#64748b');
-    pxr(-5, -18, 3, 2, '#38bdf8');
-    pxr(2, -18, 3, 2, '#38bdf8');
-    pxr(-3, -13, 6, 5, '#1d4ed8');
-    pxr(-2, -12, 4, 3, '#7dd3fc');
+    // Chibi Petricite Golem
+    drawBody(-11, -24, 22, 20, 9, '#f1f5f9', '#94a3b8');
+    drawBody(-14, -18, 5, 11, 2.5, '#cbd5e1', '#64748b');
+    drawBody(9, -18, 5, 11, 2.5, '#cbd5e1', '#64748b');
+    drawBody(-8, -5, 6, 5, 2.5, '#64748b', '#365481');
+    drawBody(2, -5, 6, 5, 2.5, '#64748b', '#365481');
+    ctx.fillStyle = '#1b2a41';
+    ctx.beginPath();
+    ctx.arc(-4.5, -16, 2.8, 0, Math.PI * 2);
+    ctx.arc(4.5, -16, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#56eaff';
+    ctx.beginPath();
+    ctx.arc(-4.5, -16, 1.8, 0, Math.PI * 2);
+    ctx.arc(4.5, -16, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-5.3, -16.8, 0.9, 0, Math.PI * 2);
+    ctx.arc(3.7, -16.8, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4156f6';
+    ctx.beginPath();
+    ctx.arc(0, -10, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#56eaff';
+    ctx.beginPath();
+    ctx.arc(-0.8, -10.8, 1.1, 0, Math.PI * 2);
+    ctx.fill();
   } else if (kind === 1) {
-    // Volcanic Cinder Beast
-    pxr(-11, -27, 22, 25, '#10131a');
-    pxr(-10, -26, 20, 23, '#7f1d1d');
-    pxr(-8, -23, 16, 17, '#b91c1c');
-    pxr(-12, -30, 4, 6, '#fb923c');
-    pxr(8, -30, 4, 6, '#fb923c');
-    pxr(-5, -19, 3, 2, '#fde047');
-    pxr(2, -19, 3, 2, '#fde047');
-    pxr(-4, -14, 8, 5, '#f97316');
-    pxr(-2, -13, 4, 3, '#fde047');
+    // Chibi Cinder Imp
+    drawBody(-11, -24, 22, 20, 10, '#ea6e53', '#b91c1c');
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#1b2a41';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-9, -22);
+    ctx.lineTo(-13, -30);
+    ctx.lineTo(-4, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9, -22);
+    ctx.lineTo(13, -30);
+    ctx.lineTo(4, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawBody(-7, -5, 5.5, 5, 2.5, '#7f1d1d', '#450a0a');
+    drawBody(1.5, -5, 5.5, 5, 2.5, '#7f1d1d', '#450a0a');
+    ctx.fillStyle = '#1b2a41';
+    ctx.beginPath();
+    ctx.arc(-4.5, -16, 2.9, 0, Math.PI * 2);
+    ctx.arc(4.5, -16, 2.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-4.5, -16, 1.9, 0, Math.PI * 2);
+    ctx.arc(4.5, -16, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-5.2, -16.8, 0.9, 0, Math.PI * 2);
+    ctx.arc(3.8, -16.8, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fdba74';
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 4.5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else if (kind === 2) {
-    // Voidling Reaver
-    pxr(-11, -20, 22, 19, '#10131a');
-    pxr(-10, -19, 20, 17, '#581c87');
-    pxr(-8, -17, 16, 11, '#7e22ce');
-    pxr(-5, -16, 10, 4, '#c084fc');
-    pxr(-10, -8, 3, 5, '#cbd5e1');
-    pxr(7, -8, 3, 5, '#cbd5e1');
-    pxr(-5, -12, 3, 2, '#2dd4bf');
-    pxr(2, -12, 3, 2, '#2dd4bf');
+    // Squishy Chibi Voidling
+    drawBody(-11, -21, 22, 18, 9, '#a855f7', '#5b21b6');
+    drawBody(-8, -4.5, 5.5, 4.5, 2, '#f9fafb', '#cbd5e1');
+    drawBody(2.5, -4.5, 5.5, 4.5, 2, '#f9fafb', '#cbd5e1');
+    ctx.fillStyle = '#1b2a41';
+    ctx.beginPath();
+    ctx.arc(-4.5, -12.5, 3, 0, Math.PI * 2);
+    ctx.arc(4.5, -12.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#56eaff';
+    ctx.beginPath();
+    ctx.arc(-4.5, -12.5, 1.9, 0, Math.PI * 2);
+    ctx.arc(4.5, -12.5, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-5.4, -13.4, 1.0, 0, Math.PI * 2);
+    ctx.arc(3.6, -13.4, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-8, -9.5, 2, 1.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(8, -9.5, 2, 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else {
-    // Spirit Rift Gromp
-    pxr(-11, -20, 22, 19, '#10131a');
-    pxr(-10, -19, 20, 17, '#15803d');
-    pxr(-8, -17, 16, 12, '#22c55e');
-    pxr(-7, -23, 5, 5, '#16a34a');
-    pxr(2, -23, 5, 5, '#16a34a');
-    pxr(-6, -21, 3, 2, '#facc15');
-    pxr(3, -21, 3, 2, '#facc15');
-    pxr(-5, -11, 10, 4, '#bbf7d0');
-    pxr(4, -16, 3, 2, '#a855f7');
+    // Cute Spirit Gromp
+    drawBody(-11, -20, 22, 17, 8.5, '#67e97b', '#16a34a');
+    drawBody(-9, -24.5, 7, 7, 3.5, '#86efac', '#22c55e');
+    drawBody(2, -24.5, 7, 7, 3.5, '#86efac', '#22c55e');
+    ctx.fillStyle = '#1b2a41';
+    ctx.beginPath();
+    ctx.arc(-5.5, -21, 2.2, 0, Math.PI * 2);
+    ctx.arc(5.5, -21, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-5.5, -21, 1.2, 0, Math.PI * 2);
+    ctx.arc(5.5, -21, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-6.1, -21.6, 0.8, 0, Math.PI * 2);
+    ctx.arc(4.9, -21.6, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dcfce7';
+    ctx.beginPath();
+    ctx.ellipse(0, -8.5, 6.2, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   if (hitFlashRatio > 0.02) {
     ctx.globalAlpha = Math.max(0, Math.min(1, hitFlashRatio)) * 0.72;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-11, -26, 22, 24);
+    ctx.beginPath();
+    ctx.roundRect(-11, -26, 22, 24, 6);
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
 

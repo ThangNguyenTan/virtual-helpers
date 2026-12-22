@@ -18,21 +18,22 @@ const SAMPLE_DIFF = [
   'diff --git a/packages/ui-kit/src/tokens.css b/packages/ui-kit/src/tokens.css',
   '@@ -1,4 +1,5 @@',
   ' :root {',
-  '-  --vo-bg: #fafafa;',
-  '+  --vo-bg: #f6f5f4;',
-  '+  --vo-brand: #2563eb;',
+  '-  --vo-bg: #141415;',
+  '+  --vo-bg: #0b1b32;',
+  '+  --vo-surface: #1b2a41;',
+  '+  --vo-brand: #4156f6;',
   ' }',
 ].join('\n');
 
 const SWATCHES = [
-  { name: 'Warm Paper', hex: '#f6f5f4', text: '#171717' },
-  { name: 'Surface', hex: '#ffffff', text: '#171717' },
-  { name: 'Primary Ink', hex: '#171717', text: '#ffffff' },
-  { name: 'Muted Ink', hex: '#737373', text: '#ffffff' },
-  { name: 'Brand Blue', hex: '#2563eb', text: '#ffffff' },
-  { name: 'Success', hex: '#16a34a', text: '#ffffff' },
-  { name: 'Warning', hex: '#d97706', text: '#ffffff' },
-  { name: 'Danger', hex: '#dc2626', text: '#ffffff' },
+  { name: 'Midnight Navy', hex: '#1b2a41', text: '#f9fafb' },
+  { name: 'Deep Inset', hex: '#0b1b32', text: '#f9fafb' },
+  { name: 'Electric Cobalt', hex: '#4156f6', text: '#f9fafb' },
+  { name: 'Vivid Violet', hex: '#8327fc', text: '#f9fafb' },
+  { name: 'Cyan Stripe', hex: '#56eaff', text: '#1b2a41' },
+  { name: 'Success', hex: '#67e97b', text: '#1b2a41' },
+  { name: 'Warning', hex: '#e9c84e', text: '#1b2a41' },
+  { name: 'Danger', hex: '#ea6e53', text: '#1b2a41' },
 ];
 
 export function UiKitGalleryView() {
@@ -50,12 +51,13 @@ export function UiKitGalleryView() {
               @virtual-office/ui-kit
             </Badge>
             <h1 className="vo-display mt-2 text-2xl font-bold text-[#222222]">
-              Virtual Office Design System: Borderless Tonal Craft
+              WorkAdventure / WFM Virtual Office Design System
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-[#6A6A6A]">
-              Shared tokens and React primitives across light Graphite Daylight
-              and Warm Charcoal Dark themes with a single{' '}
-              <code>#2563eb</code> structural accent.
+            <p className="vo-content-font mt-1 max-w-2xl text-sm text-[#6A6A6A]">
+              Translucent Midnight Navy glass HUD (<code>#1b2a41</code>) over a
+              bright interactive chibi canvas, accented with Electric Cobalt{' '}
+              <code>#4156f6</code>, Cyan Stripe <code>#56eaff</code>, and
+              condensed Oswald headings.
             </p>
           </div>
           <div className="rounded-xl border border-[#EBEBEB] bg-[#F7F7F7] px-4 py-2.5 font-mono text-xs text-[#222222]">
@@ -67,7 +69,7 @@ export function UiKitGalleryView() {
       <SurfaceCard elevation="subtle" padding="lg" className="space-y-4">
         <SectionHeader
           title="1. Color Tokens"
-          subtitle="Graphite Daylight & Warm Charcoal Dark palette."
+          subtitle="WorkAdventure Midnight Navy HUD & Electric Cobalt palette."
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {SWATCHES.map((swatch) => (

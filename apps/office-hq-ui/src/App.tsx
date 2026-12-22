@@ -142,7 +142,6 @@ export function App() {
   const fetchDashboard = useHqStore((s) => s.fetchDashboard);
   const fetchEnv = useHqStore((s) => s.fetchEnv);
   const fetchKnowledge = useHqStore((s) => s.fetchKnowledge);
-  const fetchKnowledgeHubBrief = useHqStore((s) => s.fetchKnowledgeHubBrief);
   const fetchOmniRouteStatus = useHqStore((s) => s.fetchOmniRouteStatus);
   const fetchRealAgents = useHqStore((s) => s.fetchRealAgents);
   const fetchSources = useHqStore((s) => s.fetchSources);
@@ -156,7 +155,7 @@ export function App() {
 
   useEffect(() => {
     const saved = localStorage.getItem('virtual-helpers-theme');
-    const initial = saved === 'dark' ? 'dark' : 'light';
+    const initial = saved === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = initial;
   }, []);
 
@@ -189,7 +188,6 @@ export function App() {
     void fetchDashboard();
     void fetchEnv();
     void fetchKnowledge();
-    void fetchKnowledgeHubBrief();
     void fetchOmniRouteStatus();
     void fetchRealAgents();
     void fetchSources();
@@ -197,7 +195,6 @@ export function App() {
     fetchDashboard,
     fetchEnv,
     fetchKnowledge,
-    fetchKnowledgeHubBrief,
     fetchOmniRouteStatus,
     fetchRealAgents,
     fetchSources,
@@ -268,21 +265,21 @@ export function App() {
       <ToastStack />
       {shortcutsOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071122]/65 px-4 backdrop-blur-sm"
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="vo-shadow-float w-full max-w-md rounded-2xl bg-white p-5"
+            className="vo-hud-glass vo-shadow-float w-full max-w-md rounded-xl p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="vo-display text-base font-bold text-[#171717]">
+              <h2 className="vo-display text-base font-bold text-[#f9fafb]">
                 Keyboard Shortcuts
               </h2>
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
-                className="vo-control cursor-pointer rounded-md px-2 py-1 text-xs text-[#737373]"
+                className="vo-control cursor-pointer rounded-md px-2 py-1 text-xs text-[#a9bddb] hover:text-white"
               >
                 Esc
               </button>
@@ -296,9 +293,9 @@ export function App() {
                 ['j / k', 'Next / Previous approval in Operations'],
                 ['?', 'Toggle this shortcuts modal'],
               ].map(([keys, desc]) => (
-                <div key={keys} className="flex items-center justify-between gap-3 rounded-lg bg-[#F4F4F5] px-3 py-2">
-                  <span className="text-[#525252]">{desc}</span>
-                  <kbd className="shrink-0 rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#171717]">
+                <div key={keys} className="flex items-center justify-between gap-3 rounded-lg bg-[#0b1b32]/70 px-3 py-2">
+                  <span className="text-[#d4deed]">{desc}</span>
+                  <kbd className="shrink-0 rounded bg-[#4156f6]/30 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#56eaff]">
                     {keys}
                   </kbd>
                 </div>

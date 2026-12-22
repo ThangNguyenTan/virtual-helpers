@@ -48,7 +48,12 @@ function Stop-VirtualHelpersService {
 }
 
 function Start-VirtualHelpersService {
-  Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$VbsLauncher`"" -WindowStyle Hidden
+  $task = Get-ScheduledTask -TaskName 'VirtualHelpers-AlwaysOn' -ErrorAction SilentlyContinue
+  if ($task) {
+    Start-ScheduledTask -TaskName 'VirtualHelpers-AlwaysOn'
+  } else {
+    Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$VbsLauncher`"" -WindowStyle Hidden
+  }
   for ($i = 0; $i -lt 20; $i++) {
     Start-Sleep -Milliseconds 500
     try {

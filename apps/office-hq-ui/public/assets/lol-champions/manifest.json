@@ -1,6 +1,8 @@
 {
   "pack": "lol-champions",
-  "version": 1,
+  "version": 3,
+  "style": "workadventure-chibi",
+  "hd": true,
   "meleeOnly": true,
   "champions": [
     {
@@ -9,13 +11,13 @@
       "region": "Demacia",
       "role": "Fighter",
       "weapon": "Runesteel Greatsword",
-      "accent": "#2563eb",
+      "accent": "#4156f6",
       "portrait": "portraits/garen-portrait.png",
       "spriteSheet": "sprites/garen-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -47,8 +49,8 @@
       "spriteSheet": "sprites/yasuo-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -80,8 +82,8 @@
       "spriteSheet": "sprites/fiora-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -108,13 +110,13 @@
       "region": "Icathia",
       "role": "Fighter",
       "weapon": "Brass Lamppost",
-      "accent": "#a855f7",
+      "accent": "#8327fc",
       "portrait": "portraits/jax-portrait.png",
       "spriteSheet": "sprites/jax-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -146,8 +148,8 @@
       "spriteSheet": "sprites/darius-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -179,8 +181,8 @@
       "spriteSheet": "sprites/aatrox-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -207,13 +209,13 @@
       "region": "Shadow Isles",
       "role": "Juggernaut",
       "weapon": "Nightfall Iron Mace",
-      "accent": "#10b981",
+      "accent": "#67e97b",
       "portrait": "portraits/mordekaiser-portrait.png",
       "spriteSheet": "sprites/mordekaiser-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -245,8 +247,8 @@
       "spriteSheet": "sprites/riven-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -273,13 +275,13 @@
       "region": "Ionia",
       "role": "Juggernaut",
       "weapon": "Brass Knuckles",
-      "accent": "#f59e0b",
+      "accent": "#e9c84e",
       "portrait": "portraits/sett-portrait.png",
       "spriteSheet": "sprites/sett-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [
@@ -306,13 +308,13 @@
       "region": "Ionia",
       "role": "Skirmisher",
       "weapon": "Azakana Twin Blades",
-      "accent": "#ef4444",
+      "accent": "#ea6e53",
       "portrait": "portraits/yone-portrait.png",
       "spriteSheet": "sprites/yone-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        48,
-        48
+        256,
+        256
       ],
       "clips": {
         "idle": [

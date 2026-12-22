@@ -3,6 +3,7 @@ import {
   type AgyToolCallDto,
   type AgyTranscriptDto,
   type AgyTranscriptEntryDto,
+  CHAMPION_ASSET_VERSION,
   LOL_CHAMPIONS,
   useHqStore,
 } from '../store/hqStore.js';
@@ -580,7 +581,7 @@ export function AgentChatSidebar() {
 
   return (
     <aside
-      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col ${
+      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col border-l border-white/12 ${
         expandedWidth ? 'w-[680px]' : 'w-[464px]'
       }`}
       aria-label="Antigravity Session Terminal"
@@ -598,22 +599,24 @@ export function AgentChatSidebar() {
                 className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#161a22] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-transform duration-150 hover:scale-105"
               >
                 <img
-                  src={`/assets/lol-champions/portraits/${agent.spriteId}-portrait.png`}
+                  src={`/assets/lol-champions/portraits/${agent.spriteId}-portrait.png?v=${CHAMPION_ASSET_VERSION}`}
                   alt={agent.name}
                   width={36}
                   height={36}
                   className="h-full w-full object-contain"
-                  style={{ imageRendering: 'pixelated' }}
                 />
               </button>
               {champPickerOpen ? (
-                <div className="vo-shadow-float absolute top-11 left-0 z-40 w-72 rounded-xl bg-white p-2">
-                  <div className="px-2 py-1 text-[11px] font-medium text-[#737373]">
-                    Melee Champion Model (10)
+                <div className="vo-shadow-float absolute top-11 left-0 z-40 w-72 rounded-xl border border-white/15 bg-[#1b2a41]/95 p-2 backdrop-blur-[8px]">
+                  <div className="vo-display px-2 py-1 text-[11px] font-bold text-[#a9bddb]">
+                    Chibi Champions (10)
                   </div>
                   <div className="mt-1 grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto">
                     {LOL_CHAMPIONS.map((c) => {
                       const active = agent.spriteId === c.id;
+                      const owner = realAgents.find(
+                        (other) => other.id !== agent.id && other.spriteId === c.id,
+                      );
                       return (
                         <button
                           key={c.id}
@@ -622,6 +625,7 @@ export function AgentChatSidebar() {
                             setChampPickerOpen(false);
                             void setVillageAgentSprite(agent.id, c.id);
                           }}
+                          title={owner ? `In use by ${owner.name}` : undefined}
                           className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ${
                             active
                               ? 'bg-[#2563eb]/12 text-[#171717]'
@@ -629,12 +633,11 @@ export function AgentChatSidebar() {
                           }`}
                         >
                           <img
-                            src={`/assets/lol-champions/portraits/${c.id}-portrait.png`}
+                            src={`/assets/lol-champions/portraits/${c.id}-portrait.png?v=${CHAMPION_ASSET_VERSION}`}
                             alt={c.name}
                             width={30}
                             height={30}
                             className="h-[30px] w-[30px] shrink-0 rounded-md bg-[#161a22] object-contain shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-                            style={{ imageRendering: 'pixelated' }}
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
@@ -655,6 +658,10 @@ export function AgentChatSidebar() {
                           </div>
                           {active ? (
                             <Check className="h-3.5 w-3.5 shrink-0 text-[#2563eb]" />
+                          ) : owner ? (
+                            <span className="shrink-0 rounded bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#737373]">
+                              In use
+                            </span>
                           ) : null}
                         </button>
                       );

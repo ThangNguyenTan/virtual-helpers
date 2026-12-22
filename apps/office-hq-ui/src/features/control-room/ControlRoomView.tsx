@@ -1,6 +1,6 @@
 import { type SideTab, useHqStore } from '../../store/hqStore.js';
-import { Badge, Button, CategoryTabs, SurfaceCard } from '@virtual-office/ui-kit';
-import { Activity, Bot, Film, MessageSquare, RefreshCw } from 'lucide-react';
+import { CategoryTabs, SurfaceCard } from '@virtual-office/ui-kit';
+import { Activity, Bot, Film, MessageSquare } from 'lucide-react';
 import { AgentFloorPanel } from './AgentFloorPanel.js';
 import { ApprovalInspector } from './ApprovalInspector.js';
 import { ApprovalQueue } from './ApprovalQueue.js';
@@ -13,65 +13,11 @@ export function ControlRoomView() {
     snapshot,
     activeSideTab,
     setActiveSideTab,
-    khConnected,
-    khBaseUrl,
-    khBrief,
-    khSyncing,
-    syncKnowledgeHub,
-    setActiveView,
   } = useHqStore();
 
   return (
     <div className="vo-fade-up space-y-8">
       <KpiStrip summary={snapshot?.summary} />
-
-      <SurfaceCard elevation="subtle" padding="md" className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge tone={khConnected ? 'success' : 'neutral'} dot>
-            {khConnected
-              ? `KnowledgeHub Live (${khBaseUrl.replace(/^https?:\/\//, '')})`
-              : 'KnowledgeHub Offline'}
-          </Badge>
-          {khBrief ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#525252]">
-              <span className="font-medium text-[#dc2626]">
-                Must Act: {khBrief.buckets.must_act_today.length}
-              </span>
-              <span>·</span>
-              <span className="font-medium text-[#d97706]">
-                PRs &amp; Reviews: {khBrief.buckets.prs_and_reviews.length}
-              </span>
-              <span>·</span>
-              <span>Waiting: {khBrief.buckets.waiting_blocked.length}</span>
-              <span>·</span>
-              <span>FYI: {khBrief.buckets.fyi_signals.length}</span>
-            </div>
-          ) : (
-            <span className="text-xs text-[#717171]">
-              Connect C:\KnowledgeHub to stream live Jira, Bitbucket &amp; Outlook clusters.
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="subtle"
-            size="sm"
-            pill
-            leftIcon={<RefreshCw className={`h-3.5 w-3.5 ${khSyncing ? 'animate-spin' : ''}`} />}
-            onClick={() => void syncKnowledgeHub(false)}
-            disabled={khSyncing}
-          >
-            Sync to Local DB
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setActiveView('knowledge')}
-          >
-            Open Live Work Graph
-          </Button>
-        </div>
-      </SurfaceCard>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">

@@ -28,40 +28,47 @@ export function PillBar({
     <nav
       aria-label="Primary sections"
       className={cn(
-        'inline-flex items-center gap-1',
+        'vo-hud-glass inline-flex items-center overflow-hidden rounded-lg p-1',
         className,
       )}
     >
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const isActive = item.id === activeId;
+        const isFirst = idx === 0;
+        const isLast = idx === items.length - 1;
         return (
           <button
             key={item.id}
             type="button"
             onClick={() => onChange(item.id)}
             className={cn(
-              'relative inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
+              'relative inline-flex h-8 cursor-pointer items-center gap-1.5 px-3.5 text-xs font-semibold tracking-wider uppercase transition-colors duration-150',
+              isFirst && 'rounded-s-[6px]',
+              isLast && 'rounded-e-[6px]',
+              !isFirst && !isLast && 'rounded-none',
               isActive
-                ? 'vo-shadow-pill bg-[#F4F4F5] text-[#171717]'
-                : 'text-[#737373] hover:bg-black/[0.04] hover:text-[#171717]',
+                ? 'vo-hud-active'
+                : 'text-[#a9bddb] hover:bg-white/10 hover:text-[#f9fafb]',
             )}
           >
             <span>{item.label}</span>
             {typeof item.count === 'number' && item.count > 0 ? (
               <span
                 className={cn(
-                  'rounded-full px-1.5 py-0.2 font-mono text-[10px] font-semibold tabular-nums',
+                  'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tabular-nums',
                   item.badgeTone === 'warning'
-                    ? 'bg-[#FFFBEB] text-[#92400E]'
+                    ? 'bg-[#e9c84e] text-[#1b2a41]'
                     : item.badgeTone === 'danger'
-                      ? 'bg-[#FFF1F2] text-[#C13515]'
-                      : 'bg-[#EFF6FF] text-[#2563EB]',
+                      ? 'bg-[#ea6e53] text-[#1b2a41]'
+                      : isActive
+                        ? 'bg-[#56eaff] text-[#1b2a41]'
+                        : 'bg-[#4156f6]/35 text-[#f9fafb]',
                 )}
               >
                 {item.count > 99 ? '99+' : item.count}
               </span>
             ) : item.dot ? (
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#56eaff]" />
             ) : null}
           </button>
         );

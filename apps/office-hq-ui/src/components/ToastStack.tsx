@@ -2,10 +2,10 @@ import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { type ToastTone, useHqStore } from '../store/hqStore.js';
 
 const TONE_STYLE: Record<ToastTone, { icon: typeof Info; cls: string }> = {
-  success: { icon: CheckCircle2, cls: 'text-[#16a34a]' },
-  warning: { icon: AlertCircle, cls: 'text-[#d97706]' },
-  danger: { icon: AlertCircle, cls: 'text-[#dc2626]' },
-  info: { icon: Info, cls: 'text-[#2563eb]' },
+  success: { icon: CheckCircle2, cls: 'text-[#67e97b]' },
+  warning: { icon: AlertCircle, cls: 'text-[#e9c84e]' },
+  danger: { icon: AlertCircle, cls: 'text-[#ea6e53]' },
+  info: { icon: Info, cls: 'text-[#56eaff]' },
 };
 
 export function ToastStack() {

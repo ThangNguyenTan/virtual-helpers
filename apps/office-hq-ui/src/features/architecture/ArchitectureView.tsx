@@ -45,7 +45,7 @@ const MODULES: ArchModule[] = [
     layer: 'Interface',
     path: 'apps/office-hq-ui/src',
     status: 'implemented',
-    summary: 'React 19 + Vite workspace with Runeterra Atlas, Mail, Sources, Operations & KnowledgeHub.',
+    summary: 'React 19 + Vite workspace with Runeterra Atlas, Mail, Sources, Operations & Knowledge.',
     view: 'office',
   },
   {
@@ -54,7 +54,7 @@ const MODULES: ArchModule[] = [
     layer: 'Interface',
     path: 'apps/office-hq-ui/server',
     status: 'implemented',
-    summary: 'Native node:http server, AGY/OpenCode SSE transcript streams, Outlook sync & KnowledgeHub proxy.',
+    summary: 'Native node:http server, AGY/OpenCode SSE transcript streams & Outlook sync.',
     view: 'operations',
   },
   {
@@ -131,7 +131,7 @@ const FLOWS: EndToEndFlow[] = [
     summary: 'Drop PDF/DOCX/XLSX/MD files to chunk, embed locally, and index into FTS5.',
     modules: ['hq-ui', 'hq-api', 'shared-db', 'bitbucket-mcp'],
     steps: [
-      'User drops a file in KnowledgeHub -> POST /api/knowledge/upload.',
+      'User drops a file in Knowledge & RAG -> POST /api/knowledge/upload.',
       'doc-parser.ts extracts text; shared-db chunks & computes 256d vectors + FTS5 index.',
       'ragSearch() fuses BM25 + cosine similarity via Reciprocal Rank Fusion (RRF).',
     ],
@@ -145,17 +145,6 @@ const FLOWS: EndToEndFlow[] = [
       'hq-api scans AGY conversations & OpenCode sandboxes and maps repos to Runeterra regions.',
       'Opening an agent subscribes to /api/agy/transcript/:id/stream via EventSource.',
       'User prompts spawn/resume turns in the target workspace and stream live tool calls & checklists.',
-    ],
-  },
-  {
-    id: 'kh-sync',
-    title: 'KnowledgeHub Work Graph Sync',
-    summary: 'Bridges :4810 Jira/Bitbucket/Outlook clusters into local SQLite & briefings.',
-    modules: ['hq-ui', 'hq-api', 'shared-db'],
-    steps: [
-      'GET /api/knowledge-hub/brief proxies live clusters from KnowledgeHub (:4810).',
-      'POST /api/knowledge-hub/sync persists cluster summaries into local source_items.',
-      'Generate Requirement MD or ask the work graph directly from KnowledgeHub.',
     ],
   },
 ];

@@ -23,17 +23,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   brand:
-    'vo-btn-primary focus-visible:ring-[#2563eb]/35',
+    'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
   primary:
-    'vo-btn-primary focus-visible:ring-[#2563eb]/35',
+    'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
   secondary:
-    'vo-control text-[#171717] focus-visible:ring-[#2563eb]/35',
+    'bg-[#1b2a41] text-[#f9fafb] border border-[#3c5e90] hover:bg-[#2a4265] focus-visible:ring-white/60',
   subtle:
-    'vo-control text-[#171717] focus-visible:ring-[#2563eb]/35',
+    'vo-control text-[#f9fafb] hover:bg-white/14 focus-visible:ring-white/60',
   ghost:
-    'bg-transparent text-[#525252] hover:bg-black/[0.05] hover:text-[#171717] focus-visible:ring-[#2563eb]/35',
+    'bg-transparent text-[#a9bddb] hover:bg-white/10 hover:text-[#f9fafb] focus-visible:ring-white/60',
   danger:
-    'bg-[#dc2626] text-white hover:bg-[#b91c1c] focus-visible:ring-[#dc2626]/30',
+    'bg-[#ea6e53] text-[#1b2a41] hover:bg-[#e65c5c] focus-visible:ring-[#ffc1b3]/60',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -60,7 +60,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
+        'inline-flex cursor-pointer items-center justify-center font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         pill ? 'rounded-full' : 'rounded-lg',
         fullWidth && 'w-full',
         VARIANT_CLASSES[variant],

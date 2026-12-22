@@ -17,16 +17,16 @@ export function MetricTile({
 }: MetricTileProps) {
   return (
     <SurfaceCard elevation="subtle" padding="md">
-      <p className="text-xs font-normal text-[#737373]">{label}</p>
+      <p className="text-xs font-semibold tracking-wide text-[#a9bddb] uppercase">{label}</p>
       <p
-        className={`mt-2 text-[28px] font-medium leading-none tabular-nums ${
-          highlight ? 'text-[#2563EB]' : 'text-[#171717]'
+        className={`vo-display mt-2 text-[32px] font-bold leading-none tabular-nums ${
+          highlight ? 'text-[#56eaff]' : 'text-[#f9fafb]'
         }`}
       >
         {value}
       </p>
       {subtitle ? (
-        <p className="mt-2 truncate text-xs text-[#525252]">{subtitle}</p>
+        <p className="mt-2 truncate text-xs text-[#d4deed]">{subtitle}</p>
       ) : null}
     </SurfaceCard>
   );

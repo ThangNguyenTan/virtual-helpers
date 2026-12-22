@@ -8,7 +8,7 @@ import {
 import { cn } from './cn.js';
 
 const INPUT_BASE_CLASS =
-  'w-full rounded-lg bg-[#F4F4F5] px-3.5 py-2 text-sm text-[#171717] placeholder-[#737373] transition-colors duration-150 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]/35';
+  'w-full rounded-md bg-[var(--vo-surface-inset,#0b1b32)] border border-[var(--vo-border-input,#3c5e90)] px-3.5 py-2 text-sm text-[var(--vo-ink,#f9fafb)] placeholder-[var(--vo-ink-faint,#789dd3)] transition-colors duration-150 hover:border-[#7382e2] focus:border-[#4156f6] focus:outline-none focus:ring-2 focus:ring-[#4156f6]/35';
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;

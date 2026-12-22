@@ -30,7 +30,6 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useHqStore } from '../../store/hqStore.js';
-import { LiveWorkGraphPanel } from './LiveWorkGraphPanel.js';
 
 const CATEGORY_OPTIONS: Array<{
   id: KnowledgeCategory | 'all';
@@ -71,11 +70,7 @@ export function KnowledgeHubView() {
     clearRagSearch,
     updateKnowledgeDoc,
     deleteKnowledgeDoc,
-    khConnected,
-    khBrief,
   } = useHqStore();
-
-  const [subTab, setSubTab] = useState<'live' | 'docs'>('live');
 
   const jiraBaseUrl = envState?.values['JIRA_URL']?.trim() || undefined;
 
@@ -237,45 +232,13 @@ export function KnowledgeHubView() {
 
   return (
     <div className="vo-fade-up space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-[#DDDDDD] bg-white p-1 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setSubTab('live')}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              subTab === 'live'
-                ? 'bg-[#222222] text-white'
-                : 'text-[#484848] hover:bg-[#F7F7F7]'
-            }`}
-          >
-            Live Work Graph (localhost:4810)
-            {khConnected && khBrief ? ` · ${khBrief.clusters.length}` : ''}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('docs')}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              subTab === 'docs'
-                ? 'bg-[#222222] text-white'
-                : 'text-[#484848] hover:bg-[#F7F7F7]'
-            }`}
-          >
-            Playbooks &amp; RAG Docs · {knowledgeDocs.length}
-          </button>
-        </div>
-      </div>
-
-      {subTab === 'live' ? (
-        <LiveWorkGraphPanel />
-      ) : (
-        <>
-          {/* Header Card + Hybrid RAG Search */}
+      {/* Header Card + Hybrid RAG Search */}
       <SurfaceCard elevation="floating" padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="vo-display text-2xl font-bold text-[#222222]">
-                Knowledge Hub &amp; Hybrid RAG
+                Knowledge &amp; Hybrid RAG
               </h1>
               <Badge tone="brand" dot>
                 {knowledgeDocs.length} Docs · {totalChunks} Chunks
@@ -708,7 +671,7 @@ export function KnowledgeHubView() {
                     onChange={(e) => setFormPinned(e.target.checked)}
                     className="h-4 w-4 accent-[#FF385C]"
                   />
-                  Pin to top of Knowledge Hub
+                  Pin to top of Knowledge
                 </label>
               </div>
 
@@ -803,8 +766,6 @@ export function KnowledgeHubView() {
           )}
         </div>
       </div>
-        </>
-      )}
     </div>
   );
 }

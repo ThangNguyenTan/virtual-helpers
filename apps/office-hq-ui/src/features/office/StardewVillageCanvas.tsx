@@ -1,4 +1,5 @@
 import {
+  CHAMPION_ASSET_VERSION,
   LOL_CHAMPIONS,
   RUNETERRA_REGIONS,
   type RealAgentDto,
@@ -9,8 +10,10 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   MAP_H,
   MAP_W,
+  REGION_PLAQUE_ANCHORS,
   REGION_TREES,
   TILE,
+  WORLD_SCALE,
   buildMinimapCache,
   buildWorldCache,
   drawLiveLandmarkEffects,
@@ -22,11 +25,11 @@ import {
 } from './runeterraArt.js';
 
 const STATUS_WORLD_COLOR: Record<string, string> = {
-  working: '#1aae39',
-  idle: '#62aef0',
-  input: '#f59e0b',
-  setup: '#d6b6f6',
-  alert: '#ef4444',
+  working: '#67e97b',
+  idle: '#4156f6',
+  input: '#e9c84e',
+  setup: '#8327fc',
+  alert: '#ea6e53',
 };
 
 const CHAMPION_ACCENT: Record<string, string> = Object.fromEntries(
@@ -39,16 +42,36 @@ const easeInOutQuad = (t: number) => {
   const x = clamp01(t);
   return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 };
+const easeOutExpo = (t: number) => {
+  const x = clamp01(t);
+  return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+};
+const easeOutBack = (t: number) => {
+  const x = clamp01(t);
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+const smoothstep = (t: number) => {
+  const x = clamp01(t);
+  return x * x * (3 - 2 * x);
+};
 
 interface AnimAgent extends RealAgentDto {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
   targetX: number;
   targetY: number;
   facing: number;
   renderFacing: number;
   phaseOffset: number;
   walking: boolean;
+  walkBlend: number;
+  walkCycle: number;
+  lastStepPhase: number;
+  combatElapsed: number;
 }
 
 const TOUR_STEPS = [
@@ -61,8 +84,8 @@ const TOUR_STEPS = [
   {
     mode: 'closeup' as const,
     regionId: 'shurima' as RuneterraRegionId,
-    title: 'Close-Up: Shurima (KnowledgeHub)',
-    body: 'Click the Sun Disc Ziggurat or use the top Knowledge tab to inspect live Jira, Bitbucket, and Outlook clusters.',
+    title: 'Close-Up: Shurima (Sunken Archives)',
+    body: 'Click the Sun Disc Ziggurat or use the top Knowledge tab to browse local playbooks and Hybrid RAG docs.',
   },
   {
     mode: 'closeup' as const,
@@ -80,7 +103,7 @@ const TOUR_STEPS = [
     mode: 'element' as const,
     selector: '#vh-top-nav',
     title: 'Central Control Room',
-    body: 'Switch seamlessly between World Atlas, Mail, Sources, Operations, and KnowledgeHub.',
+    body: 'Switch seamlessly between World Atlas, Mail, Sources, Operations, and Knowledge.',
   },
 ];
 
@@ -120,6 +143,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     targetScale: 1.0,
     follow: false,
   });
+  const viewportRef = useRef({ cssW: 960, cssH: 640, dpr: 1 });
   const agentsRef = useRef<AnimAgent[]>([]);
   const realAgentsRef = useRef(realAgents);
   realAgentsRef.current = realAgents;
@@ -197,24 +221,36 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           ...ra,
           x: prev.x,
           y: prev.y,
+          vx: prev.vx,
+          vy: prev.vy,
           targetX: ra.posX,
           targetY: ra.posY,
           facing: prev.facing,
           renderFacing: prev.renderFacing,
           phaseOffset: prev.phaseOffset,
           walking: prev.walking,
+          walkBlend: prev.walkBlend,
+          walkCycle: prev.walkCycle,
+          lastStepPhase: prev.lastStepPhase,
+          combatElapsed: prev.combatElapsed,
         };
       }
       return {
         ...ra,
         x: ra.posX ?? ra.homeX,
         y: ra.posY ?? ra.homeY,
+        vx: 0,
+        vy: 0,
         targetX: ra.posX ?? ra.homeX,
         targetY: ra.posY ?? ra.homeY,
         facing: 1,
         renderFacing: 1,
         phaseOffset: (idx * 1.37) % (Math.PI * 2),
         walking: false,
+        walkBlend: 0,
+        walkCycle: 0,
+        lastStepPhase: 0,
+        combatElapsed: ((idx * 317) % 1150) / 1000,
       };
     });
   }, [realAgents]);
@@ -320,12 +356,12 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
     const sprites: Record<string, HTMLImageElement> = {};
     for (const champ of LOL_CHAMPIONS) {
       const img = new Image();
-      img.src = `/assets/lol-champions/sprites/${champ.id}-sprite.png`;
+      img.src = `/assets/lol-champions/sprites/${champ.id}-sprite.png?v=${CHAMPION_ASSET_VERSION}`;
       sprites[champ.id] = img;
     }
 
     const keysDown = new Set<string>();
-    const dustPuffs: Array<{ x: number; y: number; life: number }> = [];
+    const dustPuffs: Array<{ x: number; y: number; life: number; maxLife: number; r: number }> = [];
     const forgeSparks: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
     const battles = new Map<
       string,
@@ -371,14 +407,18 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
 
     const syncCanvasSize = () => {
       const box = container.getBoundingClientRect();
-      const sc = getEffectiveScale(camRef.current.scale);
-      const w = Math.max(160, Math.floor((box.width - 20) / sc));
-      const h = Math.max(120, Math.floor((box.height - 20) / sc));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
+      const cssW = Math.max(160, Math.floor(box.width - 20));
+      const cssH = Math.max(120, Math.floor(box.height - 20));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = Math.round(cssW * dpr);
+      const bh = Math.round(cssH * dpr);
+      viewportRef.current = { cssW, cssH, dpr };
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
       }
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
     };
 
     focusWorldAtlas(true);
@@ -391,11 +431,6 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       camRef.current.y = Math.max(0, Math.min(MAP_H * TILE, camRef.current.y));
       camRef.current.targetX = Math.max(0, Math.min(MAP_W * TILE, camRef.current.targetX));
       camRef.current.targetY = Math.max(0, Math.min(MAP_H * TILE, camRef.current.targetY));
-    };
-
-    const r = (x: number, y: number, w: number, h: number, color: string) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     };
 
     const hideTooltip = () => {
@@ -443,10 +478,8 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       const dScale = camRef.current.targetScale - camRef.current.scale;
       if (Math.abs(dScale) > 0.0015) {
         camRef.current.scale += dScale * ease;
-        syncCanvasSize();
       } else if (camRef.current.scale !== camRef.current.targetScale) {
         camRef.current.scale = camRef.current.targetScale;
-        syncCanvasSize();
       }
 
       clampCam();
@@ -455,52 +488,85 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
       camRef.current.x = Math.abs(dxCam) < 0.25 ? camRef.current.targetX : camRef.current.x + dxCam * ease;
       camRef.current.y = Math.abs(dyCam) < 0.25 ? camRef.current.targetY : camRef.current.y + dyCam * ease;
 
-      const ox = Math.floor(camRef.current.x - canvas.width / 2);
-      const oy = Math.floor(camRef.current.y - canvas.height / 2);
+      const { cssW, cssH, dpr } = viewportRef.current;
+      const scale = camRef.current.scale;
+      const camX = camRef.current.x;
+      const camY = camRef.current.y;
+      const viewW = cssW / scale;
+      const viewH = cssH / scale;
+      const ox = camX - viewW / 2;
+      const oy = camY - viewH / 2;
+
+      // Clear full HiDPI backing store with sunlit WorkAdventure ocean
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#185da6';
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // PASS 1: World-space Full HD Transform
+      ctx.setTransform(
+        dpr * scale,
+        0,
+        0,
+        dpr * scale,
+        dpr * (cssW / 2 - camX * scale),
+        dpr * (cssH / 2 - camY * scale),
+      );
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const worldW = MAP_W * TILE;
       const worldH = MAP_H * TILE;
-      if (ox < 0 || oy < 0 || ox + canvas.width > worldW || oy + canvas.height > worldH) {
-        r(0, 0, canvas.width, canvas.height, '#0b192b');
-      }
-      const sx = Math.max(0, ox);
-      const sy = Math.max(0, oy);
-      const ex = Math.min(worldW, ox + canvas.width);
-      const ey = Math.min(worldH, oy + canvas.height);
+      const sx = Math.max(0, Math.floor(ox));
+      const sy = Math.max(0, Math.floor(oy));
+      const ex = Math.min(worldW, Math.ceil(ox + viewW));
+      const ey = Math.min(worldH, Math.ceil(oy + viewH));
       const sw = ex - sx;
       const sh = ey - sy;
       if (sw > 0 && sh > 0) {
-        ctx.drawImage(worldCache, sx, sy, sw, sh, sx - ox, sy - oy, sw, sh);
+        ctx.drawImage(
+          worldCache,
+          sx * WORLD_SCALE,
+          sy * WORLD_SCALE,
+          sw * WORLD_SCALE,
+          sh * WORLD_SCALE,
+          sx,
+          sy,
+          sw,
+          sh,
+        );
       }
 
-      // Ocean shimmer
+      // Smooth ocean shimmer arcs
       const shimmerStep = Math.floor(nowSec * 2.2);
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.lineWidth = 1.1;
       const minTx = Math.max(0, Math.floor(ox / TILE));
-      const maxTx = Math.min(MAP_W - 1, Math.ceil((ox + canvas.width) / TILE));
+      const maxTx = Math.min(MAP_W - 1, Math.ceil((ox + viewW) / TILE));
       const minTy = Math.max(0, Math.floor(oy / TILE));
-      const maxTy = Math.min(MAP_H - 1, Math.ceil((oy + canvas.height) / TILE));
+      const maxTy = Math.min(MAP_H - 1, Math.ceil((oy + viewH) / TILE));
       for (let ty = minTy; ty <= maxTy; ty += 2) {
         for (let tx = minTx; tx <= maxTx; tx += 3) {
           if (!regionAt(tx, ty) && (tx + ty + shimmerStep) % 7 === 0) {
-            ctx.fillRect(tx * TILE - ox + 3, ty * TILE - oy + 6, 7, 2);
+            ctx.beginPath();
+            ctx.arc(tx * TILE + 7, ty * TILE + 8, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
           }
         }
       }
 
-      // Live landmark flourishes & biome foliage
-      drawLiveLandmarkEffects(ctx, ox, oy, canvas.width, canvas.height, nowSec);
+      // Live landmark flourishes & biome foliage in world coordinates
+      drawLiveLandmarkEffects(ctx, 0, 0, worldW, worldH, nowSec);
 
       for (let i = 0; i < REGION_TREES.length; i++) {
         const t = REGION_TREES[i]!;
-        const px = t.tx * TILE - ox;
-        const py = t.ty * TILE - oy;
-        if (px < -24 || py < -24 || px > canvas.width + 24 || py > canvas.height + 24) continue;
+        const wx = t.tx * TILE;
+        const wy = t.ty * TILE;
+        if (wx < ox - 28 || wy < oy - 28 || wx > ox + viewW + 28 || wy > oy + viewH + 28) continue;
         const sway = Math.sin(nowSec * 2.1 + i) * 0.8;
-        drawRegionFoliage(ctx, t, px, py, sway, nowSec);
+        drawRegionFoliage(ctx, t, wx, wy, sway, nowSec);
       }
 
-      // Ambient particles per region
+      // Soft glowing ambient particles per region
       for (const p of ambientParticles) {
         p.x += p.vx * dt60;
         p.y += p.vy * dt60;
@@ -508,11 +574,11 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         if (Math.abs(p.y / TILE - p.reg.cy) > p.reg.ry) {
           p.y = (p.reg.cy - (p.vy < 0 ? -p.reg.ry + 2 : p.reg.ry - 2)) * TILE;
         }
-        const sxp = p.x - ox;
-        const syp = p.y - oy;
-        if (sxp >= 0 && syp >= 0 && sxp <= canvas.width && syp <= canvas.height) {
+        if (p.x >= ox - 8 && p.y >= oy - 8 && p.x <= ox + viewW + 8 && p.y <= oy + viewH + 8) {
           ctx.fillStyle = p.reg.particle;
-          ctx.fillRect(Math.round(sxp), Math.round(syp), 2, 2);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 1.35, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -525,63 +591,106 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         sp.vy += 0.06 * dt60;
         sp.life -= dt60;
         if (sp.life <= 0) forgeSparks.splice(i, 1);
-        else ctx.fillRect(Math.round(sp.x - ox), Math.round(sp.y - oy), 2, 2);
+        else {
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 1.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Agents
+      const hudBadges: Array<{ wx: number; wy: number; status: RealAgentDto['status']; color: string }> = [];
+      const hudNameplates: Array<{ wx: number; wy: number; label: string; accent: string; selected: boolean }> = [];
+      const hudHpBars: Array<{ wx: number; wy: number; hp: number; maxHp: number; displayHp: number }> = [];
+
+      // Agents in world coordinates — velocity-steered walking & 5-phase melee combat
       const sorted = [...agentsRef.current].sort((a, b) => a.y - b.y);
-      const facingEase = 1 - Math.exp(-18 * dt);
+      const facingEase = 1 - Math.exp(-16 * dt);
+      const velEase = 1 - Math.exp(-11 * dt);
       for (const a of sorted) {
         const dx = a.targetX - a.x;
         const dy = a.targetY - a.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 0.04) {
-          a.walking = true;
-          const speed = Math.min(0.11, 0.03 + dist * 0.08) * dt60;
-          const step = Math.min(dist, speed);
-          a.x += (dx / dist) * step;
-          a.y += (dy / dist) * step;
-          if (Math.abs(dx) > 0.01) a.facing = dx < 0 ? -1 : 1;
-          if (Math.floor(now / 16) % 10 === 0) {
-            dustPuffs.push({ x: a.x * TILE, y: a.y * TILE + 2, life: 14 });
+
+        // Smooth velocity steering with gentle arrival ease
+        if (dist > 0.025) {
+          const maxSpeed = dist < 0.85 ? Math.max(0.65, dist * 4.2) : 3.85;
+          const desiredVx = (dx / dist) * maxSpeed;
+          const desiredVy = (dy / dist) * maxSpeed;
+          a.vx += (desiredVx - a.vx) * velEase;
+          a.vy += (desiredVy - a.vy) * velEase;
+          const stepX = a.vx * dt;
+          const stepY = a.vy * dt;
+          if (Math.hypot(stepX, stepY) >= dist) {
+            a.x = a.targetX;
+            a.y = a.targetY;
+            a.vx = 0;
+            a.vy = 0;
+            a.walking = false;
+          } else {
+            a.x += stepX;
+            a.y += stepY;
+            a.walking = true;
           }
+          if (Math.abs(a.vx) > 0.12) a.facing = a.vx < 0 ? -1 : 1;
         } else {
           a.x = a.targetX;
           a.y = a.targetY;
+          a.vx *= Math.exp(-16 * dt);
+          a.vy *= Math.exp(-16 * dt);
           a.walking = false;
         }
+
+        const speed = Math.hypot(a.vx, a.vy);
+        const targetWalkBlend = a.walking ? clamp01(speed / 1.4) : 0;
+        a.walkBlend += (targetWalkBlend - a.walkBlend) * (1 - Math.exp(-14 * dt));
+        if (a.walkBlend > 0.02) {
+          // Advance gait phase proportional to actual distance traveled (no ice-skating)
+          a.walkCycle += Math.max(0.35, speed) * 3.1 * dt;
+          const stepBucket = Math.floor(a.walkCycle / Math.PI);
+          if (a.walking && stepBucket !== a.lastStepPhase) {
+            a.lastStepPhase = stepBucket;
+            dustPuffs.push({
+              x: a.x * TILE - a.facing * 4,
+              y: a.y * TILE + 1.5,
+              life: 0.36,
+              maxLife: 0.36,
+              r: 2.2,
+            });
+          }
+        }
+
         a.renderFacing += (a.facing - a.renderFacing) * facingEase;
         const drawFacing =
           Math.abs(a.renderFacing) < 0.08
             ? Math.sign(a.facing || 1) * 0.08
             : a.renderFacing;
 
-        const px = a.x * TILE - ox;
-        const py = a.y * TILE - oy;
-        if (px < -48 || py < -56 || px > canvas.width + 48 || py > canvas.height + 48) continue;
+        const wx = a.x * TILE;
+        const wy = a.y * TILE;
+        if (wx < ox - 56 || wy < oy - 64 || wx > ox + viewW + 56 || wy > oy + viewH + 56) continue;
         const isSelectedAgent = selectedRef.current === a.id;
         if (isSelectedAgent) {
-          const champAccent = CHAMPION_ACCENT[a.spriteId] ?? '#60a5fa';
           const pulse = 0.72 + Math.sin(nowSec * 4.5) * 0.25;
           ctx.save();
-          ctx.globalAlpha = 0.22 * pulse;
-          ctx.fillStyle = champAccent;
+          ctx.globalAlpha = 0.26 * pulse;
+          ctx.fillStyle = '#4156f6';
           ctx.beginPath();
-          ctx.ellipse(px, py + 1, 13, 5, 0, 0, Math.PI * 2);
+          ctx.ellipse(wx, wy + 1, 16, 6.2, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.globalAlpha = 0.9;
-          ctx.strokeStyle = champAccent;
-          ctx.lineWidth = 1.25;
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = '#56eaff';
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.ellipse(px, py + 1, 13, 5, 0, 0, Math.PI * 2);
+          ctx.ellipse(wx, wy + 1, 16, 6.2, 0, 0, Math.PI * 2);
           ctx.stroke();
-          // 4 rotating cardinal rune ticks
           for (let t = 0; t < 4; t++) {
             const ang = nowSec * 1.8 + (t * Math.PI) / 2;
-            const tx = Math.round(px + Math.cos(ang) * 14);
-            const ty = Math.round(py + 1 + Math.sin(ang) * 5.5);
-            ctx.fillStyle = '#fde68a';
-            ctx.fillRect(tx - 1, ty - 1, 2, 2);
+            const tx = wx + Math.cos(ang) * 17;
+            const ty = wy + 1 + Math.sin(ang) * 6.8;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 1.4, 0, Math.PI * 2);
+            ctx.fill();
           }
           ctx.restore();
         }
@@ -593,103 +702,110 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         let scaleX = 1;
         let scaleY = 1;
         let rot = 0;
-        let showGhost = false;
+        let skewX = 0;
         let strikeReady = false;
         let swingBucket = 0;
 
-        if (a.walking) {
-          const wPhase = nowSec * 11.5 + a.phaseOffset;
-          const wIdx = Math.floor((wPhase / Math.PI) * 2) & 3;
-          frm = [2, 3, 4, 3][wIdx] ?? 3;
-          const lift = Math.abs(Math.sin(wPhase));
-          offsetY = -lift * 2.8;
-          rot = Math.sin(wPhase) * 0.065;
-          scaleY = 1 + (lift - 0.35) * 0.07;
-          scaleX = 1 - (lift - 0.35) * 0.05;
+        if (a.walking || a.walkBlend > 0.08) {
+          // Single clean side-profile frame driven smoothly by continuous kinematics (no flicker/double-hop)
+          const wb = a.walkBlend;
+          frm = 3;
+          const lift = Math.abs(Math.sin(a.walkCycle));
+          offsetY = -lift * 4.2 * wb;
+          rot = Math.sin(a.walkCycle) * 0.075 * wb;
+          skewX = Math.sin(a.walkCycle) * 0.055 * wb;
+          scaleY = 1 + (lift - 0.35) * 0.11 * wb;
+          scaleX = 1 - (lift - 0.35) * 0.08 * wb;
         } else if (a.status === 'working') {
-          const combatTime = now + a.phaseOffset * 140;
-          const cycleT = (combatTime % 1100) / 1100;
-          swingBucket = Math.floor(combatTime / 1100);
-          if (cycleT < 0.28) {
-            const p = easeInOutQuad(cycleT / 0.28);
-            frm = 1;
-            offsetX = -3.2 * p;
-            offsetY = 0.6 * p;
-            scaleX = 1 + 0.06 * p;
-            scaleY = 1 - 0.08 * p;
-            rot = -0.1 * p;
-          } else if (cycleT < 0.44) {
-            const p = easeOutCubic((cycleT - 0.28) / 0.16);
+          const cycleLen = 1.15;
+          a.combatElapsed += dt;
+          const cycleT = (a.combatElapsed % cycleLen) / cycleLen;
+          swingBucket = Math.floor(a.combatElapsed / cycleLen);
+
+          if (cycleT < 0.24) {
+            // Phase 1: Anticipation Coil (stays in side stance, pull back + crouch squash)
+            const p = easeInOutQuad(cycleT / 0.24);
+            frm = 3;
+            offsetX = -5.5 * p;
+            offsetY = 0.8 * p;
+            scaleX = 1 + 0.11 * p;
+            scaleY = 1 - 0.12 * p;
+            rot = -0.14 * p;
+            skewX = -0.10 * p;
+          } else if (cycleT < 0.38) {
+            // Phase 2: Explosive Lunge & Slash
+            const raw = (cycleT - 0.24) / 0.14;
+            const p = easeOutExpo(raw);
             frm = 5;
-            offsetX = -3.2 + 12.2 * p;
-            offsetY = -3.2 * Math.sin(p * Math.PI);
-            scaleX = 1.09 - 0.04 * p;
-            scaleY = 0.93 + 0.05 * p;
-            rot = -0.1 + 0.21 * p;
-            showGhost = cycleT >= 0.3;
-            strikeReady = cycleT >= 0.35;
-          } else if (cycleT < 0.64) {
-            const p = easeOutCubic((cycleT - 0.44) / 0.2);
+            offsetX = -5.5 + 19.0 * p;
+            offsetY = -5.0 * Math.sin(raw * Math.PI);
+            scaleX = 1.14 - 0.10 * p;
+            scaleY = 0.90 + 0.07 * p;
+            rot = -0.14 + 0.34 * p;
+            skewX = -0.10 + 0.23 * p;
+          } else if (cycleT < 0.46) {
+            // Phase 3: Crisp Hit-Stop Impact hold
+            const p = smoothstep((cycleT - 0.38) / 0.08);
             frm = 5;
-            offsetX = 9.0 - 4.5 * p;
-            scaleX = 1.05 - 0.05 * p;
-            scaleY = 0.98 + 0.02 * p;
-            rot = 0.11 - 0.07 * p;
+            offsetX = 13.5 - 0.6 * p;
+            offsetY = 0.4 * p;
+            scaleX = 1.04 + 0.03 * p;
+            scaleY = 0.97 - 0.03 * p;
+            rot = 0.20 - 0.02 * p;
+            skewX = 0.13 - 0.03 * p;
             strikeReady = true;
+          } else if (cycleT < 0.70) {
+            // Phase 4: Arc Follow-Through settle
+            const p = easeOutCubic((cycleT - 0.46) / 0.24);
+            frm = 5;
+            offsetX = 12.9 - 9.4 * p;
+            offsetY = 0.4 * (1 - p);
+            scaleX = 1.07 - 0.07 * p;
+            scaleY = 0.94 + 0.06 * p;
+            rot = 0.18 - 0.13 * p;
+            skewX = 0.10 - 0.08 * p;
           } else {
-            const p = easeInOutQuad((cycleT - 0.64) / 0.36);
-            frm = p < 0.35 ? 5 : 0;
-            offsetX = 4.5 * (1 - p);
-            rot = 0.04 * (1 - p);
+            // Phase 5: Elastic Spring Return in side combat stance
+            const raw = (cycleT - 0.70) / 0.30;
+            const p = easeOutBack(raw);
+            frm = raw < 0.33 ? 5 : 3;
+            offsetX = 3.5 * (1 - p);
+            rot = 0.05 * (1 - p);
+            skewX = 0.02 * (1 - p);
           }
         } else {
           const breath = Math.sin(nowSec * 3.1 + a.phaseOffset);
           frm = 0;
-          scaleY = 1 + breath * 0.032;
-          scaleX = 1 - breath * 0.018;
+          scaleY = 1 + breath * 0.034;
+          scaleX = 1 - breath * 0.020;
           rot = Math.sin(nowSec * 1.55 + a.phaseOffset) * 0.022;
         }
 
-        const shadowScale = clamp01(1 + offsetY * 0.06);
-        const shadowW = Math.max(8, 18 * shadowScale);
-        ctx.fillStyle = `rgba(10,13,20,${(0.38 * shadowScale).toFixed(2)})`;
-        ctx.fillRect(px + a.facing * offsetX - shadowW / 2, py + 1, shadowW, 3);
+        const shadowScale = clamp01(1 + offsetY * 0.05);
+        ctx.fillStyle = `rgba(27,42,65,${(0.32 * shadowScale).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(wx + a.facing * offsetX, wy + 1.5, 11.5 * shadowScale, 3.6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
 
         if (img && img.complete && img.naturalWidth > 0) {
-          if (showGhost) {
-            ctx.save();
-            ctx.globalAlpha = 0.24;
-            ctx.translate(px + a.facing * (offsetX - 4.5), py + offsetY);
-            ctx.scale(drawFacing * scaleX, scaleY);
-            ctx.rotate(rot * 0.65);
-            ctx.drawImage(img, frm * 48, 0, 48, 48, -24, -44, 48, 48);
-            ctx.restore();
-          }
+          const fw = img.naturalWidth / 6;
+          const fh = img.naturalHeight;
           ctx.save();
-          ctx.translate(px + a.facing * offsetX, py + offsetY);
+          ctx.translate(wx + a.facing * offsetX, wy + offsetY);
           ctx.scale(drawFacing * scaleX, scaleY);
           ctx.rotate(rot);
-          ctx.drawImage(img, frm * 48, 0, 48, 48, -24, -44, 48, 48);
+          ctx.transform(1, 0, skewX, 1, 0, 0);
+          ctx.drawImage(img, frm * fw, 0, fw, fh, -29, -54, 58, 58);
           ctx.restore();
         }
 
         const bubbleFloat = Math.sin(nowSec * 3.0 + a.phaseOffset) * 1.1;
-        const bx = Math.round(px + a.facing * offsetX * 0.5 - 6);
-        const by = Math.round(py - 51 + offsetY * 0.5 + bubbleFloat);
-        const stCol = STATUS_WORLD_COLOR[a.status] ?? '#62aef0';
-        r(bx, by, 13, 10, '#090d14');
-        r(bx + 1, by + 1, 11, 8, stCol);
-        r(bx + 2, by + 2, 9, 6, '#101520');
-        if (a.status === 'working') {
-          r(bx + 4, by + 4, 2, 2, stCol);
-          r(bx + 7, by + 4, 2, 2, stCol);
-          r(bx + 5, by + 3, 3, 4, '#f8fafc');
-        } else if (a.status === 'input' || a.status === 'alert') {
-          r(bx + 6, by + 3, 1, 3, stCol);
-          r(bx + 6, by + 7, 1, 1, stCol);
-        } else {
-          r(bx + 5, by + 4, 3, 2, stCol);
-        }
+        hudBadges.push({
+          wx: wx + a.facing * offsetX * 0.5,
+          wy: wy - 58 + offsetY * 0.5 + bubbleFloat,
+          status: a.status,
+          color: STATUS_WORLD_COLOR[a.status] ?? '#4156f6',
+        });
 
         if (a.status === 'working' && !a.walking) {
           const agentReg = regionAt(Math.round(a.x), Math.round(a.y));
@@ -714,8 +830,8 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
             battles.set(a.id, b);
           }
 
-          const mWorldX = a.x * TILE + a.facing * 24;
-          const mWorldY = a.y * TILE;
+          const mWorldX = wx + a.facing * 24;
+          const mWorldY = wy;
 
           if (b.respawnTimer > 0) {
             b.respawnTimer -= dt;
@@ -731,15 +847,17 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
                 dustPuffs.push({
                   x: mWorldX + (p - 1.5) * 4,
                   y: mWorldY - 2,
-                  life: 16,
+                  life: 0.42,
+                  maxLife: 0.42,
+                  r: 2.5,
                 });
               }
             }
           } else if (b.deathProgress > 0) {
             b.deathProgress = Math.min(1, b.deathProgress + dt * 5.0);
             const fadeScale = Math.max(0.05, 1 - easeInOutQuad(b.deathProgress));
-            const mx = px + a.facing * (24 + b.recoil);
-            const my = py;
+            const mx = wx + a.facing * (24 + b.recoil);
+            const my = wy;
             ctx.save();
             ctx.globalAlpha = 1 - b.deathProgress;
             drawPixelMonster(ctx, mx, my, b.kind, -a.facing, nowSec, b.hitFlash / 0.18, fadeScale, 0);
@@ -813,11 +931,14 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
             b.displayHp += (Math.max(0, b.hp) - b.displayHp) * (1 - Math.exp(-10 * dt));
 
             if (b.hp > 0) {
-              const mx = px + a.facing * (24 + b.recoil);
-              const my = py;
-              const spawnScale = easeOutCubic(b.spawnProgress);
+              const mx = wx + a.facing * (24 + b.recoil);
+              const my = wy;
+              const spawnScale = easeOutBack(b.spawnProgress);
               const hitSquash = clamp01(b.recoil / 4.2);
-              r(mx - 8, my + 1, 16, 3, 'rgba(10,13,20,0.38)');
+              ctx.fillStyle = 'rgba(8,12,20,0.36)';
+              ctx.beginPath();
+              ctx.ellipse(mx, my + 1.5, 9, 3, 0, 0, Math.PI * 2);
+              ctx.fill();
               drawPixelMonster(
                 ctx,
                 mx,
@@ -829,35 +950,28 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
                 spawnScale,
                 hitSquash,
               );
-              const barX = Math.round(mx - 9);
-              const barY = Math.round(my - 30);
-              r(barX, barY, 18, 3, '#10131a');
-              const trailW = Math.max(0, Math.round((16 * b.displayHp) / b.maxHp));
-              if (trailW > 0) r(barX + 1, barY + 1, trailW, 1, '#fef2f2');
-              const fillW = Math.max(1, Math.round((16 * b.hp) / b.maxHp));
-              r(barX + 1, barY + 1, fillW, 1, b.hp === 1 ? '#f59e0b' : '#ef4444');
+              hudHpBars.push({
+                wx: mx,
+                wy: my - 31,
+                hp: b.hp,
+                maxHp: b.maxHp,
+                displayHp: b.displayHp,
+              });
             }
           }
         } else {
           battles.delete(a.id);
         }
 
-        if (isSelectedAgent || camRef.current.scale >= 1.35) {
+        if (isSelectedAgent || scale >= 1.15) {
           const label = a.name.length > 18 ? `${a.name.slice(0, 17)}…` : a.name;
-          ctx.font = 'bold 6px monospace';
-          const tw = Math.ceil(ctx.measureText(label).width);
-          const tagW = tw + 11;
-          const tagX = Math.round(px - tagW / 2);
-          const tagY = Math.round(py + 7);
-          const champAccent = CHAMPION_ACCENT[a.spriteId] ?? '#60a5fa';
-          ctx.fillStyle = '#090d14';
-          ctx.fillRect(tagX - 1, tagY - 1, tagW + 2, 11);
-          ctx.fillStyle = isSelectedAgent ? 'rgba(20, 32, 58, 0.96)' : 'rgba(14, 18, 28, 0.9)';
-          ctx.fillRect(tagX, tagY, tagW, 9);
-          ctx.fillStyle = champAccent;
-          ctx.fillRect(tagX + 2, tagY + 2, 3, 5);
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillText(label, tagX + 7, tagY + 6.5);
+          hudNameplates.push({
+            wx,
+            wy: wy + 7,
+            label,
+            accent: CHAMPION_ACCENT[a.spriteId] ?? '#60a5fa',
+            selected: isSelectedAgent,
+          });
         }
       }
 
@@ -873,15 +987,16 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           const alpha = 1 - easeInOutQuad(prog);
           ctx.save();
           ctx.globalAlpha = alpha;
-          ctx.translate(sa.x - ox, sa.y - oy);
+          ctx.translate(sa.x, sa.y);
           ctx.scale(sa.facing, 1);
+          ctx.lineCap = 'round';
           ctx.strokeStyle = sa.color;
-          ctx.lineWidth = 2.5 - prog * 1.2;
+          ctx.lineWidth = 3 - prog * 1.4;
           ctx.beginPath();
           ctx.arc(-4, 0, 11 + prog * 5, -0.95, 0.85);
           ctx.stroke();
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.arc(-4, 0, 12 + prog * 5, -0.7, 0.65);
           ctx.stroke();
@@ -889,57 +1004,178 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
         }
       }
 
+      for (let i = dustPuffs.length - 1; i >= 0; i--) {
+        const p = dustPuffs[i]!;
+        p.life -= dt;
+        if (p.life <= 0) dustPuffs.splice(i, 1);
+        else {
+          const prog = 1 - p.life / p.maxLife;
+          const radius = p.r + prog * 3.8;
+          ctx.fillStyle = `rgba(255, 248, 231, ${((1 - prog) * 0.55).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - prog * 3.2, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // PASS 2: Razor-Sharp Native Screen-Space HD HUD
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const toScreen = (wx: number, wy: number) => ({
+        x: cssW / 2 + (wx - camX) * scale,
+        y: cssH / 2 + (wy - camY) * scale,
+      });
+
+      // Region Heraldic Cartouches — WorkAdventure Midnight Navy Glass
+      ctx.font = '700 11px Oswald, "Roboto Condensed", Arial, sans-serif';
+      for (const reg of RUNETERRA_REGIONS) {
+        const anchor = REGION_PLAQUE_ANCHORS[reg.id];
+        const sp = toScreen(anchor.x, anchor.y);
+        if (sp.x < -140 || sp.x > cssW + 140 || sp.y < -30 || sp.y > cssH + 30) continue;
+        const text = `${reg.name.toUpperCase()} · ${reg.repo.toUpperCase()}`;
+        const tw = ctx.measureText(text).width;
+        const pw = Math.ceil(tw + 28);
+        const ph = 24;
+        const px = Math.round(sp.x - pw / 2);
+        const py = Math.round(sp.y - ph / 2);
+        ctx.fillStyle = 'rgba(27, 42, 65, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 8);
+        ctx.fill();
+        ctx.strokeStyle = reg.accent;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = reg.accent;
+        ctx.beginPath();
+        ctx.arc(px + 11, py + ph / 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f9fafb';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, px + 19, py + ph / 2 + 0.5);
+      }
+
+      // Agent Status Speech Bubbles (WorkAdventure style)
+      for (const b of hudBadges) {
+        const sp = toScreen(b.wx, b.wy);
+        ctx.fillStyle = 'rgba(27, 42, 65, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(sp.x - 9, sp.y - 9, 18, 16, 6);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(sp.x - 3.5, sp.y + 7);
+        ctx.lineTo(sp.x, sp.y + 11);
+        ctx.lineTo(sp.x + 3.5, sp.y + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(sp.x - 9, sp.y - 9, 18, 16, 6);
+        ctx.stroke();
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y - 1, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Monster HP Bars
+      for (const bar of hudHpBars) {
+        const sp = toScreen(bar.wx, bar.wy);
+        const bw = 36;
+        const bh = 5;
+        const bx = Math.round(sp.x - bw / 2);
+        const by = Math.round(sp.y);
+        ctx.fillStyle = '#1b2a41';
+        ctx.beginPath();
+        ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 3);
+        ctx.fill();
+        const trailW = Math.max(0, Math.round((bw * bar.displayHp) / bar.maxHp));
+        if (trailW > 0) {
+          ctx.fillStyle = '#f9fafb';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, trailW, bh, 2);
+          ctx.fill();
+        }
+        const fillW = Math.max(2, Math.round((bw * bar.hp) / bar.maxHp));
+        ctx.fillStyle = bar.hp === 1 ? '#e9c84e' : '#ea6e53';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, fillW, bh, 2);
+        ctx.fill();
+      }
+
+      // Agent Nameplates — WorkAdventure Midnight Navy Pills
+      ctx.font = '600 11px "Roboto Condensed", Arial, sans-serif';
+      for (const np of hudNameplates) {
+        const sp = toScreen(np.wx, np.wy);
+        const tw = ctx.measureText(np.label).width;
+        const pw = Math.ceil(tw + 20);
+        const ph = 20;
+        const px = Math.round(sp.x - pw / 2);
+        const py = Math.round(sp.y);
+        ctx.fillStyle = np.selected ? 'rgba(65, 86, 246, 0.92)' : 'rgba(27, 42, 65, 0.90)';
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 8);
+        ctx.fill();
+        ctx.strokeStyle = np.selected ? '#56eaff' : 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = np.selected ? 1.4 : 1;
+        ctx.stroke();
+        ctx.fillStyle = np.selected ? '#56eaff' : np.accent;
+        ctx.beginPath();
+        ctx.arc(px + 8, py + ph / 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f9fafb';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(np.label, px + 14, py + ph / 2 + 0.5);
+      }
+
+      // Floating Combat Numbers — elastic pop-in with ease-out float
       if (combatPops.length > 0) {
-        ctx.font = 'bold 6px monospace';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         for (let i = combatPops.length - 1; i >= 0; i--) {
           const pop = combatPops[i]!;
-          pop.y -= 0.24 * dt60;
+          const age = 1 - pop.life / pop.maxLife;
+          const popRise = (0.34 - 0.20 * easeOutCubic(age)) * dt60;
+          pop.y -= popRise;
           pop.life -= dt60;
           if (pop.life <= 0) {
             combatPops.splice(i, 1);
             continue;
           }
-          const alpha = Math.min(1, pop.life / 12);
-          ctx.globalAlpha = alpha;
-          const sxp = Math.round(pop.x - ox);
-          const syp = Math.round(pop.y - oy);
-          ctx.fillStyle = '#10131a';
-          ctx.fillText(pop.text, sxp + 1, syp + 1);
+          const sp = toScreen(pop.x, pop.y);
+          const popScale = age < 0.25 ? 1.35 - 0.35 * easeOutCubic(age / 0.25) : 1.0;
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.scale(popScale, popScale);
+          ctx.globalAlpha = Math.min(1, pop.life / 12);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#1b2a41';
+          ctx.strokeText(pop.text, 0, 0);
           ctx.fillStyle = pop.color;
-          ctx.fillText(pop.text, sxp, syp);
+          ctx.fillText(pop.text, 0, 0);
+          ctx.restore();
         }
         ctx.globalAlpha = 1;
         ctx.textAlign = 'left';
       }
+      ctx.textBaseline = 'alphabetic';
 
-      ctx.fillStyle = '#fff8e7';
-      for (let i = dustPuffs.length - 1; i >= 0; i--) {
-        const p = dustPuffs[i]!;
-        p.life -= dt60;
-        if (p.life <= 0) dustPuffs.splice(i, 1);
-        else ctx.fillRect(Math.round(p.x - ox), Math.round(p.y - oy), 2, 2);
-      }
+      // Keep canvas bright & vibrant in all themes (WorkAdventure signature)
+      void isDarkTheme;
 
-      if (isDarkTheme) {
-        ctx.fillStyle = 'rgba(10, 14, 24, 0.06)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // Minimap
+      // Minimap (2x HD)
+      miniCtx.setTransform(1, 0, 0, 1, 0, 0);
       miniCtx.drawImage(miniCache, 0, 0);
+      miniCtx.setTransform(2, 0, 0, 2, 0, 0);
       for (const a of agentsRef.current) {
         miniCtx.fillStyle = STATUS_WORLD_COLOR[a.status] ?? '#62aef0';
-        miniCtx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 1, 3, 3);
+        miniCtx.beginPath();
+        miniCtx.arc(a.x, a.y, 1.8, 0, Math.PI * 2);
+        miniCtx.fill();
       }
       miniCtx.strokeStyle = '#fde68a';
-      miniCtx.lineWidth = 1;
-      miniCtx.strokeRect(
-        Math.round(ox / TILE),
-        Math.round(oy / TILE),
-        Math.round(canvas.width / TILE),
-        Math.round(canvas.height / TILE),
-      );
+      miniCtx.lineWidth = 0.75;
+      miniCtx.strokeRect(ox / TILE, oy / TILE, viewW / TILE, viewH / TILE);
 
       if (now - lastCoordUpdate > 120) {
         lastCoordUpdate = now;
@@ -966,13 +1202,12 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
 
     const clientToTile = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
-      const ox = Math.floor(camRef.current.x - canvas.width / 2);
-      const oy = Math.floor(camRef.current.y - canvas.height / 2);
-      const sx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-      const sy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+      const sc = getEffectiveScale(camRef.current.scale);
+      const worldX = camRef.current.x + (clientX - rect.left - rect.width / 2) / sc;
+      const worldY = camRef.current.y + (clientY - rect.top - rect.height / 2) / sc;
       return {
-        tx: Math.floor((sx + ox) / TILE),
-        ty: Math.floor((sy + oy) / TILE),
+        tx: Math.floor(worldX / TILE),
+        ty: Math.floor(worldY / TILE),
       };
     };
 
@@ -1096,60 +1331,54 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
   return (
     <div
       ref={containerRef}
-      className="relative flex h-[calc(100vh-57px)] w-full flex-1 bg-[#09111d] p-2.5"
+      className="relative flex h-[calc(100vh-57px)] w-full flex-1 bg-[#185da6] p-2.5"
     >
       <canvas
         ref={canvasRef}
-        className="h-full w-full cursor-grab rounded-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] active:cursor-grabbing"
-        style={{ imageRendering: 'pixelated' }}
+        className="h-full w-full cursor-grab rounded-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] active:cursor-grabbing"
       />
 
-      {/* Top Floating Runeterra Regions Toolbar */}
+      {/* Top Floating Runeterra Regions Toolbar — WorkAdventure Segmented Pill Bar */}
       <div className="pointer-events-none absolute top-5 right-5 left-5 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl bg-[#0d131f]/90 p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-wrap items-center overflow-hidden rounded-lg border border-white/15 bg-[#1b2a41]/80 p-1 shadow-[0_8px_24px_rgba(2,14,29,0.45)] backdrop-blur-[8px]">
           <button
             type="button"
             onClick={() => focusWorldAtlas()}
-            className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+            className={`cursor-pointer rounded-s-[6px] px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition-colors duration-150 ${
               activeRegionId === 'world'
-                ? 'bg-[#2563eb] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]'
-                : 'text-[#a1a1aa] hover:bg-white/10 hover:text-white'
+                ? 'vo-hud-active'
+                : 'text-[#d4deed] hover:bg-white/10 hover:text-white'
             }`}
           >
             World Atlas
           </button>
-          {RUNETERRA_REGIONS.map((reg) => {
+          {RUNETERRA_REGIONS.map((reg, idx) => {
             const count = regionCounts[reg.id] ?? 0;
             const active = activeRegionId === reg.id;
+            const isLast = idx === RUNETERRA_REGIONS.length - 1;
             return (
               <button
                 key={reg.id}
                 type="button"
                 onClick={() => focusRegion(reg.id)}
                 title={`${reg.name} · ${reg.repo}`}
-                style={
+                className={`inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold tracking-wider uppercase transition-colors duration-150 ${
+                  isLast ? 'rounded-e-[6px]' : 'rounded-none'
+                } ${
                   active
-                    ? {
-                        backgroundColor: `${reg.accent}2e`,
-                        boxShadow: `inset 0 0 0 1px ${reg.accent}99`,
-                      }
-                    : undefined
-                }
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                  active
-                    ? 'text-white'
-                    : 'text-[#a1a1aa] hover:bg-white/10 hover:text-white'
+                    ? 'vo-hud-active'
+                    : 'text-[#a9bddb] hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: reg.accent }}
                 />
                 <span>{reg.name}</span>
                 {count > 0 ? (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-white/10 text-[#e4e4e7]'
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tabular-nums ${
+                      active ? 'bg-[#56eaff] text-[#1b2a41]' : 'bg-white/15 text-[#f9fafb]'
                     }`}
                   >
                     {count}
@@ -1160,20 +1389,20 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           })}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-[#0d131f]/90 p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center overflow-hidden rounded-lg border border-white/15 bg-[#1b2a41]/80 p-1 shadow-[0_8px_24px_rgba(2,14,29,0.45)] backdrop-blur-[8px]">
           <button
             type="button"
             onClick={() => {
               camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * 0.8);
             }}
             aria-label="Zoom out"
-            className="cursor-pointer rounded-lg px-2 py-1 font-mono text-xs font-semibold text-[#e4e4e7] hover:bg-white/10"
+            className="cursor-pointer rounded-s-[6px] px-2.5 py-1 font-mono text-xs font-bold text-[#f9fafb] hover:bg-white/10"
           >
             −
           </button>
           <span
             ref={zoomTextRef}
-            className="min-w-[38px] text-center font-mono text-xs font-semibold text-[#e4e4e7] tabular-nums"
+            className="min-w-[40px] text-center font-mono text-xs font-bold text-[#56eaff] tabular-nums"
           >
             1.0x
           </span>
@@ -1183,7 +1412,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
               camRef.current.targetScale = getEffectiveScale(camRef.current.targetScale * 1.25);
             }}
             aria-label="Zoom in"
-            className="cursor-pointer rounded-lg px-2 py-1 font-mono text-xs font-semibold text-[#e4e4e7] hover:bg-white/10"
+            className="cursor-pointer px-2.5 py-1 font-mono text-xs font-bold text-[#f9fafb] hover:bg-white/10"
           >
             +
           </button>
@@ -1191,41 +1420,40 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           <button
             type="button"
             onClick={() => focusWorldAtlas()}
-            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-[#a1a1aa] hover:bg-white/10 hover:text-white"
+            className="cursor-pointer rounded-e-[6px] px-2.5 py-1 text-xs font-semibold tracking-wider text-[#d4deed] uppercase hover:bg-white/10 hover:text-white"
           >
             Fit
           </button>
         </div>
       </div>
 
-      {/* Minimap */}
-      <div className="absolute bottom-5 left-5 z-10 flex flex-col gap-1 rounded-xl bg-[#0d131f]/90 p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
-        <div className="flex items-center justify-between px-1 text-[11px] font-medium text-[#a1a1aa]">
+      {/* Minimap — WorkAdventure Midnight Navy Glass */}
+      <div className="absolute bottom-5 left-5 z-10 flex flex-col gap-1.5 rounded-lg border border-white/15 bg-[#1b2a41]/88 p-2 shadow-[0_8px_24px_rgba(2,14,29,0.45)] backdrop-blur-[8px]">
+        <div className="flex items-center justify-between px-0.5 text-[11px] font-semibold tracking-wide text-[#d4deed] uppercase">
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded bg-white/10 px-1 font-mono text-[9px] text-[#fde68a]">N</span>
-            <span>Runeterra Atlas</span>
+            <span className="rounded bg-[#4156f6] px-1 font-mono text-[9px] text-white">N</span>
+            <span className="vo-display">Runeterra Atlas</span>
           </span>
-          <span ref={coordsRef} className="font-mono text-[#e4e4e7]">64, 40</span>
+          <span ref={coordsRef} className="font-mono text-[#56eaff]">64, 40</span>
         </div>
         <canvas
           ref={miniRef}
-          width={MAP_W}
-          height={MAP_H}
+          width={MAP_W * 2}
+          height={MAP_H * 2}
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             camRef.current.follow = false;
             camRef.current.targetX = ((e.clientX - rect.left) / rect.width) * MAP_W * TILE;
             camRef.current.targetY = ((e.clientY - rect.top) / rect.height) * MAP_H * TILE;
           }}
-          className="h-[115px] w-[184px] cursor-pointer rounded-lg shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-          style={{ imageRendering: 'pixelated' }}
+          className="h-[115px] w-[184px] cursor-pointer rounded-md border border-white/12"
         />
       </div>
 
       {/* Hover Tooltip */}
       <div
         ref={tooltipRef}
-        className="pointer-events-none fixed top-0 left-0 z-40 rounded-md bg-[#191919] px-2.5 py-1 text-xs font-medium text-white shadow-md"
+        className="pointer-events-none fixed top-0 left-0 z-40 rounded-lg border border-white/15 bg-[#1b2a41]/92 px-2.5 py-1 text-xs font-medium text-[#f9fafb] shadow-lg backdrop-blur-[8px]"
         style={{ opacity: 0, transform: 'translate3d(-9999px, -9999px, 0)' }}
       />
 
@@ -1239,12 +1467,12 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
               top: tourRect.top,
               width: tourRect.width,
               height: tourRect.height,
-              borderColor: tourRect.closeup ? '#213183' : '#0075DE',
-              boxShadow: '0 0 0 9999px rgba(25, 25, 25, 0.52)',
+              borderColor: tourRect.closeup ? '#56eaff' : '#4156f6',
+              boxShadow: '0 0 0 9999px rgba(11, 27, 50, 0.62)',
             }}
           />
           <div
-            className="pointer-events-auto fixed w-80 rounded-xl border border-[#E6E6E6] bg-white p-4 shadow-xl"
+            className="pointer-events-auto fixed w-80 rounded-xl border border-white/15 bg-[#1b2a41]/95 p-4 text-[#f9fafb] shadow-2xl backdrop-blur-[8px]"
             style={{
               left: Math.min(window.innerWidth - 340, Math.max(16, tourRect.left + tourRect.width + 14)),
               top: Math.min(window.innerHeight - 230, Math.max(72, tourRect.top + 8)),
@@ -1252,32 +1480,32 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
           >
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <span className="rounded-full bg-[#0075DE]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0075DE]">
+                <span className="rounded-sm bg-[#4156f6] px-2 py-0.5 text-[11px] font-bold text-white uppercase">
                   Step {tourIdx + 1} of {TOUR_STEPS.length}
                 </span>
                 {tourRect.closeup ? (
-                  <span className="rounded-full bg-[#213183] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                    Region Close-Up
+                  <span className="rounded-sm bg-[#56eaff] px-2 py-0.5 text-[11px] font-bold text-[#1b2a41] uppercase">
+                    Region
                   </span>
                 ) : null}
               </div>
               <button
                 type="button"
                 onClick={finishTour}
-                className="cursor-pointer text-xs font-medium text-[#615D59] hover:text-[#191919]"
+                className="cursor-pointer text-xs font-medium text-[#a9bddb] hover:text-white"
               >
                 Skip
               </button>
             </div>
-            <h3 className="text-sm font-bold text-[#191919]">{currentTourStep.title}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#31302E]">{currentTourStep.body}</p>
+            <h3 className="vo-display text-sm font-bold text-white">{currentTourStep.title}</h3>
+            <p className="vo-content-font mt-1 text-xs leading-relaxed text-[#d4deed]">{currentTourStep.body}</p>
             <div className="mt-4 flex items-center justify-between">
               <div className="flex gap-1">
                 {TOUR_STEPS.map((_, i) => (
                   <span
                     key={i}
                     className={`h-1.5 rounded-full transition-all ${
-                      i === tourIdx ? 'w-4 bg-[#0075DE]' : 'w-1.5 bg-[#DDDDDD]'
+                      i === tourIdx ? 'w-4 bg-[#56eaff]' : 'w-1.5 bg-white/25'
                     }`}
                   />
                 ))}
@@ -1287,7 +1515,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
                   <button
                     type="button"
                     onClick={() => setTourIdx((i) => Math.max(0, i - 1))}
-                    className="cursor-pointer rounded-lg border border-[#E6E6E6] bg-white px-3 py-1 text-xs font-medium text-[#191919] hover:bg-[#F6F5F4]"
+                    className="cursor-pointer rounded-lg border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/15"
                   >
                     Back
                   </button>
@@ -1298,7 +1526,7 @@ export const StardewVillageCanvas = memo(function StardewVillageCanvas() {
                     if (tourIdx >= TOUR_STEPS.length - 1) finishTour();
                     else setTourIdx((i) => i + 1);
                   }}
-                  className="cursor-pointer rounded-full bg-[#0075DE] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#005BAB]"
+                  className="cursor-pointer rounded-lg bg-[#4156f6] px-3.5 py-1 text-xs font-bold text-white hover:bg-[#6172f5]"
                 >
                   {tourIdx >= TOUR_STEPS.length - 1 ? 'Done' : 'Next'}
                 </button>

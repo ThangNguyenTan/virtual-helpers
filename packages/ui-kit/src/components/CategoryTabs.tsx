@@ -39,17 +39,17 @@ export function CategoryTabs({
             aria-selected={isActive}
             onClick={() => onChange(item.id)}
             className={cn(
-              'group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-colors duration-150',
+              'group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold tracking-wide uppercase transition-colors duration-150',
               isActive
-                ? 'bg-[#EFEDE8] font-semibold text-[#191919]'
-                : 'font-medium text-[#615D59] hover:bg-black/5 hover:text-[#191919]',
+                ? 'vo-hud-active'
+                : 'text-[#a9bddb] hover:bg-white/10 hover:text-[#f9fafb]',
             )}
           >
             {item.icon ? (
               <span
                 className={cn(
                   'transition-transform duration-150 group-hover:scale-105',
-                  isActive ? 'text-[#0075DE]' : 'text-[#717171] group-hover:text-[#191919]',
+                  isActive ? 'text-[#56eaff]' : 'text-[#789dd3] group-hover:text-[#f9fafb]',
                 )}
               >
                 {item.icon}
@@ -59,10 +59,10 @@ export function CategoryTabs({
             {item.count !== undefined ? (
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+                  'rounded-sm px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
                   isActive
-                    ? 'bg-[#0075DE] text-white'
-                    : 'bg-black/[0.06] text-[#615D59]',
+                    ? 'bg-[#56eaff] text-[#1b2a41]'
+                    : 'bg-white/10 text-[#d4deed]',
                 )}
               >
                 {item.count}

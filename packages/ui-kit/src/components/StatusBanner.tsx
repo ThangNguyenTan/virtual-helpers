@@ -16,10 +16,10 @@ export interface StatusBannerProps {
 }
 
 const TONE_STYLES: Record<BannerTone, string> = {
-  info: 'bg-[#EFF6FF] text-[#1E40AF]',
-  success: 'bg-[#ECFDF5] text-[#065F46]',
-  warning: 'bg-[#FFFBEB] text-[#92400E]',
-  danger: 'bg-[#FFF1F2] text-[#9F1239]',
+  info: 'bg-[#1b2a41] border border-[#4156f6] text-[#d2d7f9]',
+  success: 'bg-[#308d40] border border-[#67e97b] text-[#92eda0]',
+  warning: 'bg-[#754a1f] border border-[#e9c84e] text-[#fae7a3]',
+  danger: 'bg-[#813232] border border-[#ea6e53] text-[#ffc1b3]',
 };
 
 const TONE_ICONS: Record<BannerTone, ReactNode> = {
@@ -37,7 +37,7 @@ export function StatusBanner({
   return (
     <div
       className={cn(
-        'flex items-start gap-2.5 rounded-xl px-4 py-3 text-xs leading-relaxed',
+        'flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm leading-snug',
         TONE_STYLES[tone],
         className,
       )}

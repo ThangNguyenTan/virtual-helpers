@@ -17,21 +17,21 @@ export interface BadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-[#F2F2F2] text-[#222222]',
-  brand: 'bg-[#FFF1F3] text-[#C81E4A]',
-  success: 'bg-[#ECFDF5] text-[#006B04]',
-  warning: 'bg-[#FFFBEB] text-[#92400E]',
-  danger: 'bg-[#FFF1F2] text-[#C13515]',
-  info: 'bg-[#EFF6FF] text-[#0055B3]',
+  neutral: 'bg-[#36383f] text-[#d4deed]',
+  brand: 'bg-[#4156f6] text-[#f9fafb]',
+  success: 'bg-[#67e97b] text-[#1b2a41]',
+  warning: 'bg-[#e9c84e] text-[#1b2a41]',
+  danger: 'bg-[#813232] text-[#ffc1b3]',
+  info: 'bg-[#2a4265] text-[#56eaff]',
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-[#717171]',
-  brand: 'bg-[#FF385C]',
-  success: 'bg-[#008A05]',
-  warning: 'bg-[#D97706]',
-  danger: 'bg-[#C13515]',
-  info: 'bg-[#0066CC]',
+  neutral: 'bg-[#aeb2bc]',
+  brand: 'bg-[#56eaff]',
+  success: 'bg-[#1b2a41]',
+  warning: 'bg-[#1b2a41]',
+  danger: 'bg-[#ea6e53]',
+  info: 'bg-[#56eaff]',
 };
 
 export function Badge({
@@ -43,7 +43,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase',
         TONE_CLASSES[tone],
         className,
       )}

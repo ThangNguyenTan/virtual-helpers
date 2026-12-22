@@ -1,5 +1,5 @@
 import { type HqView, useHqStore } from '../store/hqStore.js';
-import { Badge, PillBar } from '@virtual-office/ui-kit';
+import { Badge } from '@virtual-office/ui-kit';
 import {
   Compass,
   Keyboard,
@@ -30,7 +30,6 @@ export function HeaderBar({
   onOpenCommandPalette: () => void;
   onOpenShortcuts?: () => void;
 }) {
-  const snapshot = useHqStore((s) => s.snapshot);
   const realAgents = useHqStore((s) => s.realAgents);
   const autoRefresh = useHqStore((s) => s.autoRefresh);
   const toggleAutoRefresh = useHqStore((s) => s.toggleAutoRefresh);
@@ -41,8 +40,6 @@ export function HeaderBar({
   const activeView = useHqStore((s) => s.activeView);
   const setActiveView = useHqStore((s) => s.setActiveView);
   const envState = useHqStore((s) => s.envState);
-  const khConnected = useHqStore((s) => s.khConnected);
-  const khBrief = useHqStore((s) => s.khBrief);
   const setTourActive = useHqStore((s) => s.setTourActive);
   const deckSidebarOpen = useHqStore((s) => s.deckSidebarOpen);
   const toggleDeckSidebar = useHqStore((s) => s.toggleDeckSidebar);
@@ -52,9 +49,9 @@ export function HeaderBar({
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     typeof document !== 'undefined' &&
-    document.documentElement.dataset.theme === 'dark'
-      ? 'dark'
-      : 'light',
+    document.documentElement.dataset.theme === 'light'
+      ? 'light'
+      : 'dark',
   );
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -94,19 +91,6 @@ export function HeaderBar({
     };
   }, [menuOpen]);
 
-  const activePill =
-    activeView === 'office' ||
-    activeView === 'mail' ||
-    activeView === 'sources' ||
-    activeView === 'operations' ||
-    activeView === 'knowledge'
-      ? activeView
-      : '';
-
-  const unreadMailCount =
-    snapshot?.inboxMessages.filter((m) => m.triageStatus === 'unread').length ??
-    0;
-  const pendingApprovalsCount = snapshot?.summary.pendingApprovalsCount ?? 0;
   const workingCount = realAgents.filter(
     (a) => a.status === 'working' || a.status === 'input',
   ).length;
@@ -132,13 +116,13 @@ export function HeaderBar({
             aria-label={deckSidebarOpen ? 'Hide sessions sidebar' : 'Show sessions sidebar'}
             aria-pressed={deckSidebarOpen}
             title="Toggle sessions sidebar (Ctrl+B)"
-            className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
               deckSidebarOpen
-                ? 'text-[#171717]'
-                : 'text-[#737373] hover:text-[#171717]'
+                ? 'vo-hud-active'
+                : 'vo-control text-[#a9bddb] hover:text-white'
             }`}
           >
-            <PanelLeft className="h-4 w-4 stroke-[1.5]" />
+            <PanelLeft className="h-4 w-4 stroke-[1.75]" />
           </button>
           <button
             type="button"
@@ -152,34 +136,24 @@ export function HeaderBar({
               height={22}
               className="h-[22px] w-[22px] shrink-0 rounded-[5px]"
             />
-            <span className="text-[15px] font-medium text-[#171717]">
+            <span className="vo-display text-base font-bold tracking-wide text-[#f9fafb]">
               Virtual Helpers
             </span>
           </button>
         </div>
 
-        {/* Center: Primary Navigation */}
-        <PillBar
-          activeId={activePill}
-          onChange={(id) => setActiveView(id as HqView)}
-          items={[
-            { id: 'office', label: 'Office' },
-            {
-              id: 'mail',
-              label: 'Mail',
-              count: unreadMailCount,
-              badgeTone: 'brand',
-            },
-            { id: 'sources', label: 'Sources' },
-            {
-              id: 'operations',
-              label: 'Operations',
-              count: pendingApprovalsCount,
-              badgeTone: 'warning',
-            },
-            { id: 'knowledge', label: 'Knowledge' },
-          ]}
-        />
+        {/* Center: Clean on Office, Back-to-Office pill on sub-views */}
+        {activeView !== 'office' ? (
+          <button
+            type="button"
+            onClick={() => setActiveView('office')}
+            className="vo-hud-glass cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#f9fafb] uppercase transition-colors duration-150 hover:bg-white/10"
+          >
+            Back to Office
+          </button>
+        ) : (
+          <div />
+        )}
 
         {/* Right: Quiet Utility Controls */}
         <div className="flex items-center gap-2">
@@ -194,23 +168,6 @@ export function HeaderBar({
               <span className="tabular-nums">{workingCount} working</span>
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={() => setActiveView('knowledge')}
-            className="vo-control hidden h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717] lg:inline-flex"
-            title="Open Live KnowledgeHub Work Graph (:4810)"
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                khConnected ? 'bg-[#16a34a]' : 'bg-[#8e8e93]'
-              }`}
-            />
-            <span>
-              KnowledgeHub
-              {khConnected && khBrief ? ` · ${khBrief.clusters.length}` : ''}
-            </span>
-          </button>
-
           <button
             type="button"
             onClick={onOpenCommandPalette}
@@ -243,13 +200,13 @@ export function HeaderBar({
             aria-label={chatDrawerOpen ? 'Hide agent chat sidebar' : 'Show agent chat sidebar'}
             aria-pressed={chatDrawerOpen}
             title="Toggle agent chat sidebar (Ctrl+J)"
-            className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
               chatDrawerOpen
-                ? 'text-[#171717]'
-                : 'text-[#737373] hover:text-[#171717]'
+                ? 'vo-hud-active'
+                : 'vo-control text-[#a9bddb] hover:text-white'
             }`}
           >
-            <PanelRight className="h-4 w-4 stroke-[1.5]" />
+            <PanelRight className="h-4 w-4 stroke-[1.75]" />
           </button>
 
           <div ref={menuRef} className="relative">

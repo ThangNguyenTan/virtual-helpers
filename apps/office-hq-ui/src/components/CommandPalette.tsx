@@ -113,8 +113,8 @@ export function CommandPalette({
       {
         id: 'nav-know',
         group: 'Workspaces',
-        label: 'KnowledgeHub',
-        hint: 'Work graph & hybrid RAG',
+        label: 'Knowledge & RAG',
+        hint: 'Playbooks, docs & hybrid RAG',
         shortcut: 'Ctrl+5',
         icon: <BookOpen className="h-4 w-4 stroke-[1.5] text-[#737373]" />,
         run: () => setActiveView('knowledge'),
@@ -283,15 +283,15 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-20 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#071122]/65 px-4 pt-20 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="vo-shadow-float w-full max-w-xl overflow-hidden rounded-2xl bg-white"
+        className="vo-hud-glass vo-shadow-float w-full max-w-xl overflow-hidden rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 bg-[#F4F4F5] px-4 py-3.5">
-          <Search className="h-4 w-4 stroke-[1.5] text-[#737373]" />
+        <div className="flex items-center gap-3 border-b border-white/12 bg-[#0b1b32]/75 px-4 py-3.5">
+          <Search className="h-4 w-4 stroke-[1.75] text-[#56eaff]" />
           <input
             ref={inputRef}
             type="text"
@@ -336,8 +336,8 @@ export function CommandPalette({
                   type="button"
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => execute(item)}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                    selected ? 'bg-[#F7F7F7]' : 'hover:bg-[#FAFAFA]'
+                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition ${
+                    selected ? 'vo-hud-active' : 'hover:bg-white/10'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">

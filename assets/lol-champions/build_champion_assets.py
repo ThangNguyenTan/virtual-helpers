@@ -17,7 +17,7 @@ from collections import deque
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(r"C:\VirtualHelpers")
 OUT_DIR = ROOT / "assets" / "lol-champions"
@@ -54,7 +54,7 @@ CHAMPIONS = [
         "role": "Duelist",
         "weapon": "Grand Duelist Rapier",
         "accent": "#ec4899",
-        "source": "procedural",
+        "source": "sheet",
     },
     {
         "id": "jax",
@@ -90,7 +90,7 @@ CHAMPIONS = [
         "role": "Juggernaut",
         "weapon": "Nightfall Iron Mace",
         "accent": "#10b981",
-        "source": "procedural",
+        "source": "sheet",
     },
     {
         "id": "riven",
@@ -99,7 +99,7 @@ CHAMPIONS = [
         "role": "Skirmisher",
         "weapon": "Runic Greatsword",
         "accent": "#34d399",
-        "source": "procedural",
+        "source": "sheet",
     },
     {
         "id": "sett",
@@ -108,7 +108,7 @@ CHAMPIONS = [
         "role": "Juggernaut",
         "weapon": "Brass Knuckles",
         "accent": "#f59e0b",
-        "source": "procedural",
+        "source": "sheet",
     },
     {
         "id": "yone",
@@ -117,7 +117,7 @@ CHAMPIONS = [
         "role": "Skirmisher",
         "weapon": "Azakana Twin Blades",
         "accent": "#ef4444",
-        "source": "procedural",
+        "source": "sheet",
     },
 ]
 
@@ -150,8 +150,38 @@ SHEET_CROPS = {
     "jax": {
         "front": (42, 388, 328, 732),
         "profile": (332, 412, 638, 732),
-        "action": (882, 140, 1245, 555),
+        "action": (910, 168, 1220, 524),
         "portrait": (155, 76, 305, 226),
+    },
+    "fiora": {
+        "front": (375, 225, 565, 560),
+        "profile": (615, 235, 840, 555),
+        "action": (880, 235, 1295, 555),
+        "portrait": (140, 228, 300, 388),
+    },
+    "mordekaiser": {
+        "front": (330, 140, 658, 615),
+        "profile": (658, 155, 952, 618),
+        "action": (956, 150, 1332, 622),
+        "portrait": (110, 145, 275, 310),
+    },
+    "riven": {
+        "front": (336, 200, 614, 588),
+        "profile": (676, 205, 962, 588),
+        "action": (966, 200, 1312, 588),
+        "portrait": (95, 232, 255, 392),
+    },
+    "sett": {
+        "front": (382, 145, 648, 615),
+        "profile": (676, 145, 886, 615),
+        "action": (920, 185, 1334, 612),
+        "portrait": (115, 170, 285, 340),
+    },
+    "yone": {
+        "front": (370, 265, 680, 582),
+        "profile": (688, 280, 968, 582),
+        "action": (972, 275, 1300, 582),
+        "portrait": (130, 174, 305, 349),
     },
 }
 
@@ -223,21 +253,21 @@ def add_outline(img: Image.Image, outline_color: str = OUTLINE) -> Image.Image:
 
 
 def is_slate_bg(r: int, g: int, b: int, ref_rgb: Tuple[int, int, int]) -> bool:
-    # Tight match to sampled studio slate background so dark navy cloth (Yasuo) is preserved
+    # Tight match to sampled studio slate background so dark navy cloth (Yasuo) and gunmetal (Mordekaiser) are preserved
     dr = abs(r - ref_rgb[0])
     dg = abs(g - ref_rgb[1])
     db = abs(b - ref_rgb[2])
-    if dr <= 15 and dg <= 15 and db <= 16 and (dr + dg + db) <= 34:
+    if dr <= 11 and dg <= 11 and db <= 12 and (dr + dg + db) <= 26:
         return True
     # Faint grid lines on the turnaround sheet (slightly brighter than ref_rgb, neutral slate)
     mx = max(r, g, b)
     mn = min(r, g, b)
     if (
-        ref_rgb[0] + 4 <= r <= ref_rgb[0] + 42
-        and ref_rgb[1] + 4 <= g <= ref_rgb[1] + 42
-        and ref_rgb[2] + 4 <= b <= ref_rgb[2] + 46
-        and (mx - mn) <= 22
-        and b >= r
+        ref_rgb[0] + 6 <= r <= ref_rgb[0] + 38
+        and ref_rgb[1] + 6 <= g <= ref_rgb[1] + 38
+        and ref_rgb[2] + 6 <= b <= ref_rgb[2] + 42
+        and (mx - mn) <= 18
+        and b > r
     ):
         return True
     return False
@@ -315,119 +345,109 @@ def remove_studio_bg(crop_rgb: Image.Image) -> Image.Image:
     return rgba
 
 
-def fit_to_48_frame(rgba: Image.Image, target_h: int = 42, feet_y: int = 45, add_1px_outline: bool = True) -> Image.Image:
+def fit_to_hd_frame(
+    rgba: Image.Image,
+    frame_size: int = 256,
+    target_h: int = 228,
+    feet_y: int = 242,
+    max_w: int = 236,
+) -> Image.Image:
     bbox = rgba.getbbox()
-    frame = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    frame = Image.new("RGBA", (frame_size, frame_size), (0, 0, 0, 0))
     if not bbox:
         return frame
     cropped = rgba.crop(bbox)
     cw, ch = cropped.size
-    max_w = 44
     scale = min(max_w / max(1, cw), target_h / max(1, ch))
     nw = max(1, int(round(cw * scale)))
     nh = max(1, int(round(ch * scale)))
 
-    resized = cropped.resize((nw, nh), Image.Resampling.BILINEAR)
-    # Crisp pixel alpha threshold & 48-color quantization without dither
-    rp = resized.load()
-    rgb_temp = Image.new("RGB", (nw, nh), (0, 0, 0))
-    tp = rgb_temp.load()
-    alpha_mask = [[0] * nw for _ in range(nh)]
-    for y in range(nh):
-        for x in range(nw):
-            r, g, b, a = rp[x, y]
-            if a >= 115:
-                alpha_mask[y][x] = 255
-                tp[x, y] = (r, g, b)
+    resized = cropped.resize((nw, nh), Image.Resampling.LANCZOS)
+    r_ch, g_ch, b_ch, a_ch = resized.split()
+    rgb_sharp = Image.merge("RGB", (r_ch, g_ch, b_ch)).filter(
+        ImageFilter.UnsharpMask(radius=1.0, percent=115, threshold=2)
+    )
+    a_clean = a_ch.point(lambda a: 0 if a < 18 else a)
+    sr, sg, sb = rgb_sharp.split()
+    hd_fg = Image.merge("RGBA", (sr, sg, sb, a_clean))
 
-    quant = rgb_temp.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    qp = quant.load()
-
-    ox = (48 - nw) // 2
+    ox = (frame_size - nw) // 2
     oy = feet_y - nh + 1
-    fp = frame.load()
-    for y in range(nh):
-        for x in range(nw):
-            if alpha_mask[y][x] > 0:
-                dx, dy = ox + x, oy + y
-                if 0 <= dx < 48 and 0 <= dy < 48:
-                    r, g, b = qp[x, y]
-                    fp[dx, dy] = (r, g, b, 255)
-
-    if add_1px_outline:
-        add_outline(frame, OUTLINE)
+    frame.alpha_composite(hd_fg, (ox, oy))
     return frame
 
 
 def make_idle_b(frame0: Image.Image) -> Image.Image:
-    out = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    sp = frame0.load()
-    dp = out.load()
-    # Keep feet/lower legs (y >= 36) planted; shift upper body down 1px for crisp stepped idle
-    for y in range(48):
-        for x in range(48):
-            if y >= 36:
-                dp[x, y] = sp[x, y]
-            elif y > 0:
-                dp[x, y] = sp[x, y - 1]
+    w, h = frame0.size
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    # Keep feet/lower legs (y >= 192) planted; shift upper body down 4px for smooth idle settle
+    upper = frame0.crop((0, 0, w, 192))
+    lower = frame0.crop((0, 192, w, h))
+    out.alpha_composite(upper, (0, 4))
+    out.alpha_composite(lower, (0, 192))
     return out
 
 
 def make_walk_step(profile: Image.Image, step_dir: int) -> Image.Image:
-    out = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    sp = profile.load()
-    dp = out.load()
-    for y in range(48):
-        for x in range(48):
-            if y < 35:
-                # 1px upward stride bob
-                sy = y + 1 if y + 1 < 48 else y
-                dp[x, y] = sp[x, sy]
-            else:
-                sx = x - step_dir
-                if 0 <= sx < 48:
-                    dp[x, y] = sp[sx, y]
+    w, h = profile.size
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    upper = profile.crop((0, 4, w, 188))
+    lower = profile.crop((0, 188, w, h))
+    out.alpha_composite(upper, (0, 0))
+    out.alpha_composite(lower, (step_dir * 6, 188))
     return out
 
 
 def build_sheet_portrait(sheet_rgb: Image.Image, crop_box: Tuple[int, int, int, int], accent: str) -> Image.Image:
+    size = 256
     bust = sheet_rgb.crop(crop_box)
     cleaned = remove_studio_bg(bust)
-    canvas = Image.new("RGBA", (64, 64), hex_rgba(SLATE_BG))
+    canvas = Image.new("RGBA", (size, size), hex_rgba(SLATE_BG))
+
+    # Smooth vertical studio gradient backdrop
+    cp_bg = canvas.load()
+    top_rgb = (40, 49, 69)
+    bot_rgb = (20, 25, 35)
+    acc_rgb = hex_rgba(accent)[:3]
+    for yy in range(size):
+        t = yy / (size - 1)
+        br = int(top_rgb[0] + (bot_rgb[0] - top_rgb[0]) * t)
+        bg = int(top_rgb[1] + (bot_rgb[1] - top_rgb[1]) * t)
+        bb = int(top_rgb[2] + (bot_rgb[2] - top_rgb[2]) * t)
+        for xx in range(size):
+            # Subtle radial accent glow behind bust
+            dx = (xx - size * 0.5) / (size * 0.45)
+            dy = (yy - size * 0.45) / (size * 0.45)
+            glow = max(0.0, 1.0 - (dx * dx + dy * dy)) * 0.22
+            cr = min(255, int(br + (acc_rgb[0] - br) * glow))
+            cg = min(255, int(bg + (acc_rgb[1] - bg) * glow))
+            cb = min(255, int(bb + (acc_rgb[2] - bb) * glow))
+            cp_bg[xx, yy] = (cr, cg, cb, 255)
 
     bbox = cleaned.getbbox()
     if bbox:
         fg = cleaned.crop(bbox)
-        scale = min(56 / max(1, fg.width), 58 / max(1, fg.height))
+        scale = min(224 / max(1, fg.width), 232 / max(1, fg.height))
         nw = max(1, int(round(fg.width * scale)))
         nh = max(1, int(round(fg.height * scale)))
-        fg_small = fg.resize((nw, nh), Image.Resampling.BILINEAR)
-        # Quantize foreground only
-        rgb_tmp = Image.new("RGB", (nw, nh), hex_rgba(SLATE_BG)[:3])
-        fp = fg_small.load()
-        rp = rgb_tmp.load()
-        for y in range(nh):
-            for x in range(nw):
-                r, g, b, a = fp[x, y]
-                if a >= 110:
-                    rp[x, y] = (r, g, b)
-        quant = rgb_tmp.quantize(colors=44, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-        qp = quant.load()
-        cp = canvas.load()
-        ox = (64 - nw) // 2
-        oy = 62 - nh
-        for y in range(nh):
-            for x in range(nw):
-                if fp[x, y][3] >= 110:
-                    dx, dy = ox + x, oy + y
-                    if 0 <= dx < 64 and 0 <= dy < 64:
-                        r, g, b = qp[x, y]
-                        cp[dx, dy] = (r, g, b, 255)
+        fg_hd = fg.resize((nw, nh), Image.Resampling.LANCZOS)
+        r_ch, g_ch, b_ch, a_ch = fg_hd.split()
+        rgb_sharp = Image.merge("RGB", (r_ch, g_ch, b_ch)).filter(
+            ImageFilter.UnsharpMask(radius=1.0, percent=115, threshold=2)
+        )
+        a_clean = a_ch.point(lambda a: 0 if a < 18 else a)
+        sr, sg, sb = rgb_sharp.split()
+        fg_final = Image.merge("RGBA", (sr, sg, sb, a_clean))
+        ox = (size - nw) // 2
+        oy = size - 8 - nh
+        canvas.alpha_composite(fg_final, (ox, oy))
 
-    # Crisp 2px dark border + 1px champion accent inner frame
+    # Crisp 4px dark outer frame + 2px champion accent inner border
     draw = ImageDraw.Draw(canvas)
-    draw.rectangle([0, 0, 63, 63], outline=hex_rgba("#0d1016"), width=2)
-    draw.rectangle([2, 2, 61, 61], outline=hex_rgba(accent), width=1)
+    draw.rectangle([0, 0, size - 1, size - 1], outline=hex_rgba("#0b0e14"), width=4)
+    draw.rectangle([4, 4, size - 5, size - 5], outline=hex_rgba(accent), width=2)
+    for cx, cy in ((5, 5), (size - 9, 5), (5, size - 9), (size - 9, size - 9)):
+        draw.rectangle([cx, cy, cx + 3, cy + 3], fill=hex_rgba("#f8fafc"))
     return canvas
 
 
@@ -440,16 +460,16 @@ def extract_sheet_champion(champ_id: str, accent: str) -> Tuple[Image.Image, Ima
     profile_clean = remove_studio_bg(sheet_rgb.crop(crops["profile"]))
     action_clean = remove_studio_bg(sheet_rgb.crop(crops["action"]))
 
-    f0 = fit_to_48_frame(front_clean, target_h=41, feet_y=45)
+    f0 = fit_to_hd_frame(front_clean, frame_size=256, target_h=224, feet_y=242)
     f1 = make_idle_b(f0)
-    f3 = fit_to_48_frame(profile_clean, target_h=41, feet_y=45)
+    f3 = fit_to_hd_frame(profile_clean, frame_size=256, target_h=224, feet_y=242)
     f2 = make_walk_step(f3, -1)
     f4 = make_walk_step(f3, 1)
-    f5 = fit_to_48_frame(action_clean, target_h=42, feet_y=45)
+    f5 = fit_to_hd_frame(action_clean, frame_size=256, target_h=228, feet_y=242, max_w=244)
 
-    strip = Image.new("RGBA", (288, 48), (0, 0, 0, 0))
+    strip = Image.new("RGBA", (256 * 6, 256), (0, 0, 0, 0))
     for i, frm in enumerate((f0, f1, f2, f3, f4, f5)):
-        strip.paste(frm, (i * 48, 0))
+        strip.paste(frm, (i * 256, 0))
 
     portrait = build_sheet_portrait(sheet_rgb, crops["portrait"], accent)
     return portrait, strip
@@ -944,16 +964,16 @@ def build_qa_sheet(results: List[Tuple[dict, Image.Image, Image.Image]]) -> Imag
         draw.text((14, y + 52), f"[{meta['source']}]", fill=(120, 130, 145))
 
         # Portrait @ 1.5x (96x96)
-        p_big = portrait.resize((96, 96), Image.Resampling.NEAREST)
+        p_big = portrait.resize((96, 96), Image.Resampling.LANCZOS)
         qa.paste(p_big.convert("RGB"), (130, y + 4))
 
-        # Checkerboard strip background for sprite strip @ 2x (576x96)
+        # Checkerboard strip background for sprite strip (576x96)
         sx, sy = 238, y + 4
         for cy in range(0, 96, 8):
             for cx in range(0, 576, 8):
                 col = (44, 48, 58) if ((cx // 8 + cy // 8) % 2 == 0) else (34, 38, 46)
                 draw.rectangle([sx + cx, sy + cy, sx + cx + 7, sy + cy + 7], fill=col)
-        s_big = strip.resize((576, 96), Image.Resampling.NEAREST)
+        s_big = strip.resize((576, 96), Image.Resampling.LANCZOS)
         qa_rgba = qa.convert("RGBA")
         qa_rgba.alpha_composite(s_big, (sx, sy))
         qa = qa_rgba.convert("RGB")
@@ -996,7 +1016,7 @@ def main() -> None:
                 "portrait": f"portraits/{cid}-portrait.png",
                 "spriteSheet": f"sprites/{cid}-sprite.png",
                 "frameCount": 6,
-                "frameSize": [48, 48],
+                "frameSize": [256, 256],
                 "clips": {
                     "idle": [0, 1],
                     "walk": [2, 3, 4, 3],
@@ -1008,7 +1028,8 @@ def main() -> None:
 
     manifest = {
         "pack": "lol-champions",
-        "version": 1,
+        "version": 2,
+        "hd": True,
         "meleeOnly": True,
         "champions": manifest_champions,
     }

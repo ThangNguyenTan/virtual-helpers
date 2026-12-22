@@ -135,64 +135,6 @@ export interface SourceAskResultDto {
   model: string | null;
 }
 
-export interface KhWorkClusterDto {
-  cluster_key: string;
-  display_id: string;
-  title: string;
-  primary_url: string;
-  status: string;
-  priority_label: string | null;
-  issue_type?: string | null;
-  user_state: 'active' | 'in_progress' | 'snoozed' | 'done';
-  snoozed_until: string | null;
-  score: number;
-  reasons: string[];
-  bucket: 'must_act_today' | 'prs_and_reviews' | 'waiting_blocked' | 'fyi_signals';
-  items: Array<{
-    id: string;
-    canonical_key: string;
-    source: 'jira' | 'bitbucket' | 'outlook';
-    type: string;
-    title: string;
-    url: string;
-    status: string;
-    priority_label: string | null;
-    updated_at: string;
-  }>;
-  events: Array<{
-    id: string;
-    source: 'jira' | 'bitbucket' | 'outlook';
-    actor: string;
-    summary: string;
-    excerpt: string;
-    url: string;
-    occurred_at: string;
-  }>;
-  counts: { jira: number; bitbucket: number; outlook: number; events: number };
-  updated_at: string;
-}
-
-export interface KhClusterNoteDto {
-  cluster_key: string;
-  content: string;
-  updated_at: string;
-}
-
-export interface KhTodayBriefDto {
-  generated_at: string;
-  date: string;
-  mode: string;
-  sprint?: { name?: string; goal?: string | null } | null;
-  ai_summary?: string | null;
-  clusters: KhWorkClusterDto[];
-  buckets: {
-    must_act_today: KhWorkClusterDto[];
-    prs_and_reviews: KhWorkClusterDto[];
-    waiting_blocked: KhWorkClusterDto[];
-    fyi_signals: KhWorkClusterDto[];
-  };
-}
-
 export type VillageSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 export type VillageStatus = 'working' | 'idle' | 'input' | 'setup' | 'alert';
 
@@ -252,12 +194,12 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
     aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
     landmark: 'GRAND CITADEL',
     subtitle: 'Highlands of Petricite & Gold · Garen, Fiora',
-    accent: '#2563eb',
-    accent2: '#f59e0b',
+    accent: '#4156f6',
+    accent2: '#facc15',
     cx: 22, cy: 20, rx: 17, ry: 13,
-    grassA: '#3b6b45', grassB: '#325c3b', shore: '#cbb98e',
-    road: '#cbd5e1', roadDark: '#94a3b8',
-    treeDk: '#1f4d2c', treeMid: '#2e6f3e', treeHi: '#56a360',
+    grassA: '#5ec269', grassB: '#52b25d', shore: '#f3d9a4',
+    road: '#eef2f9', roadDark: '#cbd5e1',
+    treeDk: '#247a3f', treeMid: '#38a156', treeHi: '#7ee081',
     particle: '#fde68a', monsterKind: 0,
     champions: ['garen', 'fiora'],
     spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
@@ -270,12 +212,12 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
     aliases: ['qrvn', 'theprinter', 'printer'],
     landmark: 'FALLEN OBELISK',
     subtitle: 'Void-Touched Sandstone & Brass Braziers · Jax',
-    accent: '#a855f7',
+    accent: '#8327fc',
     accent2: '#f59e0b',
     cx: 62, cy: 16, rx: 16, ry: 11,
-    grassA: '#3d2e47', grassB: '#31243a', shore: '#6d5678',
-    road: '#786285', roadDark: '#4a3954',
-    treeDk: '#3b0764', treeMid: '#6b21a8', treeHi: '#c084fc',
+    grassA: '#7a6199', grassB: '#6a5287', shore: '#a58cc4',
+    road: '#b29ad1', roadDark: '#7c629c',
+    treeDk: '#4c1d95', treeMid: '#8327fc', treeHi: '#d8b4fe',
     particle: '#d8b4fe', monsterKind: 2,
     champions: ['jax'],
     spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
@@ -288,12 +230,12 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
     aliases: ['pricetracker', 'price-tracker', 'shopee'],
     landmark: 'IMMORTAL BASTION',
     subtitle: 'Volcanic Basalt & Iron Foundry · Darius, Riven',
-    accent: '#dc2626',
+    accent: '#ea6e53',
     accent2: '#fb923c',
     cx: 103, cy: 20, rx: 18, ry: 13,
-    grassA: '#3b2423', grassB: '#2f1c1c', shore: '#5c3c34',
-    road: '#52525b', roadDark: '#27272a',
-    treeDk: '#451a1a', treeMid: '#7f1d1d', treeHi: '#ea580c',
+    grassA: '#734c49', grassB: '#613e3c', shore: '#a86b5e',
+    road: '#787b8c', roadDark: '#4a4d5c',
+    treeDk: '#7f1d1d', treeMid: '#dc2626', treeHi: '#fb923c',
     particle: '#fb923c', monsterKind: 1,
     champions: ['darius', 'riven'],
     spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
@@ -302,16 +244,16 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
   {
     id: 'shurima',
     name: 'Shurima',
-    repo: 'KnowledgeHub',
-    aliases: ['knowledgehub', 'knowledge-hub'],
+    repo: 'Archives',
+    aliases: ['archives', 'docs'],
     landmark: 'SUN DISC SANCTUM',
     subtitle: 'Golden Sands & Sunken Archives · Aatrox',
-    accent: '#f59e0b',
+    accent: '#e9c84e',
     accent2: '#fde047',
     cx: 34, cy: 55, rx: 18, ry: 13,
-    grassA: '#9a783d', grassB: '#856530', shore: '#d9b973',
-    road: '#d4b475', roadDark: '#9e8048',
-    treeDk: '#14532d', treeMid: '#15803d', treeHi: '#4ade80',
+    grassA: '#ebc365', grassB: '#ddb252', shore: '#f7dfa0',
+    road: '#f2d999', roadDark: '#cca85e',
+    treeDk: '#15803d', treeMid: '#22c55e', treeHi: '#86efac',
     particle: '#fde047', monsterKind: 1,
     champions: ['aatrox'],
     spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
@@ -325,11 +267,11 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
     landmark: 'SPIRIT PAGODA',
     subtitle: 'Blossom Isles & Jade Shrines · Yasuo, Sett, Yone',
     accent: '#ec4899',
-    accent2: '#10b981',
+    accent2: '#67e97b',
     cx: 70, cy: 52, rx: 17, ry: 13,
-    grassA: '#395e43', grassB: '#2f5038', shore: '#b89f78',
-    road: '#a8a29e', roadDark: '#78716c',
-    treeDk: '#831843', treeMid: '#db2777', treeHi: '#fbcfe8',
+    grassA: '#63c978', grassB: '#54b868', shore: '#e8d0ab',
+    road: '#e5e7eb', roadDark: '#cbd5e1',
+    treeDk: '#be185d', treeMid: '#f472b6', treeHi: '#fbcfe8',
     particle: '#f9a8d4', monsterKind: 3,
     champions: ['yasuo', 'sett', 'yone'],
     spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
@@ -342,12 +284,12 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = [
     aliases: ['mulakeepr', 'mula-keepr', 'finance'],
     landmark: 'REVENANT SPIRE',
     subtitle: 'Black Mist & Obsidian Shores · Mordekaiser',
-    accent: '#10b981',
-    accent2: '#34d399',
+    accent: '#67e97b',
+    accent2: '#56eaff',
     cx: 105, cy: 56, rx: 17, ry: 13,
-    grassA: '#1d2b2a', grassB: '#162221', shore: '#2e4542',
-    road: '#334155', roadDark: '#1e293b',
-    treeDk: '#064e3b', treeMid: '#0f766e', treeHi: '#34d399',
+    grassA: '#3a6b65', grassB: '#2f5954', shore: '#5c948c',
+    road: '#5c7285', roadDark: '#3b4e5e',
+    treeDk: '#0f766e', treeMid: '#10b981', treeHi: '#92eda0',
     particle: '#6ee7b7', monsterKind: 2,
     champions: ['mordekaiser'],
     spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
@@ -376,6 +318,8 @@ export function resolveRegionForWorkspace(
   return RUNETERRA_REGIONS[Math.abs(fallbackIdx) % RUNETERRA_REGIONS.length]!;
 }
 
+export const CHAMPION_ASSET_VERSION = 'chibi-v4';
+
 export const LOL_CHAMPIONS: ReadonlyArray<{
   id: LolChampionId;
   name: string;
@@ -384,16 +328,16 @@ export const LOL_CHAMPIONS: ReadonlyArray<{
   weapon: string;
   accent: string;
 }> = [
-  { id: 'garen', name: 'Garen', regionId: 'demacia', region: 'Demacia', weapon: 'Runesteel Greatsword', accent: '#2563eb' },
+  { id: 'garen', name: 'Garen', regionId: 'demacia', region: 'Demacia', weapon: 'Runesteel Greatsword', accent: '#4156f6' },
   { id: 'yasuo', name: 'Yasuo', regionId: 'ionia', region: 'Ionia', weapon: 'Wind-Forged Katana', accent: '#38bdf8' },
   { id: 'fiora', name: 'Fiora', regionId: 'demacia', region: 'Demacia', weapon: 'Grand Duelist Rapier', accent: '#ec4899' },
-  { id: 'jax', name: 'Jax', regionId: 'icathia', region: 'Icathia', weapon: 'Brass Lamppost', accent: '#a855f7' },
+  { id: 'jax', name: 'Jax', regionId: 'icathia', region: 'Icathia', weapon: 'Brass Lamppost', accent: '#8327fc' },
   { id: 'darius', name: 'Darius', regionId: 'noxus', region: 'Noxus', weapon: 'Serrated War Axe', accent: '#dc2626' },
   { id: 'aatrox', name: 'Aatrox', regionId: 'shurima', region: 'Shurima', weapon: 'Darkin Greatsword', accent: '#991b1b' },
-  { id: 'mordekaiser', name: 'Mordekaiser', regionId: 'shadowisles', region: 'Shadow Isles', weapon: 'Nightfall Iron Mace', accent: '#10b981' },
+  { id: 'mordekaiser', name: 'Mordekaiser', regionId: 'shadowisles', region: 'Shadow Isles', weapon: 'Nightfall Iron Mace', accent: '#67e97b' },
   { id: 'riven', name: 'Riven', regionId: 'noxus', region: 'Noxus', weapon: 'Runic Greatsword', accent: '#34d399' },
-  { id: 'sett', name: 'Sett', regionId: 'ionia', region: 'Ionia', weapon: 'Brass Knuckles', accent: '#f59e0b' },
-  { id: 'yone', name: 'Yone', regionId: 'ionia', region: 'Ionia', weapon: 'Azakana Twin Blades', accent: '#ef4444' },
+  { id: 'sett', name: 'Sett', regionId: 'ionia', region: 'Ionia', weapon: 'Brass Knuckles', accent: '#e9c84e' },
+  { id: 'yone', name: 'Yone', regionId: 'ionia', region: 'Ionia', weapon: 'Azakana Twin Blades', accent: '#ea6e53' },
 ];
 
 export interface RealAgentDto {
@@ -546,17 +490,6 @@ export interface HqState {
   ragResult: RagSearchResponse | null;
   ragLoading: boolean;
   uploadingDoc: boolean;
-  khConnected: boolean;
-  khBaseUrl: string;
-  khBrief: KhTodayBriefDto | null;
-  khNotes: Record<string, KhClusterNoteDto>;
-  khLoading: boolean;
-  khSyncing: boolean;
-  khError: string | null;
-  khAskBusy: boolean;
-  khAskAnswer: string | null;
-  khReqMdBusy: boolean;
-  khReqMdByCluster: Record<string, string>;
   realAgents: RealAgentDto[];
   agyAvailable: boolean;
   agyTotalConversations: number;
@@ -637,16 +570,6 @@ export interface HqState {
     decisionNote?: string,
   ) => Promise<void>;
   simulateApproval: () => Promise<void>;
-  fetchKnowledgeHubBrief: () => Promise<void>;
-  syncKnowledgeHub: (triggerUpstream?: boolean) => Promise<number>;
-  syncKnowledgeHubTicket: (ticketId: string) => Promise<void>;
-  updateKhClusterState: (
-    clusterKey: string,
-    userState: 'active' | 'in_progress' | 'snoozed' | 'done',
-  ) => Promise<void>;
-  saveKhClusterNote: (clusterKey: string, content: string) => Promise<void>;
-  askKnowledgeHub: (question: string) => Promise<void>;
-  generateKhRequirementMd: (clusterKey: string, useAi?: boolean) => Promise<void>;
   fetchRealAgents: () => Promise<void>;
   createNewAgySession: (prompt: string) => Promise<boolean>;
   fetchAgyTranscript: (
@@ -699,17 +622,6 @@ export const useHqStore = create<HqState>((set, get) => ({
   ragResult: null,
   ragLoading: false,
   uploadingDoc: false,
-  khConnected: false,
-  khBaseUrl: 'http://localhost:4810',
-  khBrief: null,
-  khNotes: {},
-  khLoading: false,
-  khSyncing: false,
-  khError: null,
-  khAskBusy: false,
-  khAskAnswer: null,
-  khReqMdBusy: false,
-  khReqMdByCluster: {},
   realAgents: [],
   agyAvailable: false,
   agyTotalConversations: 0,
@@ -1170,156 +1082,6 @@ export const useHqStore = create<HqState>((set, get) => ({
     }
   },
 
-  fetchKnowledgeHubBrief: async () => {
-    set({ khLoading: true, khError: null });
-    try {
-      const data = await apiJson<{
-        ok?: boolean;
-        baseUrl?: string;
-        brief?: KhTodayBriefDto;
-        notes?: Record<string, KhClusterNoteDto>;
-        error?: string;
-      }>('/api/knowledge-hub/brief');
-      if (!data.ok || !data.brief) throw new Error(data.error ?? 'KnowledgeHub unavailable');
-      set({
-        khConnected: true,
-        khBaseUrl: data.baseUrl ?? 'http://localhost:4810',
-        khBrief: data.brief,
-        khNotes: data.notes ?? {},
-        khLoading: false,
-        khError: null,
-      });
-    } catch (err) {
-      set({
-        khConnected: false,
-        khLoading: false,
-        khError: err instanceof Error ? err.message : String(err),
-      });
-    }
-  },
-
-  syncKnowledgeHub: async (triggerUpstream = false) => {
-    set({ khSyncing: true, khError: null });
-    try {
-      const data = await apiJson<{
-        ok?: boolean;
-        baseUrl?: string;
-        syncedCount?: number;
-        brief?: KhTodayBriefDto;
-        notes?: Record<string, KhClusterNoteDto>;
-        error?: string;
-      }>('/api/knowledge-hub/sync', {
-        method: 'POST',
-        body: JSON.stringify({ triggerUpstreamSync: triggerUpstream }),
-      });
-      if (!data.ok || !data.brief) throw new Error(data.error ?? 'Sync failed');
-      set({
-        khConnected: true,
-        khBaseUrl: data.baseUrl ?? 'http://localhost:4810',
-        khBrief: data.brief,
-        khNotes: data.notes ?? {},
-        khSyncing: false,
-      });
-      await get().fetchSources();
-      get().pushToast(`Synced ${data.syncedCount ?? 0} KnowledgeHub clusters`, 'success');
-      return data.syncedCount ?? 0;
-    } catch (err) {
-      set({ khSyncing: false, khError: err instanceof Error ? err.message : String(err) });
-      return 0;
-    }
-  },
-
-  syncKnowledgeHubTicket: async (ticketId) => {
-    const trimmed = ticketId.trim();
-    if (!trimmed) return;
-    set({ khSyncing: true, khError: null });
-    try {
-      const data = await apiJson<{
-        ok?: boolean;
-        brief?: KhTodayBriefDto;
-        notes?: Record<string, KhClusterNoteDto>;
-        error?: string;
-      }>('/api/knowledge-hub/sync-ticket', {
-        method: 'POST',
-        body: JSON.stringify({ ticketId: trimmed }),
-      });
-      if (!data.ok || !data.brief) throw new Error(data.error ?? 'Ticket sync failed');
-      set({
-        khConnected: true,
-        khBrief: data.brief,
-        khNotes: data.notes ?? {},
-        khSyncing: false,
-      });
-      await get().fetchSources();
-    } catch (err) {
-      set({ khSyncing: false, khError: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  updateKhClusterState: async (clusterKey, userState) => {
-    try {
-      const data = await apiJson<{ ok?: boolean; brief?: KhTodayBriefDto; error?: string }>(
-        `/api/knowledge-hub/clusters/${encodeURIComponent(clusterKey)}/state`,
-        { method: 'PATCH', body: JSON.stringify({ user_state: userState }) },
-      );
-      if (data.ok && data.brief) set({ khBrief: data.brief });
-    } catch (err) {
-      set({ khError: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  saveKhClusterNote: async (clusterKey, content) => {
-    try {
-      const data = await apiJson<{ ok?: boolean; note?: KhClusterNoteDto; error?: string }>(
-        `/api/knowledge-hub/clusters/${encodeURIComponent(clusterKey)}/note`,
-        { method: 'PUT', body: JSON.stringify({ content }) },
-      );
-      if (data.ok && data.note) {
-        set((s) => ({ khNotes: { ...s.khNotes, [clusterKey]: data.note! } }));
-      }
-    } catch (err) {
-      set({ khError: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  askKnowledgeHub: async (question) => {
-    const trimmed = question.trim();
-    if (!trimmed) return;
-    set({ khAskBusy: true, khError: null });
-    try {
-      const data = await apiJson<{ ok?: boolean; response?: string; error?: string }>(
-        '/api/knowledge-hub/ask',
-        { method: 'POST', body: JSON.stringify({ question: trimmed }) },
-      );
-      set({ khAskBusy: false, khAskAnswer: data.response ?? '' });
-    } catch (err) {
-      set({ khAskBusy: false, khError: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
-  generateKhRequirementMd: async (clusterKey, useAi = false) => {
-    set({ khReqMdBusy: true, khError: null });
-    try {
-      const data = await apiJson<{
-        ok?: boolean;
-        requirement?: { markdown?: string };
-        error?: string;
-      }>('/api/knowledge-hub/requirement-md', {
-        method: 'POST',
-        body: JSON.stringify({ cluster_key: clusterKey, use_ai: useAi }),
-      });
-      set((s) => ({
-        khReqMdBusy: false,
-        khReqMdByCluster: {
-          ...s.khReqMdByCluster,
-          [clusterKey]: data.requirement?.markdown ?? '',
-        },
-      }));
-    } catch (err) {
-      set({ khReqMdBusy: false, khError: err instanceof Error ? err.message : String(err) });
-    }
-  },
-
   fetchRealAgents: async () => {
     try {
       const data = await apiJson<{
@@ -1661,6 +1423,7 @@ export const useHqStore = create<HqState>((set, get) => ({
         body: JSON.stringify({ spriteId }),
       });
       get().pushToast(`Switched champion to ${champName ?? spriteId}`, 'success');
+      void get().fetchRealAgents();
       return true;
     } catch {
       void get().fetchRealAgents();

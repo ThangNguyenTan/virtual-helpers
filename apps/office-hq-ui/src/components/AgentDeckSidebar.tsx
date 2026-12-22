@@ -1,4 +1,4 @@
-import { type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '../store/hqStore.js';
+import { CHAMPION_ASSET_VERSION, type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '../store/hqStore.js';
 import { Check, PanelLeftClose, Pencil, Pin, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
 
@@ -31,28 +31,28 @@ const STATUS_STYLE: Record<
 > = {
   working: {
     label: 'Working',
-    dot: 'bg-[#16a34a] animate-pulse',
-    ink: 'text-[#16a34a]',
+    dot: 'bg-[#67e97b] animate-pulse',
+    ink: 'text-[#67e97b]',
   },
   idle: {
     label: 'Active',
-    dot: 'bg-[#2563eb]',
-    ink: 'text-[#2563eb]',
+    dot: 'bg-[#4156f6]',
+    ink: 'text-[#959fdf]',
   },
   input: {
     label: 'Ask Question',
-    dot: 'bg-[#d97706] animate-pulse',
-    ink: 'text-[#d97706]',
+    dot: 'bg-[#e9c84e] animate-pulse',
+    ink: 'text-[#e9c84e]',
   },
   setup: {
     label: 'Setup',
-    dot: 'bg-[#8e8e93]',
-    ink: 'text-[#737373]',
+    dot: 'bg-[#8327fc]',
+    ink: 'text-[#d8b4fe]',
   },
   alert: {
     label: 'Error',
-    dot: 'bg-[#dc2626]',
-    ink: 'text-[#dc2626]',
+    dot: 'bg-[#ea6e53]',
+    ink: 'text-[#ffc1b3]',
   },
 };
 
@@ -195,24 +195,23 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
       >
         <div className="flex items-center gap-2.5">
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#161a22]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#0b1b32]"
             style={{
               boxShadow: isSelected
                 ? `inset 0 0 0 1px ${
                     RUNETERRA_REGIONS.find(
                       (r) => r.id === a.regionId || r.name === a.zone,
-                    )?.accent ?? '#2563eb'
-                  }, 0 0 0 1px rgba(37, 99, 235, 0.25)`
-                : 'inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
+                    )?.accent ?? '#4156f6'
+                  }, 0 0 0 1px rgba(86, 234, 255, 0.4)`
+                : 'inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
             }}
           >
             <img
-              src={`/assets/lol-champions/portraits/${a.spriteId}-portrait.png`}
+              src={`/assets/lol-champions/portraits/${a.spriteId}-portrait.png?v=${CHAMPION_ASSET_VERSION}`}
               alt={a.name}
               width={36}
               height={36}
               className="h-full w-full object-contain"
-              style={{ imageRendering: 'pixelated' }}
             />
           </div>
           <div className="min-w-0 flex-1">
@@ -360,13 +359,13 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
   return (
     <aside
       id="vh-agent-deck"
-      className="vo-rail flex h-[calc(100vh-56px)] w-[264px] shrink-0 flex-col"
+      className="vo-rail flex h-[calc(100vh-56px)] w-[264px] shrink-0 flex-col border-r border-white/12"
       aria-label="Active AGY Sessions"
     >
       <div className="p-4 pb-2">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-[#171717]">
+            <span className="vo-display text-sm font-bold text-[#f9fafb]">
               Sessions
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-[#737373] tabular-nums">

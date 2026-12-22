@@ -127,8 +127,8 @@ const RUNETERRA_REGION_SLOTS: RuneterraRegionSlot[] = [
   {
     id: 'shurima',
     name: 'Shurima',
-    repo: 'KnowledgeHub',
-    aliases: ['knowledgehub', 'knowledge-hub'],
+    repo: 'Archives',
+    aliases: ['archives', 'docs'],
     cx: 34,
     cy: 55,
     rx: 18,
@@ -238,6 +238,116 @@ export async function listRealAgyConversations(limit = 0): Promise<{
   }
 }
 
+export interface ChampionAllocationEntry {
+  id: string;
+  regionChampions: ReadonlyArray<LolChampionId>;
+  customSpriteId?: LolChampionId;
+  savedSpriteId?: LolChampionId;
+}
+
+function hashIdOffset(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+/**
+ * Assigns LoL champions across all active sessions without duplicates whenever
+ * <= 10 sessions are active, and balances evenly when > 10 sessions are active.
+ */
+export function assignUniqueChampions(
+  entries: ReadonlyArray<ChampionAllocationEntry>,
+): Map<string, LolChampionId> {
+  const usage = new Map<LolChampionId, number>();
+  for (const cid of LOL_CHAMPION_IDS) {
+    usage.set(cid, 0);
+  }
+  const assigned = new Map<string, LolChampionId>();
+
+  const take = (id: string, cid: LolChampionId) => {
+    assigned.set(id, cid);
+    usage.set(cid, (usage.get(cid) ?? 0) + 1);
+  };
+
+  // Pass 1: Respect explicit user-pinned customSpriteId
+  for (const e of entries) {
+    if (e.customSpriteId && LOL_CHAMPION_SET.has(e.customSpriteId)) {
+      take(e.id, e.customSpriteId);
+    }
+  }
+
+  // Pass 2a: Keep existing unique region-native savedSpriteId for stability
+  for (const e of entries) {
+    if (assigned.has(e.id) || !e.savedSpriteId) continue;
+    if (
+      e.regionChampions.includes(e.savedSpriteId) &&
+      (usage.get(e.savedSpriteId) ?? 0) === 0
+    ) {
+      take(e.id, e.savedSpriteId);
+    }
+  }
+
+  // Pass 2b: Keep any other existing unique savedSpriteId
+  for (const e of entries) {
+    if (assigned.has(e.id) || !e.savedSpriteId) continue;
+    if ((usage.get(e.savedSpriteId) ?? 0) === 0) {
+      take(e.id, e.savedSpriteId);
+    }
+  }
+
+  // Pass 3: Allocate unused region champions, then unused global, then min-usage balanced
+  for (const e of entries) {
+    if (assigned.has(e.id)) continue;
+
+    const freeRegional = e.regionChampions.find(
+      (cid) => (usage.get(cid) ?? 0) === 0,
+    );
+    if (freeRegional) {
+      take(e.id, freeRegional);
+      continue;
+    }
+
+    const offset = hashIdOffset(e.id) % LOL_CHAMPION_IDS.length;
+    let freeGlobal: LolChampionId | undefined;
+    for (let i = 0; i < LOL_CHAMPION_IDS.length; i++) {
+      const candidate = LOL_CHAMPION_IDS[(offset + i) % LOL_CHAMPION_IDS.length]!;
+      if ((usage.get(candidate) ?? 0) === 0) {
+        freeGlobal = candidate;
+        break;
+      }
+    }
+    if (freeGlobal) {
+      take(e.id, freeGlobal);
+      continue;
+    }
+
+    // > 10 sessions: pick least-used champion (preferring region-native)
+    let minCount = Infinity;
+    for (const cid of LOL_CHAMPION_IDS) {
+      const c = usage.get(cid) ?? 0;
+      if (c < minCount) minCount = c;
+    }
+    const balancedRegional = e.regionChampions.find(
+      (cid) => (usage.get(cid) ?? 0) === minCount,
+    );
+    if (balancedRegional) {
+      take(e.id, balancedRegional);
+      continue;
+    }
+    for (let i = 0; i < LOL_CHAMPION_IDS.length; i++) {
+      const candidate = LOL_CHAMPION_IDS[(offset + i) % LOL_CHAMPION_IDS.length]!;
+      if ((usage.get(candidate) ?? 0) === minCount) {
+        take(e.id, candidate);
+        break;
+      }
+    }
+  }
+
+  return assigned;
+}
+
 export async function buildRealAgentRoster(
   db: VirtualOfficeDb,
   _envFilePath?: string,
@@ -255,11 +365,79 @@ export async function buildRealAgentRoster(
   const existing = db.village.listAgents();
   const existingMap = new Map(existing.map((a) => [a.id, a]));
 
-  const roster: RealAgentProfileDto[] = [];
-
   const regionSlotCounts = new Map<string, number>();
 
-  // Current active AGY conversations only, enriched with real live execution state
+  interface PendingSessionDraft {
+    id: string;
+    kind: 'agy' | 'opencode';
+    aiRole: string;
+    serviceName: string;
+    region: RuneterraRegionSlot;
+    status: VillageAgentStatus;
+    currentTicket: string;
+    homeX: number;
+    homeY: number;
+    posX: number;
+    posY: number;
+    conversationId: string;
+    workspaceDir?: string;
+    sandboxName?: string;
+    modified?: string;
+    size?: string;
+    displayName: string;
+    originalTitle?: string;
+    savedCustomName?: string;
+    savedCustomSpriteId?: LolChampionId;
+    savedSpriteId?: LolChampionId;
+  }
+
+  const drafts: PendingSessionDraft[] = [];
+
+  const computePos = (
+    region: RuneterraRegionSlot,
+    slotIdx: number,
+    saved?: ReturnType<VirtualOfficeDb['village']['listAgents']>[number],
+  ) => {
+    const [dx, dy] = region.spawns[slotIdx % region.spawns.length]!;
+    const ring = Math.floor(slotIdx / region.spawns.length);
+    const homeX = region.cx + dx + ring * 2;
+    const homeY = region.cy + dy + ring;
+    const hasSavedPos =
+      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
+    const isInsideRegion =
+      hasSavedPos &&
+      ((saved!.posX - region.cx) / region.rx) ** 2 +
+        ((saved!.posY - region.cy) / region.ry) ** 2 <=
+        0.92;
+    return {
+      homeX,
+      homeY,
+      posX: isInsideRegion ? saved!.posX : homeX,
+      posY: isInsideRegion ? saved!.posY : homeY,
+    };
+  };
+
+  const extractSavedMeta = (
+    saved?: ReturnType<VirtualOfficeDb['village']['listAgents']>[number],
+  ) => {
+    const savedCustomName =
+      typeof saved?.metadata?.customName === 'string' &&
+      saved.metadata.customName.trim().length > 0
+        ? saved.metadata.customName.trim()
+        : undefined;
+    const savedCustomSpriteId =
+      typeof saved?.metadata?.customSpriteId === 'string' &&
+      LOL_CHAMPION_SET.has(saved.metadata.customSpriteId)
+        ? (saved.metadata.customSpriteId as LolChampionId)
+        : undefined;
+    const savedSpriteId =
+      typeof saved?.metadata?.spriteId === 'string' &&
+      LOL_CHAMPION_SET.has(saved.metadata.spriteId)
+        ? (saved.metadata.spriteId as LolChampionId)
+        : undefined;
+    return { savedCustomName, savedCustomSpriteId, savedSpriteId };
+  };
+
   agyRes.conversations.forEach((conv, idx) => {
     const id = `agy:${conv.id}`;
     const saved = existingMap.get(id);
@@ -268,178 +446,122 @@ export async function buildRealAgentRoster(
     const region = resolveRegionSlot(workspaceDir, idx);
     const slotIdx = regionSlotCounts.get(region.id) ?? 0;
     regionSlotCounts.set(region.id, slotIdx + 1);
+    const pos = computePos(region, slotIdx, saved);
+    const meta = extractSavedMeta(saved);
 
-    const [dx, dy] = region.spawns[slotIdx % region.spawns.length]!;
-    const ring = Math.floor(slotIdx / region.spawns.length);
-    const homeX = region.cx + dx + ring * 2;
-    const homeY = region.cy + dy + ring;
-
-    const status: VillageAgentStatus = live.status;
-    const hasSavedPos =
-      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
-    const isInsideRegion =
-      hasSavedPos &&
-      ((saved!.posX - region.cx) / region.rx) ** 2 +
-        ((saved!.posY - region.cy) / region.ry) ** 2 <=
-        0.92;
-    const posX = isInsideRegion ? saved!.posX : homeX;
-    const posY = isInsideRegion ? saved!.posY : homeY;
-
-    const savedCustomName =
-      typeof saved?.metadata?.customName === 'string' &&
-      saved.metadata.customName.trim().length > 0
-        ? saved.metadata.customName.trim()
-        : undefined;
-    const savedCustomSpriteId =
-      typeof saved?.metadata?.customSpriteId === 'string' &&
-      LOL_CHAMPION_SET.has(saved.metadata.customSpriteId)
-        ? (saved.metadata.customSpriteId as LolChampionId)
-        : undefined;
-    const defaultRegionChamp = region.champions[slotIdx % region.champions.length]!;
-    const activeSpriteId: LolChampionId = savedCustomSpriteId ?? defaultRegionChamp;
-    const championName = LOL_CHAMPION_NAMES[activeSpriteId];
-    const displayName = savedCustomName ?? conv.title;
-
-    upsertAgentRow(db, {
-      id,
-      name: displayName,
-      occupation: championName,
-      aiRole: 'AGY Session',
-      zone: region.name,
-      serviceName: 'agy-cli',
-      status,
-      currentTicket: live.currentTicket,
-      homeX,
-      homeY,
-      posX,
-      posY,
-      metadata: {
-        kind: 'agy',
-        regionId: region.id,
-        spriteId: activeSpriteId,
-        conversationId: conv.id,
-        workspaceDir,
-        modified: conv.modified,
-        size: conv.size,
-        originalTitle: conv.title,
-        ...(savedCustomName ? { customName: savedCustomName } : {}),
-        ...(savedCustomSpriteId ? { customSpriteId: savedCustomSpriteId } : {}),
-      },
-    });
-
-    roster.push({
+    drafts.push({
       id,
       kind: 'agy',
-      name: displayName,
-      occupation: championName,
       aiRole: 'AGY Session',
-      zone: region.name,
-      regionId: region.id,
       serviceName: 'agy-cli',
-      spriteId: activeSpriteId,
-      status,
+      region,
+      status: live.status,
       currentTicket: live.currentTicket,
-      homeX,
-      homeY,
-      posX,
-      posY,
+      ...pos,
       conversationId: conv.id,
       workspaceDir,
       modified: conv.modified,
       size: conv.size,
-      customName: savedCustomName,
+      displayName: meta.savedCustomName ?? conv.title,
       originalTitle: conv.title,
+      ...meta,
     });
   });
 
-  // Running sandboxed OpenCode sessions (via `sbx ls --json` + read-only SQLite)
   opencodeSessions.forEach((sb, idx) => {
     const id = sb.conversationId;
     const saved = existingMap.get(id);
     const region = resolveRegionSlot(sb.workspaceDir, agyRes.conversations.length + idx);
     const slotIdx = regionSlotCounts.get(region.id) ?? 0;
     regionSlotCounts.set(region.id, slotIdx + 1);
+    const pos = computePos(region, slotIdx, saved);
+    const meta = extractSavedMeta(saved);
 
-    const [dx, dy] = region.spawns[slotIdx % region.spawns.length]!;
-    const ring = Math.floor(slotIdx / region.spawns.length);
-    const homeX = region.cx + dx + ring * 2;
-    const homeY = region.cy + dy + ring;
-
-    const hasSavedPos =
-      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
-    const isInsideRegion =
-      hasSavedPos &&
-      ((saved!.posX - region.cx) / region.rx) ** 2 +
-        ((saved!.posY - region.cy) / region.ry) ** 2 <=
-        0.92;
-    const posX = isInsideRegion ? saved!.posX : homeX;
-    const posY = isInsideRegion ? saved!.posY : homeY;
-
-    const savedCustomName =
-      typeof saved?.metadata?.customName === 'string' &&
-      saved.metadata.customName.trim().length > 0
-        ? saved.metadata.customName.trim()
-        : undefined;
-    const savedCustomSpriteId =
-      typeof saved?.metadata?.customSpriteId === 'string' &&
-      LOL_CHAMPION_SET.has(saved.metadata.customSpriteId)
-        ? (saved.metadata.customSpriteId as LolChampionId)
-        : undefined;
-    const defaultRegionChamp = region.champions[slotIdx % region.champions.length]!;
-    const activeSpriteId: LolChampionId = savedCustomSpriteId ?? defaultRegionChamp;
-    const championName = LOL_CHAMPION_NAMES[activeSpriteId];
-    const displayName = savedCustomName ?? sb.title ?? sb.sandboxName;
-
-    upsertAgentRow(db, {
-      id,
-      name: displayName,
-      occupation: championName,
-      aiRole: 'OpenCode Sandbox',
-      zone: region.name,
-      serviceName: 'sbx-opencode',
-      status: sb.liveStatus.status,
-      currentTicket: sb.liveStatus.currentTicket,
-      homeX,
-      homeY,
-      posX,
-      posY,
-      metadata: {
-        kind: 'opencode',
-        regionId: region.id,
-        spriteId: activeSpriteId,
-        conversationId: sb.conversationId,
-        workspaceDir: sb.workspaceDir,
-        sandboxName: sb.sandboxName,
-        modified: sb.modified,
-        originalTitle: sb.title,
-        ...(savedCustomName ? { customName: savedCustomName } : {}),
-        ...(savedCustomSpriteId ? { customSpriteId: savedCustomSpriteId } : {}),
-      },
-    });
-
-    roster.push({
+    drafts.push({
       id,
       kind: 'opencode',
-      name: displayName,
-      occupation: championName,
       aiRole: 'OpenCode Sandbox',
-      zone: region.name,
-      regionId: region.id,
       serviceName: 'sbx-opencode',
-      spriteId: activeSpriteId,
+      region,
       status: sb.liveStatus.status,
       currentTicket: sb.liveStatus.currentTicket,
-      homeX,
-      homeY,
-      posX,
-      posY,
+      ...pos,
       conversationId: sb.conversationId,
       workspaceDir: sb.workspaceDir,
       sandboxName: sb.sandboxName,
       modified: sb.modified,
-      customName: savedCustomName,
+      displayName: meta.savedCustomName ?? sb.title ?? sb.sandboxName,
       originalTitle: sb.title,
+      ...meta,
     });
+  });
+
+  const championMap = assignUniqueChampions(
+    drafts.map((d) => ({
+      id: d.id,
+      regionChampions: d.region.champions,
+      customSpriteId: d.savedCustomSpriteId,
+      savedSpriteId: d.savedSpriteId,
+    })),
+  );
+
+  const roster: RealAgentProfileDto[] = drafts.map((d) => {
+    const activeSpriteId: LolChampionId =
+      championMap.get(d.id) ?? d.region.champions[0] ?? 'garen';
+    const championName = LOL_CHAMPION_NAMES[activeSpriteId];
+
+    upsertAgentRow(db, {
+      id: d.id,
+      name: d.displayName,
+      occupation: championName,
+      aiRole: d.aiRole,
+      zone: d.region.name,
+      serviceName: d.serviceName,
+      status: d.status,
+      currentTicket: d.currentTicket,
+      homeX: d.homeX,
+      homeY: d.homeY,
+      posX: d.posX,
+      posY: d.posY,
+      metadata: {
+        kind: d.kind,
+        regionId: d.region.id,
+        spriteId: activeSpriteId,
+        conversationId: d.conversationId,
+        workspaceDir: d.workspaceDir,
+        ...(d.sandboxName ? { sandboxName: d.sandboxName } : {}),
+        modified: d.modified,
+        ...(d.size ? { size: d.size } : {}),
+        originalTitle: d.originalTitle,
+        ...(d.savedCustomName ? { customName: d.savedCustomName } : {}),
+        ...(d.savedCustomSpriteId ? { customSpriteId: d.savedCustomSpriteId } : {}),
+      },
+    });
+
+    return {
+      id: d.id,
+      kind: d.kind,
+      name: d.displayName,
+      occupation: championName,
+      aiRole: d.aiRole,
+      zone: d.region.name,
+      regionId: d.region.id,
+      serviceName: d.serviceName,
+      spriteId: activeSpriteId,
+      status: d.status,
+      currentTicket: d.currentTicket,
+      homeX: d.homeX,
+      homeY: d.homeY,
+      posX: d.posX,
+      posY: d.posY,
+      conversationId: d.conversationId,
+      workspaceDir: d.workspaceDir,
+      ...(d.sandboxName ? { sandboxName: d.sandboxName } : {}),
+      modified: d.modified,
+      ...(d.size ? { size: d.size } : {}),
+      customName: d.savedCustomName,
+      originalTitle: d.originalTitle,
+    };
   });
 
   const statusRank: Record<VillageAgentStatus, number> = {

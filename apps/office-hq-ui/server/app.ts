@@ -47,17 +47,6 @@ import {
   summarizeSourceItem,
 } from './source-gatherer.js';
 import {
-  askKnowledgeHubWorkGraph,
-  fetchKnowledgeHubBrief,
-  fetchKnowledgeHubHealth,
-  generateKnowledgeHubRequirementMd,
-  resolveKnowledgeHubUrl,
-  saveKnowledgeHubClusterNote,
-  syncKnowledgeHubSingleTicket,
-  syncKnowledgeHubToLocalDb,
-  updateKnowledgeHubClusterState,
-} from './knowledge-hub-bridge.js';
-import {
   LOL_CHAMPION_IDS,
   buildRealAgentRoster,
   cancelAgyConversationTurn,
@@ -139,24 +128,6 @@ async function parseBody<T>(
     return null;
   }
   return parsed.data;
-}
-
-async function proxyKnowledgeHub(
-  res: ServerResponse,
-  envFilePath: string,
-  fn: (baseUrl: string) => Promise<unknown>,
-): Promise<void> {
-  const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-  try {
-    const body = await fn(baseUrl);
-    sendJson(res, 200, body);
-  } catch (err) {
-    sendJson(res, 502, {
-      ok: false,
-      baseUrl,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
 }
 
 function tryServeStatic(
@@ -1660,24 +1631,6 @@ export function createHqApiServer(
           let liveModelUsed = false;
           let agyError = '';
 
-          // Build real KnowledgeHub + local source context for AGY / OmniRoute
-          let khContext = '';
-          try {
-            const khUrl = resolveKnowledgeHubUrl(envFilePath);
-            const { brief } = await fetchKnowledgeHubBrief(khUrl);
-            const topClusters = brief.clusters.slice(0, 5);
-            if (topClusters.length > 0) {
-              khContext = `Live KnowledgeHub Work Graph (${khUrl}):\n${topClusters
-                .map(
-                  (c) =>
-                    `- [${c.bucket}] ${c.display_id}: ${c.title} (score ${c.score}, status ${c.status})`,
-                )
-                .join('\n')}`;
-            }
-          } catch {
-            // KnowledgeHub offline
-          }
-
           const convId =
             typeof agent.metadata?.conversationId === 'string'
               ? agent.metadata.conversationId
@@ -1686,7 +1639,6 @@ export function createHqApiServer(
             ? parsed.data.content.trim()
             : [
                 `Context: You are replying inside Virtual Helpers Control Room as "${agent.name}" (${agent.aiRole} · ${agent.serviceName}).`,
-                khContext,
                 `User request: ${parsed.data.content.trim()}`,
               ]
                 .filter(Boolean)
@@ -1733,9 +1685,6 @@ export function createHqApiServer(
                     )
                     .join('\n')}`,
                 );
-              }
-              if (khContext) {
-                systemParts.push(khContext);
               }
               const llmRes = await chatWithOmniRoute(cfg, {
                 model: targetModel,
@@ -1787,154 +1736,6 @@ export function createHqApiServer(
           });
           return;
         }
-      }
-
-      if (method === 'GET' && pathname === '/api/knowledge-hub/status') {
-        const baseUrl = resolveKnowledgeHubUrl(envFilePath);
-        const health = await fetchKnowledgeHubHealth(baseUrl);
-        if (!health.ok) {
-          sendJson(res, 200, {
-            ok: false,
-            baseUrl,
-            error: health.error ?? 'KnowledgeHub unreachable',
-            clusterCount: 0,
-            mustActCount: 0,
-          });
-          return;
-        }
-        try {
-          const { brief } = await fetchKnowledgeHubBrief(baseUrl);
-          sendJson(res, 200, {
-            ok: true,
-            baseUrl,
-            service: health.service ?? 'todaybrief',
-            clusterCount: brief.clusters.length,
-            mustActCount: brief.buckets.must_act_today.length,
-            prsCount: brief.buckets.prs_and_reviews.length,
-            waitingCount: brief.buckets.waiting_blocked.length,
-            fyiCount: brief.buckets.fyi_signals.length,
-            generatedAt: brief.generated_at,
-          });
-        } catch (err) {
-          sendJson(res, 200, {
-            ok: false,
-            baseUrl,
-            error: err instanceof Error ? err.message : String(err),
-            clusterCount: 0,
-            mustActCount: 0,
-          });
-        }
-        return;
-      }
-
-      if (method === 'GET' && pathname === '/api/knowledge-hub/brief') {
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => {
-          const { brief, notes } = await fetchKnowledgeHubBrief(baseUrl);
-          return { ok: true, baseUrl, brief, notes };
-        });
-        return;
-      }
-
-      if (method === 'POST' && pathname === '/api/knowledge-hub/sync') {
-        const rawBody = await readJsonBody(req);
-        const parsed = z.object({ triggerUpstreamSync: z.boolean().optional() }).safeParse(rawBody);
-        await proxyKnowledgeHub(res, envFilePath, (baseUrl) =>
-          syncKnowledgeHubToLocalDb(db, baseUrl, {
-            triggerUpstreamSync: parsed.success ? parsed.data.triggerUpstreamSync : false,
-          }),
-        );
-        return;
-      }
-
-      if (method === 'POST' && pathname === '/api/knowledge-hub/sync-ticket') {
-        const body = await parseBody(
-          req,
-          res,
-          z.object({ ticketId: z.string().min(1) }),
-          'Provide a valid ticketId',
-        );
-        if (!body) return;
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => {
-          await syncKnowledgeHubSingleTicket(baseUrl, body.ticketId.trim());
-          return syncKnowledgeHubToLocalDb(db, baseUrl);
-        });
-        return;
-      }
-
-      const khClusterStateMatch = pathname.match(/^\/api\/knowledge-hub\/clusters\/([^/]+)\/state$/);
-      if (method === 'PATCH' && khClusterStateMatch) {
-        const body = await parseBody(
-          req,
-          res,
-          z.object({
-            user_state: z.enum(['active', 'in_progress', 'snoozed', 'done']),
-            snoozed_until: z.string().nullable().optional(),
-          }),
-          'Invalid cluster state payload',
-        );
-        if (!body) return;
-        const clusterKey = decodeURIComponent(khClusterStateMatch[1] ?? '');
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
-          ok: true,
-          baseUrl,
-          brief: await updateKnowledgeHubClusterState(
-            baseUrl,
-            clusterKey,
-            body.user_state,
-            body.snoozed_until ?? null,
-          ),
-        }));
-        return;
-      }
-
-      const khClusterNoteMatch = pathname.match(/^\/api\/knowledge-hub\/clusters\/([^/]+)\/note$/);
-      if (method === 'PUT' && khClusterNoteMatch) {
-        const body = await parseBody(
-          req,
-          res,
-          z.object({ content: z.string() }),
-          'Invalid note payload',
-        );
-        if (!body) return;
-        const clusterKey = decodeURIComponent(khClusterNoteMatch[1] ?? '');
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
-          ok: true,
-          ...(await saveKnowledgeHubClusterNote(baseUrl, clusterKey, body.content)),
-        }));
-        return;
-      }
-
-      if (method === 'POST' && pathname === '/api/knowledge-hub/ask') {
-        const body = await parseBody(
-          req,
-          res,
-          z.object({
-            question: z.string().min(1),
-            history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() })).optional(),
-          }),
-          'Invalid question payload',
-        );
-        if (!body) return;
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
-          ok: true,
-          ...(await askKnowledgeHubWorkGraph(baseUrl, body.question, body.history ?? [])),
-        }));
-        return;
-      }
-
-      if (method === 'POST' && pathname === '/api/knowledge-hub/requirement-md') {
-        const body = await parseBody(
-          req,
-          res,
-          z.object({ cluster_key: z.string().min(1), use_ai: z.boolean().optional() }),
-          'Invalid requirement-md payload',
-        );
-        if (!body) return;
-        await proxyKnowledgeHub(res, envFilePath, async (baseUrl) => ({
-          ok: true,
-          ...(await generateKnowledgeHubRequirementMd(baseUrl, body.cluster_key, body.use_ai === true)),
-        }));
-        return;
       }
 
       if (method === 'GET' && tryServeStatic(options.staticDir, pathname, res)) {

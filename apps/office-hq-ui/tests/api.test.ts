@@ -6,12 +6,18 @@ import path from 'node:path';
 import test from 'node:test';
 import { openDatabase } from '@virtual-office/shared-db';
 import { zipSync } from 'fflate';
+import { assignUniqueChampions } from '../server/agy-bridge.js';
 import { createHqApiServer } from '../server/app.js';
 import {
   verifyAtlassianCredentials,
   verifyBitbucketCredentials,
 } from '../server/env-wizard.js';
 import { classifyOutlookNotification } from '../server/outlook-sync.js';
+import {
+  deriveOpencodeLiveStatus,
+  parseOpencodeConversationId,
+  parseOpencodeTranscriptPayload,
+} from '../server/opencode-sandbox-bridge.js';
 
 test('HQ API server supports health, simulate, dashboard, and atomic decision with webhook', async () => {
   const db = openDatabase(':memory:');
@@ -722,4 +728,180 @@ test('HQ API PATCH /api/agents/:id renames an agent and resets when cleared', as
     db.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
+});
+
+test('assignUniqueChampions eliminates duplicates up to 10 sessions and balances overflow', () => {
+  // 1. 6 sessions all in Demacia receive 6 distinct champions, starting with garen & fiora
+  const demaciaSix = assignUniqueChampions(
+    Array.from({ length: 6 }, (_, i) => ({
+      id: `dem-${i}`,
+      regionChampions: ['garen', 'fiora'] as const,
+    })),
+  );
+  const demValues = [...demaciaSix.values()];
+  assert.equal(new Set(demValues).size, 6);
+  assert.equal(demaciaSix.get('dem-0'), 'garen');
+  assert.equal(demaciaSix.get('dem-1'), 'fiora');
+
+  // 2. 10 sessions across mixed regions receive all 10 unique champions
+  const mixedTen = assignUniqueChampions([
+    { id: 's0', regionChampions: ['garen', 'fiora'] },
+    { id: 's1', regionChampions: ['garen', 'fiora'] },
+    { id: 's2', regionChampions: ['jax'] },
+    { id: 's3', regionChampions: ['darius', 'riven'] },
+    { id: 's4', regionChampions: ['darius', 'riven'] },
+    { id: 's5', regionChampions: ['aatrox'] },
+    { id: 's6', regionChampions: ['yasuo', 'sett', 'yone'] },
+    { id: 's7', regionChampions: ['yasuo', 'sett', 'yone'] },
+    { id: 's8', regionChampions: ['yasuo', 'sett', 'yone'] },
+    { id: 's9', regionChampions: ['mordekaiser'] },
+  ]);
+  assert.equal(new Set(mixedTen.values()).size, 10);
+
+  // 3. Explicit customSpriteId & pre-existing duplicate savedSpriteId get deduplicated
+  const deduped = assignUniqueChampions([
+    { id: 'a', regionChampions: ['garen', 'fiora'], savedSpriteId: 'garen' },
+    { id: 'b', regionChampions: ['garen', 'fiora'], savedSpriteId: 'garen' },
+    { id: 'c', regionChampions: ['jax'], customSpriteId: 'yasuo', savedSpriteId: 'jax' },
+    { id: 'd', regionChampions: ['yasuo', 'sett'], savedSpriteId: 'yasuo' },
+  ]);
+  assert.equal(deduped.get('c'), 'yasuo');
+  assert.equal(new Set(deduped.values()).size, 4);
+
+  // 4. 12 sessions (> 10 pool) balance evenly: max 2 per champion, min 1
+  const twelve = assignUniqueChampions(
+    Array.from({ length: 12 }, (_, i) => ({
+      id: `ov-${i}`,
+      regionChampions: ['garen', 'fiora'] as const,
+    })),
+  );
+  const counts = new Map<string, number>();
+  for (const cid of twelve.values()) {
+    counts.set(cid, (counts.get(cid) ?? 0) + 1);
+  }
+  assert.equal(counts.size, 10);
+  assert.equal(Math.max(...counts.values()), 2);
+  assert.equal(Math.min(...counts.values()), 1);
+});
+
+test('OpenCode sandbox bridge parses conversation IDs, live status, and transcript parts', () => {
+  const validId = 'opencode:wfm-bsd-client-next-v3:ses_d72784f77ffeuexFgaUBWq2xCO';
+  const parsed = parseOpencodeConversationId(validId);
+  assert.deepEqual(parsed, {
+    sandboxName: 'wfm-bsd-client-next-v3',
+    sessionId: 'ses_d72784f77ffeuexFgaUBWq2xCO',
+  });
+  assert.equal(parseOpencodeConversationId('opencode:bad sandbox:ses_1'), null);
+  assert.equal(parseOpencodeConversationId('agy:1234'), null);
+
+  const nowMs = 1_797_672_350_000;
+  const rawPayload = {
+    session: {
+      id: 'ses_d72784f77ffeuexFgaUBWq2xCO',
+      title: 'TW1 Go and see feature implementation',
+      directory: '/c/Users/local_thatnguyen/Projects/wfm-bsd-client-next',
+      timeCreated: nowMs - 60_000,
+      timeUpdated: nowMs - 2_000,
+      tokensInput: 2907,
+      tokensOutput: 836,
+      model: 'gemini-4-hydrogen',
+      agent: 'build',
+    },
+    messages: [
+      {
+        id: 'msg_1',
+        timeCreated: nowMs - 55_000,
+        timeUpdated: nowMs - 55_000,
+        data: { role: 'user' },
+      },
+      {
+        id: 'msg_2',
+        timeCreated: nowMs - 40_000,
+        timeUpdated: nowMs - 2_000,
+        data: {
+          role: 'assistant',
+          mode: 'build',
+          modelID: 'gemini-4-hydrogen',
+          tokens: { input: 2907, output: 836, cache: { read: 162031 } },
+          time: { created: nowMs - 40_000 },
+        },
+      },
+    ],
+    parts: [
+      {
+        id: 'prt_1',
+        messageId: 'msg_1',
+        timeCreated: nowMs - 55_000,
+        timeUpdated: nowMs - 55_000,
+        data: { type: 'text', text: 'Reimplement TW1 Go and see' },
+      },
+      {
+        id: 'prt_2',
+        messageId: 'msg_2',
+        timeCreated: nowMs - 38_000,
+        timeUpdated: nowMs - 38_000,
+        data: { type: 'reasoning', text: 'Checking liveSalesDataSelector' },
+      },
+      {
+        id: 'prt_3',
+        messageId: 'msg_2',
+        timeCreated: nowMs - 30_000,
+        timeUpdated: nowMs - 25_000,
+        data: {
+          type: 'tool',
+          tool: 'edit',
+          state: {
+            status: 'completed',
+            title: 'client/src/config/constants.ts',
+            input: { filePath: '/c/Users/local_thatnguyen/Projects/wfm-bsd-client-next/client/src/config/constants.ts' },
+            output: 'Applied edit',
+          },
+        },
+      },
+      {
+        id: 'prt_4',
+        messageId: 'msg_2',
+        timeCreated: nowMs - 5_000,
+        timeUpdated: nowMs - 2_000,
+        data: {
+          type: 'tool',
+          tool: 'bash',
+          state: {
+            status: 'running',
+            title: 'npm run compile && npx vitest run',
+            input: { command: 'npm run compile && npx vitest run' },
+          },
+        },
+      },
+    ],
+    todos: [
+      { content: 'Update constants and selectors', status: 'completed' },
+      { content: 'Run vitest regression suite', status: 'in_progress' },
+    ],
+    nowMs,
+  };
+
+  const live = deriveOpencodeLiveStatus(rawPayload, 'wfm-bsd-client-next-v3');
+  assert.equal(live.status, 'working');
+  assert.equal(live.isRunning, true);
+  assert.equal(live.currentTicket, 'Working: Run vitest regression suite');
+
+  const transcript = parseOpencodeTranscriptPayload(
+    validId,
+    'C:\\Users\\local_thatnguyen\\Projects\\wfm-bsd-client-next',
+    rawPayload,
+    40,
+  );
+  assert.equal(transcript.exists, true);
+  assert.equal(transcript.latestModel, 'gemini-4-hydrogen');
+  assert.equal(transcript.entries.length, 2);
+  assert.equal(transcript.entries[0]?.kind, 'user');
+  assert.equal(transcript.entries[1]?.kind, 'assistant');
+  assert.equal(transcript.entries[1]?.thinking, 'Checking liveSalesDataSelector');
+  assert.equal(transcript.entries[1]?.toolCalls?.length, 2);
+  assert.equal(transcript.entries[1]?.toolCalls?.[0]?.status, 'DONE');
+  assert.equal(transcript.entries[1]?.toolCalls?.[1]?.status, 'RUNNING');
+  assert.equal(transcript.latestChecklist.length, 2);
+  assert.equal(transcript.latestChecklist[0]?.status, 'done');
+  assert.equal(transcript.latestChecklist[1]?.status, 'in_progress');
 });
