@@ -1,7 +1,7 @@
 {
   "pack": "lol-champions",
-  "version": 3,
-  "style": "workadventure-chibi",
+  "version": 5,
+  "style": "rift-3d-pbr-hd",
   "hd": true,
   "meleeOnly": true,
   "champions": [
@@ -16,8 +16,8 @@
       "spriteSheet": "sprites/garen-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -49,8 +49,8 @@
       "spriteSheet": "sprites/yasuo-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -82,8 +82,8 @@
       "spriteSheet": "sprites/fiora-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -115,8 +115,8 @@
       "spriteSheet": "sprites/jax-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -148,8 +148,8 @@
       "spriteSheet": "sprites/darius-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -181,8 +181,8 @@
       "spriteSheet": "sprites/aatrox-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -214,8 +214,8 @@
       "spriteSheet": "sprites/mordekaiser-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -247,8 +247,8 @@
       "spriteSheet": "sprites/riven-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -280,8 +280,8 @@
       "spriteSheet": "sprites/sett-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [
@@ -313,8 +313,8 @@
       "spriteSheet": "sprites/yone-sprite.png",
       "frameCount": 6,
       "frameSize": [
-        256,
-        256
+        512,
+        512
       ],
       "clips": {
         "idle": [

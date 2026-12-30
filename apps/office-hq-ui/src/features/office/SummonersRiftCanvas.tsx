@@ -1,6 +1,11 @@
 import { Code2, Copy, MessageSquare, Moon, Sun, Terminal } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {
   CHAMPION_ASSET_VERSION,
   LOL_CHAMPIONS,
@@ -67,6 +72,7 @@ interface AnimAgent extends RealAgentDto {
   targetX: number;
   targetY: number;
   facing: number;
+  heading: number;
   phaseOffset: number;
   walking: boolean;
   walkCycle: number;
@@ -101,8 +107,8 @@ const TOUR_STEPS = [
   {
     mode: 'closeup' as const,
     regionId: 'ionia' as RuneterraRegionId,
-    title: 'Mid Lane — Living Champions & Minions',
-    body: 'Active AGY & OpenCode sessions appear as chibi LoL champions battling jungle monsters while they work, framed by glowing Nexus spires and Mid-Lane minions.',
+    title: 'Mid Lane — 3D Champions & Minions',
+    body: 'Active AGY & OpenCode sessions appear as articulated 3D PBR LoL champions battling jungle monsters while they work, framed by volumetric Nexus spires, Baron Nashor, and the Elemental Drake.',
   },
   {
     mode: 'element' as const,
@@ -255,6 +261,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
           targetX: clamp(ra.posX, 6, 94),
           targetY: clamp(ra.posY, 6, 94),
           facing: prev.facing,
+          heading: prev.heading,
           phaseOffset: prev.phaseOffset,
           walking: prev.walking,
           walkCycle: prev.walkCycle,
@@ -272,6 +279,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         targetX: startX,
         targetY: startY,
         facing: 1,
+        heading: Math.PI * 0.25,
         phaseOffset: (idx * 1.37) % (Math.PI * 2),
         walking: false,
         walkCycle: 0,
@@ -381,16 +389,30 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
     renderer.toneMappingExposure = 1.1;
 
     const scene = new THREE.Scene();
-    const fog = new THREE.FogExp2(0x132642, 0.0038);
+    const fog = new THREE.FogExp2(0x132642, 0.0036);
     scene.fog = fog;
     renderer.setClearColor(0x0f1f36, 1);
 
+    // IBL Reflections via RoomEnvironment
+    let pmremGen: THREE.PMREMGenerator | null = null;
+    let roomEnv: RoomEnvironment | null = null;
+    let envRT: THREE.WebGLRenderTarget | null = null;
+    try {
+      pmremGen = new THREE.PMREMGenerator(renderer);
+      roomEnv = new RoomEnvironment();
+      envRT = pmremGen.fromScene(roomEnv, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.58;
+    } catch {
+      scene.environment = null;
+    }
+
     const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 420);
 
-    const hemiLight = new THREE.HemisphereLight(0xc2e7ff, 0x3b5239, 1.05);
+    const hemiLight = new THREE.HemisphereLight(0xc8eaff, 0x3b5239, 1.05);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4dc, 1.65);
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
     sunLight.position.set(-42, 68, 48);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
@@ -400,29 +422,32 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
     sunLight.shadow.camera.right = 58;
     sunLight.shadow.camera.top = 58;
     sunLight.shadow.camera.bottom = -58;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.04;
     scene.add(sunLight);
 
-    const fillLight = new THREE.DirectionalLight(0x6fa8ff, 0.4);
+    const fillLight = new THREE.DirectionalLight(0x6fa8ff, 0.45);
     fillLight.position.set(55, 32, -45);
     scene.add(fillLight);
+
+    // Selective UnrealBloom Post-Processing
+    let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(640, 360), 0.32, 0.55, 0.85);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    } catch {
+      composer = null;
+      bloomPass = null;
+    }
 
     const world = buildSummonersRiftWorld();
     scene.add(world.group);
 
     const miniCache = buildRiftMinimapCache();
-
-    const texLoader = new THREE.TextureLoader();
-    const baseTextures = new Map<string, THREE.Texture>();
-    for (const champ of LOL_CHAMPIONS) {
-      const t = texLoader.load(
-        `/assets/lol-champions/sprites/${champ.id}-sprite.png?v=${CHAMPION_ASSET_VERSION}`,
-      );
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.magFilter = THREE.LinearFilter;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      baseTextures.set(champ.id, t);
-    }
 
     const championRigs = new Map<string, { rig: ChampionRig3D; spriteId: string }>();
     const battles = new Map<string, BattleState>();
@@ -455,6 +480,13 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
+      if (composer) {
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+      }
+      if (bloomPass) {
+        bloomPass.setSize(w, h);
+      }
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
@@ -526,8 +558,13 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         sunLight.color.setHex(isDusk ? 0x9ec5ff : 0xfff4dc);
         sunLight.intensity = isDusk ? 0.65 : 1.65;
         fillLight.color.setHex(isDusk ? 0xc084fc : 0x6fa8ff);
-        fillLight.intensity = isDusk ? 0.55 : 0.4;
+        fillLight.intensity = isDusk ? 0.58 : 0.45;
         renderer.toneMappingExposure = isDusk ? 0.92 : 1.1;
+        scene.environmentIntensity = isDusk ? 0.3 : 0.58;
+        if (bloomPass) {
+          bloomPass.strength = isDusk ? 0.52 : 0.32;
+          bloomPass.threshold = isDusk ? 0.76 : 0.85;
+        }
         world.setAtmosphere(appliedAtmosphere);
       }
 
@@ -633,9 +670,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
             scene.remove(existing.rig.group);
             existing.rig.dispose();
           }
-          const baseTex = baseTextures.get(a.spriteId);
-          if (!baseTex) continue;
-          const rig = createChampionRig3D(baseTex, CHAMPION_ACCENT[a.spriteId] ?? '#0ac8b9');
+          const rig = createChampionRig3D(a.spriteId, CHAMPION_ACCENT[a.spriteId] ?? '#0ac8b9');
           rig.hitMesh.userData.agentId = a.id;
           scene.add(rig.group);
           championRigs.set(a.id, { rig, spriteId: a.spriteId });
@@ -664,6 +699,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
             a.walking = true;
           }
           if (Math.abs(a.vx) > 0.25) a.facing = a.vx < 0 ? -1 : 1;
+          a.heading = Math.atan2(dx, dy);
         } else {
           a.x = a.targetX;
           a.y = a.targetY;
@@ -677,50 +713,32 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         rig.group.position.copy(wp);
         rig.setSelected(isSelected);
         if (isSelected) rig.orbitPips.rotation.y += dt * 1.9;
-        rig.spriteMesh.rotation.y = c.azimuth;
 
-        let frm = 0;
-        let bounceY = 0;
-        let lungeX = 0;
         let strikeReady = false;
         let swingBucket = 0;
+        let attackPhase = 0;
+        let animState: 'idle' | 'walk' | 'attack' = 'idle';
 
         if (a.walking) {
           a.walkCycle += dt * 10;
-          frm = 3;
-          bounceY = Math.abs(Math.sin(a.walkCycle)) * 0.55;
+          animState = 'walk';
         } else if (a.status === 'working') {
           const cycleLen = 1.15;
           a.combatElapsed += dt;
-          const t = (a.combatElapsed % cycleLen) / cycleLen;
+          attackPhase = (a.combatElapsed % cycleLen) / cycleLen;
           swingBucket = Math.floor(a.combatElapsed / cycleLen);
-          if (t < 0.25) {
-            frm = 3;
-            lungeX = -0.35 * (t / 0.25);
-          } else if (t < 0.42) {
-            frm = 5;
-            lungeX = -0.35 + 1.35 * ((t - 0.25) / 0.17);
-            bounceY = Math.sin(((t - 0.25) / 0.17) * Math.PI) * 0.45;
-          } else if (t < 0.52) {
-            frm = 5;
-            lungeX = 1.0;
+          animState = 'attack';
+          a.heading = a.facing < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+          if (attackPhase >= 0.42 && attackPhase < 0.52) {
             strikeReady = true;
-          } else {
-            frm = t < 0.72 ? 5 : 3;
-            lungeX = 1.0 * (1 - (t - 0.52) / 0.48);
           }
-        } else {
-          frm = 0;
-          bounceY = Math.sin(nowSec * 3.0 + a.phaseOffset) * 0.12;
         }
 
-        rig.setFrame(frm);
-        rig.setFacing(a.facing);
-        rig.spriteMesh.position.set(lungeX * a.facing, bounceY, 0);
+        rig.animate(animState, nowSec + a.phaseOffset, attackPhase, a.heading);
 
         hudUnitBars.push({
           wx: wp.x,
-          wy: wp.y + 5.6 + bounceY,
+          wy: wp.y + 5.15,
           wz: wp.z,
           label: a.name.length > 16 ? `${a.name.slice(0, 15)}…` : a.name,
           status: a.status,
@@ -765,11 +783,15 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
               b.hitFlash = 1;
               b.recoil = 0.7;
 
-              // 3D Crescent Slash Arc VFX
+              // True 3D horizontal crescent slash arc aligned to champion heading
               const arc = createSlashArc3D(CHAMPION_ACCENT[a.spriteId] ?? '#0ac8b9');
-              arc.mesh.position.set(wp.x + a.facing * 2.1, wp.y + 1.8, wp.z);
-              arc.mesh.rotation.y = c.azimuth;
-              arc.mesh.rotation.z = a.facing > 0 ? -0.4 : Math.PI + 0.4;
+              arc.mesh.position.set(
+                wp.x + Math.sin(a.heading) * 1.9,
+                wp.y + 1.85,
+                wp.z + Math.cos(a.heading) * 1.9,
+              );
+              arc.mesh.rotation.x = -Math.PI * 0.5;
+              arc.mesh.rotation.z = a.heading - Math.PI * 0.5;
               scene.add(arc.mesh);
               slashArcs.push({ ...arc, life: 0.25, maxLife: 0.25 });
 
@@ -854,7 +876,11 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         }
       }
 
-      renderer.render(scene, camera);
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
 
       // === Crisp Hextech 2D Overlay HUD ===
       hudCtx.clearRect(0, 0, viewSize.w, viewSize.h);
@@ -876,12 +902,19 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         const px = Math.round(sp.x - pw / 2);
         const py = Math.round(sp.y - ph / 2);
 
-        hudCtx.fillStyle = 'rgba(9, 20, 40, 0.90)';
+        hudCtx.fillStyle = 'rgba(7, 17, 34, 0.92)';
         hudCtx.beginPath();
         hudCtx.roundRect(px, py, pw, ph, 4);
         hudCtx.fill();
-        hudCtx.strokeStyle = 'rgba(200, 170, 110, 0.75)';
-        hudCtx.lineWidth = 1.2;
+        hudCtx.strokeStyle = 'rgba(200, 170, 110, 0.85)';
+        hudCtx.lineWidth = 1.3;
+        hudCtx.stroke();
+        // Top metallic gleam
+        hudCtx.strokeStyle = 'rgba(240, 230, 210, 0.22)';
+        hudCtx.lineWidth = 1;
+        hudCtx.beginPath();
+        hudCtx.moveTo(px + 5, py + 1.5);
+        hudCtx.lineTo(px + pw - 5, py + 1.5);
         hudCtx.stroke();
 
         // Colored diamond emblem
@@ -899,41 +932,66 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         hudCtx.fillText(text, px + 19, py + ph / 2 + 0.5);
       }
 
-      // LoL-Style Overhead Champion Unit Bars
+      // LoL-Style Overhead Champion Unit Bars with Gold Diamond Crest
       hudCtx.font = '600 10px "Roboto Condensed", Arial, sans-serif';
       for (const ub of hudUnitBars) {
         const sp = projectToScreen(ub.wx, ub.wy, ub.wz);
         if (!sp) continue;
-        const bw = 68;
-        const bh = 6;
+        const bw = 72;
+        const bh = 7;
         const bx = Math.round(sp.x - bw / 2);
         const by = Math.round(sp.y);
 
-        // Name above bar
+        // Name plate above bar
         const tw = hudCtx.measureText(ub.label).width;
-        hudCtx.fillStyle = 'rgba(9, 20, 40, 0.86)';
+        hudCtx.fillStyle = 'rgba(7, 17, 34, 0.90)';
         hudCtx.beginPath();
-        hudCtx.roundRect(sp.x - tw / 2 - 6, by - 16, tw + 12, 14, 3);
+        hudCtx.roundRect(sp.x - tw / 2 - 6, by - 17, tw + 12, 14, 3);
         hudCtx.fill();
+        hudCtx.strokeStyle = ub.selected ? 'rgba(200, 170, 110, 0.8)' : 'rgba(200, 170, 110, 0.32)';
+        hudCtx.lineWidth = 1;
+        hudCtx.stroke();
         hudCtx.fillStyle = '#f0e6d2';
         hudCtx.textAlign = 'center';
         hudCtx.textBaseline = 'middle';
-        hudCtx.fillText(ub.label, sp.x, by - 9);
+        hudCtx.fillText(ub.label, sp.x, by - 10);
         hudCtx.textAlign = 'left';
 
         // Segmented status bar bezel
-        hudCtx.fillStyle = '#091428';
+        hudCtx.fillStyle = '#060f1e';
         hudCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-        hudCtx.strokeStyle = ub.selected ? '#c8aa6e' : 'rgba(200, 170, 110, 0.45)';
-        hudCtx.lineWidth = 1;
+        hudCtx.strokeStyle = ub.selected ? '#c8aa6e' : 'rgba(200, 170, 110, 0.58)';
+        hudCtx.lineWidth = 1.1;
         hudCtx.strokeRect(bx - 1, by - 1, bw + 2, bh + 2);
         hudCtx.fillStyle = ub.color;
         hudCtx.fillRect(bx, by, bw, bh);
+        // Glossy top highlight strip
+        hudCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        hudCtx.fillRect(bx, by, bw, 2);
         // 4 subtle LoL HP tick dividers
-        hudCtx.fillStyle = 'rgba(9, 20, 40, 0.65)';
+        hudCtx.fillStyle = 'rgba(6, 15, 30, 0.72)';
         for (let t = 1; t < 4; t++) {
           hudCtx.fillRect(bx + (bw * t) / 4, by, 1, bh);
         }
+
+        // Gold diamond crest pip on left
+        const cx = bx - 5;
+        const cy = by + bh / 2;
+        hudCtx.fillStyle = '#091428';
+        hudCtx.beginPath();
+        hudCtx.moveTo(cx, cy - 6);
+        hudCtx.lineTo(cx + 6, cy);
+        hudCtx.lineTo(cx, cy + 6);
+        hudCtx.lineTo(cx - 6, cy);
+        hudCtx.closePath();
+        hudCtx.fill();
+        hudCtx.strokeStyle = '#c8aa6e';
+        hudCtx.lineWidth = 1.2;
+        hudCtx.stroke();
+        hudCtx.fillStyle = ub.color;
+        hudCtx.beginPath();
+        hudCtx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+        hudCtx.fill();
       }
 
       // Monster HP Bars
@@ -1270,7 +1328,10 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
       for (const b of battles.values()) b.rig.dispose();
       for (const s of slashArcs) s.dispose();
       for (const p of movePings) p.dispose();
-      for (const t of baseTextures.values()) t.dispose();
+      composer?.dispose();
+      envRT?.dispose();
+      roomEnv?.dispose();
+      pmremGen?.dispose();
       world.dispose();
       renderer.dispose();
     };
@@ -1318,9 +1379,10 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
 
       {/* Top-Left Hextech Rift Zone Bar */}
       <div className="pointer-events-none absolute top-4 right-4 left-4 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center overflow-hidden rounded-lg border border-[#c8aa6e]/45 bg-[#091428]/90 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-[10px]">
+        <div className="pointer-events-auto flex flex-wrap items-center overflow-hidden rounded-lg border border-[#c8aa6e]/65 bg-gradient-to-b from-[#0b192e]/95 to-[#060f1e]/95 p-1 shadow-[inset_0_1px_0_rgba(240,230,210,0.16),0_10px_32px_rgba(0,0,0,0.68)] backdrop-blur-[12px]">
           <button
             type="button"
+            aria-pressed={activeRegionId === 'world'}
             onClick={() => focusFullRift()}
             className={`cursor-pointer rounded-s-[5px] px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition-colors ${
               activeRegionId === 'world'
@@ -1339,6 +1401,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
               <button
                 key={reg.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => focusZone(reg.id)}
                 title={`${label} (${reg.name}) · ${regionLabels[reg.id] ?? reg.repo}`}
                 className={`inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold tracking-wider uppercase transition-colors ${
@@ -1369,18 +1432,19 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         </div>
 
         {/* Top-Right Hextech Camera Presets, Atmosphere & Zoom Deck */}
-        <div className="pointer-events-auto flex items-center overflow-hidden rounded-lg border border-[#c8aa6e]/45 bg-[#091428]/90 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-[10px]">
+        <div className="pointer-events-auto flex items-center overflow-hidden rounded-lg border border-[#c8aa6e]/65 bg-gradient-to-b from-[#0b192e]/95 to-[#060f1e]/95 p-1 shadow-[inset_0_1px_0_rgba(240,230,210,0.16),0_10px_32px_rgba(0,0,0,0.68)] backdrop-blur-[12px]">
           {(['iso', 'low', 'orbit'] as const).map((preset, i) => (
             <button
               key={preset}
               type="button"
+              aria-pressed={camPreset === preset}
               onClick={() => applyCameraPreset(preset)}
               title={`Switch to ${preset.toUpperCase()} camera angle`}
               className={`cursor-pointer px-2 py-1 text-[11px] font-semibold tracking-wider uppercase transition-colors ${
                 i === 0 ? 'rounded-s-[5px]' : ''
               } ${
                 camPreset === preset
-                  ? 'bg-[#1d4ed8] text-[#f0e6d2]'
+                  ? 'bg-[#1d4ed8] text-[#f0e6d2] shadow-[inset_0_1px_0_#56eaff]'
                   : 'text-[#f0e6d2] hover:bg-white/10'
               }`}
             >
@@ -1390,6 +1454,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
           <span className="mx-1 h-4 w-px bg-[#c8aa6e]/35" />
           <button
             type="button"
+            aria-pressed={atmosphere === 'dusk'}
             onClick={() => setAtmosphere((prev) => (prev === 'day' ? 'dusk' : 'day'))}
             title="Toggle Daylight / Arcane Dusk atmosphere"
             className="inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px] font-semibold tracking-wider text-[#f0e6d2] uppercase hover:bg-white/10"
@@ -1448,10 +1513,24 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
       </div>
 
       {/* Bottom-Left Gold-Bezeled Tactical Minimap (Click & Drag Scrub) */}
-      <div className="absolute bottom-4 left-4 z-10 flex flex-col gap-1.5 rounded-lg border border-[#c8aa6e]/55 bg-[#091428]/92 p-2 shadow-[0_8px_28px_rgba(0,0,0,0.6)] backdrop-blur-[10px]">
+      <div className="absolute bottom-4 left-4 z-10 flex flex-col gap-1.5 rounded-lg border border-[#c8aa6e]/65 bg-gradient-to-b from-[#0b192e]/95 to-[#060f1e]/95 p-2 shadow-[inset_0_1px_0_rgba(240,230,210,0.16),0_10px_32px_rgba(0,0,0,0.68)] backdrop-blur-[12px]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 12"
+          className="pointer-events-none absolute -top-px -left-px h-3 w-3 text-[#c8aa6e]"
+        >
+          <path d="M1 11V1h10" fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 12"
+          className="pointer-events-none absolute -right-px -bottom-px h-3 w-3 text-[#c8aa6e]"
+        >
+          <path d="M11 1v10H1" fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
         <div className="flex items-center justify-between px-0.5 text-[10px] font-bold tracking-wider text-[#f0e6d2] uppercase">
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded bg-[#1d4ed8] px-1 font-mono text-[9px] text-[#f0e6d2]">
+            <span className="rounded border border-[#56eaff]/40 bg-[#1d4ed8] px-1 font-mono text-[9px] text-[#f0e6d2]">
               3D
             </span>
             <span className="vo-display">Summoner&apos;s Rift</span>
@@ -1462,8 +1541,8 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
         </div>
         <canvas
           ref={miniRef}
-          width={200}
-          height={200}
+          width={256}
+          height={256}
           aria-label="Summoner's Rift Tactical Minimap"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -1472,13 +1551,13 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
           onPointerMove={(e) => {
             if (e.buttons === 1) scrubMinimap(e);
           }}
-          className="h-[168px] w-[168px] cursor-crosshair rounded border border-[#c8aa6e]/40"
+          className="h-[172px] w-[172px] cursor-crosshair rounded border border-[#c8aa6e]/50"
         />
       </div>
 
       {/* Bottom-Center Hextech Champion Command Console OR Standby Bar */}
       {realAgents.length === 0 ? (
-        <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-[#c8aa6e]/45 bg-[#091428]/92 px-4 py-2.5 text-xs text-[#f0e6d2] shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-[10px] md:flex">
+        <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-[#c8aa6e]/65 bg-gradient-to-b from-[#0b192e]/95 to-[#060f1e]/95 px-4 py-2.5 text-xs text-[#f0e6d2] shadow-[inset_0_1px_0_rgba(240,230,210,0.16),0_10px_32px_rgba(0,0,0,0.68)] backdrop-blur-[12px] md:flex">
           <span className="h-2.5 w-2.5 rotate-45 rounded-[1px] bg-[#0ac8b9]" />
           <span className="font-semibold tracking-wider text-[#c8aa6e] uppercase">
             Rift Standby
@@ -1498,7 +1577,21 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
           const gs = sel.workspaceDir ? gitStatuses[sel.workspaceDir] : undefined;
           const stColor = STATUS_WORLD_COLOR[sel.status] ?? '#0ac8b9';
           return (
-            <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-[#c8aa6e]/55 bg-[#091428]/94 px-3.5 py-2 shadow-[0_10px_36px_rgba(0,0,0,0.65)] backdrop-blur-[10px] md:flex">
+            <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-[#c8aa6e]/70 bg-gradient-to-b from-[#0b192e]/96 to-[#060f1e]/96 px-3.5 py-2 shadow-[inset_0_1px_0_rgba(240,230,210,0.18),0_12px_38px_rgba(0,0,0,0.72)] backdrop-blur-[12px] md:flex">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute -top-px -left-px h-3 w-3 text-[#c8aa6e]"
+              >
+                <path d="M1 11V1h10" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute -right-px -bottom-px h-3 w-3 text-[#c8aa6e]"
+              >
+                <path d="M11 1v10H1" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
               <button
                 type="button"
                 onClick={() => {
@@ -1552,13 +1645,13 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
                 </div>
               </button>
 
-              <div className="flex items-center gap-1 border-l border-[#c8aa6e]/30 pl-2.5">
+              <div className="flex items-center gap-1.5 border-l border-[#c8aa6e]/35 pl-3">
                 <button
                   type="button"
                   onClick={() => void openAgentChat(sel.id)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[#56eaff]/60 bg-[#1d4ed8] px-3 text-[11px] font-bold text-[#f0e6d2] uppercase hover:bg-[#2563eb]"
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-[#56eaff]/75 bg-gradient-to-b from-[#2563eb] to-[#1e3a8a] px-3 text-[11px] font-bold text-[#f0e6d2] uppercase shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] hover:from-[#3b82f6] hover:to-[#1d4ed8]"
                 >
-                  <MessageSquare className="h-3.5 w-3.5" />
+                  <MessageSquare className="h-3.5 w-3.5 text-[#56eaff]" />
                   <span>Chat</span>
                 </button>
                 {sel.workspaceDir ? (
@@ -1567,7 +1660,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
                       type="button"
                       onClick={() => void openWorkspaceTool(sel.workspaceDir!, 'vscode')}
                       title="Open in VS Code"
-                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md border border-[#c8aa6e]/40 bg-white/8 px-2.5 text-[11px] font-semibold text-[#f0e6d2] hover:bg-white/15"
+                      className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-md border border-[#c8aa6e]/55 bg-gradient-to-b from-[#13294b] to-[#0a162b] px-2.5 text-[11px] font-semibold text-[#f0e6d2] shadow-[inset_0_1px_0_rgba(240,230,210,0.14)] hover:border-[#c8aa6e] hover:from-[#1a3763]"
                     >
                       <Code2 className="h-3.5 w-3.5 text-[#56eaff]" />
                       <span>Code</span>
@@ -1576,7 +1669,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
                       type="button"
                       onClick={() => void openWorkspaceTool(sel.workspaceDir!, 'terminal')}
                       title="Open Terminal"
-                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md border border-[#c8aa6e]/40 bg-white/8 px-2.5 text-[11px] font-semibold text-[#f0e6d2] hover:bg-white/15"
+                      className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-md border border-[#c8aa6e]/55 bg-gradient-to-b from-[#13294b] to-[#0a162b] px-2.5 text-[11px] font-semibold text-[#f0e6d2] shadow-[inset_0_1px_0_rgba(240,230,210,0.14)] hover:border-[#c8aa6e] hover:from-[#1a3763]"
                     >
                       <Terminal className="h-3.5 w-3.5 text-[#c8aa6e]" />
                       <span>Term</span>
@@ -1588,7 +1681,7 @@ export const SummonersRiftCanvas = memo(function SummonersRiftCanvas() {
                         pushToast('Copied workspace path', 'info');
                       }}
                       title="Copy workspace path"
-                      className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#c8aa6e]/40 bg-white/8 text-[#f0e6d2] hover:bg-white/15"
+                      className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-[#c8aa6e]/55 bg-gradient-to-b from-[#13294b] to-[#0a162b] text-[#f0e6d2] shadow-[inset_0_1px_0_rgba(240,230,210,0.14)] hover:border-[#c8aa6e] hover:from-[#1a3763]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>

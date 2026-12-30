@@ -1,7 +1,7 @@
 # Architecture
 
 ## Packages & Apps
-- `apps/office-hq-ui/src/` — React 19 + Vite 8 + Tailwind v4 UI (`App.tsx`, `HeaderBar.tsx`, `AgentDeckSidebar.tsx`, `AgentChatSidebar.tsx`, `CommandPalette.tsx`, `ToastStack.tsx`, `SummonersRiftCanvas.tsx`, `summonersRift3D.ts`, `EnvSettingsView.tsx`, `hqStore.ts`).
+- `apps/office-hq-ui/src/` — React 19 + Vite 8 + Tailwind v4 UI (`App.tsx`, `HeaderBar.tsx`, `AgentDeckSidebar.tsx`, `AgentChatSidebar.tsx`, `CommandPalette.tsx`, `ToastStack.tsx`, `SummonersRiftCanvas.tsx`, `summonersRift3D.ts` [hand-painted PBR Rift textures, GLSL river, IBL + UnrealBloom, articulated 3D PBR champions, Baron Nashor & Elemental Drake], `EnvSettingsView.tsx`, `hqStore.ts` [`rift-hd-v5` `512×512` portraits]).
 - `apps/office-hq-ui/server/` — Native `node:http` API (`app.ts`, `index.ts`), `agy-bridge.ts` (AGY CLI + transcript SSE + turn lifecycle), `opencode-sandbox-bridge.ts` (Docker Sandbox `sbx` SQLite + SSE), `env-store.ts` (atomic `.env` I/O), `omniroute.ts` (OpenAI-compatible gateway + fallbacks).
 - `packages/shared-types/src/index.ts` — Zod v4 schemas + single-source `LOL_CHAMPION_IDS`, `LOL_CHAMPION_NAMES`, `RUNETERRA_REGION_SLOTS`.
 - `packages/shared-db/src/` — SQLite WAL (`better-sqlite3`), auto-migrations, `pendingActions`, `agentRuns`, `inboxMessages`, `mediaJobs`, `telemetry`, `knowledge` (FTS5 BM25 + 256d Vector RRF), `village`.

@@ -200,7 +200,7 @@ export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = RUNETERRA_RE
   }),
 );
 
-export const CHAMPION_ASSET_VERSION = 'chibi-v4';
+export const CHAMPION_ASSET_VERSION = 'rift-hd-v5';
 
 export const LOL_CHAMPIONS: ReadonlyArray<{
   id: LolChampionId;

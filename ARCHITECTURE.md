@@ -40,7 +40,7 @@ flowchart TD
 
 | Module | Path | Key Capabilities |
 | :--- | :--- | :--- |
-| **HQ UI & API** | `apps/office-hq-ui` | Native `node:http` server (`:4100`), SSE transcript streaming, Three.js 3D Summoner's Rift (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`) with Hextech LoL HUD, Day/Dusk toggle, camera presets, drag-to-scrub minimap, Sessions deck, Agent Chat drawer, `.env` configurator |
+| **HQ UI & API** | `apps/office-hq-ui` | Native `node:http` server (`:4100`), SSE transcript streaming, Three.js 3D Summoner's Rift (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`) with hand-painted PBR Rift textures (`public/assets/rift-textures/`), GLSL river water, `RoomEnvironment` IBL, `UnrealBloomPass`, 10 articulated 3D PBR champions, `rift-hd-v5` `512×512` portraits, Hextech LoL HUD, Day/Dusk toggle, camera presets, `256×256` drag-to-scrub minimap, Sessions deck, Agent Chat drawer, `.env` configurator |
 | **SQLite WAL & Hybrid RAG** | `packages/shared-db` | Auto-migrations, atomic `pendingActions.decide()`, `agentRuns.recordUsage()`, `village` state/profiles/chat persistence, FTS5 BM25 + 256d Vector RRF `ragSearch()` |
 | **Shared Types** | `packages/shared-types` | Zod v4 schemas + single-source `LOL_CHAMPION_IDS`, `LOL_CHAMPION_NAMES`, and `RUNETERRA_REGION_SLOTS` |
 | **UI Kit** | `packages/ui-kit` | Semantic Light/Dark CSS custom properties (`tokens.css`), `Button`, `Badge`, `SurfaceCard`, `EmptyState`, `Field`, `StatusBanner`, `CodeDiffView`, `MarkdownContent` |

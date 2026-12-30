@@ -4,7 +4,7 @@ Virtual Helpers combines a **Three.js 3D Summoner's Rift** with a **League of Le
 
 ## 1. Visual Architecture
 
-- **3D Arena (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`):** Sunlit/Arcane Dusk WebGL Summoner's Rift with glowing Nexus energy spires, rotating pit rune rings, ambient Mid-Lane minions, 3D slash arcs, gold-beveled Champion Command Console, LoL segmented overhead unit bars, drag-to-scrub tactical minimap, and camera presets (`Iso` / `Low` / `Orbit`).
+- **3D Arena (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`):** Hand-painted PBR Summoner's Rift (`2048×2048` albedo upgraded with `rift-textures/*.png`, `512×512` Sobel tangent-space normal & roughness maps, `192×192` AO terrain mesh), custom GLSL river water, `RoomEnvironment` IBL + selective `UnrealBloomPass` post-processing, volumetric GLSL Nexus energy beams, sculpted Order/Chaos bases/gates/turrets/inhibitors/fountains, animated 3D Baron Nashor & Elemental Drake guardians, instanced 3-tier trees & wind-swaying grass-tuft brushes, **10 articulated 3D PBR champions**, `rift-hd-v5` `512×512` Hextech-rimmed portraits, ornate SVG-bracketed Champion Command Console, LoL segmented overhead unit bars with gold diamond crests, `256×256` drag-to-scrub tactical minimap, and camera presets (`Iso` / `Low` / `Orbit`).
 - **Web Chrome (Sidebars, Header, Settings, Modals):** Powered exclusively by semantic CSS custom properties (`--vo-*`) defined in [`packages/ui-kit/src/tokens.css`](packages/ui-kit/src/tokens.css). No `!important` hex remaps.
 - **Typography:**
   - Display headings: `Oswald` (uppercase, tight tracking)
@@ -24,7 +24,7 @@ Virtual Helpers combines a **Three.js 3D Summoner's Rift** with a **League of Le
 | `--vo-ink-secondary` | `#374151` | `#d4deed` | Secondary readable text |
 | `--vo-ink-muted` | `#5b6475` | `#a9bddb` | Metadata, captions, hints |
 | `--vo-brand` | `#4156f6` | `#56eaff` | Interactive links, active icons |
-| `--vo-success` | `#15803d` | `#67e97b` | Working / clean / OK states |
+| `--vo-success` | `#166534` | `#67e97b` | Working / clean / OK states |
 | `--vo-warning` | `#b45309` | `#e9c84e` | Needs input / dirty states |
 | `--vo-danger` | `#c13515` | `#ffc1b3` | Error / destructive states |
 | `--vo-code-bg` / `--vo-code-ink` | `#f1f3f8` / `#1b2a41` | `#071122` / `#e2e8f0` | Code blocks & tool outputs |
