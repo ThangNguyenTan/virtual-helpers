@@ -2,13 +2,7 @@ import { Loader2 } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from './cn.js';
 
-export type ButtonVariant =
-  | 'brand'
-  | 'primary'
-  | 'secondary'
-  | 'subtle'
-  | 'ghost'
-  | 'danger';
+export type ButtonVariant = 'brand' | 'primary' | 'secondary' | 'subtle' | 'ghost' | 'danger';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
@@ -22,18 +16,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  brand:
-    'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
-  primary:
-    'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
+  brand: 'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
+  primary: 'bg-[#4156f6] text-[#f9fafb] hover:bg-[#6172f5] focus-visible:ring-[#56eaff]/60',
   secondary:
-    'bg-[#1b2a41] text-[#f9fafb] border border-[#3c5e90] hover:bg-[#2a4265] focus-visible:ring-white/60',
+    'bg-[var(--vo-surface)] text-[var(--vo-ink)] border border-[var(--vo-border-input)] hover:bg-[var(--vo-surface-hover)] focus-visible:ring-[#4156f6]/50',
   subtle:
-    'vo-control text-[#f9fafb] hover:bg-white/14 focus-visible:ring-white/60',
+    'bg-[var(--vo-control-bg)] text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)] focus-visible:ring-[#4156f6]/50',
   ghost:
-    'bg-transparent text-[#a9bddb] hover:bg-white/10 hover:text-[#f9fafb] focus-visible:ring-white/60',
-  danger:
-    'bg-[#ea6e53] text-[#1b2a41] hover:bg-[#e65c5c] focus-visible:ring-[#ffc1b3]/60',
+    'bg-transparent text-[var(--vo-ink-muted)] hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)] focus-visible:ring-[#4156f6]/50',
+  danger: 'bg-[#ea6e53] text-[#1b2a41] hover:bg-[#e65c5c] focus-visible:ring-[#ffc1b3]/60',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

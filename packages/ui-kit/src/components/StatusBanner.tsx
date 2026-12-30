@@ -1,9 +1,4 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  XCircle,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from './cn.js';
 
@@ -16,10 +11,10 @@ export interface StatusBannerProps {
 }
 
 const TONE_STYLES: Record<BannerTone, string> = {
-  info: 'bg-[#1b2a41] border border-[#4156f6] text-[#d2d7f9]',
-  success: 'bg-[#308d40] border border-[#67e97b] text-[#92eda0]',
-  warning: 'bg-[#754a1f] border border-[#e9c84e] text-[#fae7a3]',
-  danger: 'bg-[#813232] border border-[#ea6e53] text-[#ffc1b3]',
+  info: 'bg-[var(--vo-info-soft)] border border-[var(--vo-info)] text-[var(--vo-ink)]',
+  success: 'bg-[var(--vo-success-soft)] border border-[var(--vo-success)] text-[var(--vo-success)]',
+  warning: 'bg-[var(--vo-warning-soft)] border border-[var(--vo-warning)] text-[var(--vo-warning)]',
+  danger: 'bg-[var(--vo-danger-soft)] border border-[var(--vo-danger)] text-[var(--vo-danger)]',
 };
 
 const TONE_ICONS: Record<BannerTone, ReactNode> = {
@@ -29,11 +24,7 @@ const TONE_ICONS: Record<BannerTone, ReactNode> = {
   danger: <XCircle className="h-4 w-4 shrink-0" />,
 };
 
-export function StatusBanner({
-  tone = 'info',
-  children,
-  className,
-}: StatusBannerProps) {
+export function StatusBanner({ tone = 'info', children, className }: StatusBannerProps) {
   return (
     <div
       className={cn(

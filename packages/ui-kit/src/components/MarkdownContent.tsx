@@ -30,8 +30,7 @@ export function jiraWikiToMarkdown(input: string): string {
 
   text = text.replace(
     /\{code(?::([a-zA-Z0-9_-]+)(?:\|[^}]*)?)?\}([\s\S]*?)\{code\}/gi,
-    (_m, lang: string | undefined, body: string) =>
-      stashCode((lang ?? '').toLowerCase(), body),
+    (_m, lang: string | undefined, body: string) => stashCode((lang ?? '').toLowerCase(), body),
   );
   text = text.replace(/\{noformat\}([\s\S]*?)\{noformat\}/gi, (_m, body: string) =>
     stashCode('', body),
@@ -87,7 +86,7 @@ export function jiraWikiToMarkdown(input: string): string {
   let inJiraTableHeaderDone = false;
 
   for (let i = 0; i < lines.length; i += 1) {
-    let line = lines[i] ?? '';
+    const line = lines[i] ?? '';
 
     const headingMatch = line.match(/^\s*h([1-6])\.\s*(.+)$/i);
     if (headingMatch) {
@@ -110,7 +109,10 @@ export function jiraWikiToMarkdown(input: string): string {
     }
 
     const numMatch = line.match(/^\s*(#{1,4})\s+(.+)$/);
-    if (numMatch && !/^\s*#{1,6}\s/.test(line.replace(/^(\s*#{1,4})/, (m) => (m.length > 1 ? 'x' : '#')))) {
+    if (
+      numMatch &&
+      !/^\s*#{1,6}\s/.test(line.replace(/^(\s*#{1,4})/, (m) => (m.length > 1 ? 'x' : '#')))
+    ) {
       // Only treat multi-# or Jira numbered list (# item) if not already a Markdown heading
     }
     if (/^\s*#\s+/.test(line)) {
@@ -143,14 +145,8 @@ export function jiraWikiToMarkdown(input: string): string {
   let transformed = out.join('\n');
 
   // 7. Standalone Jira *bold* and boundary-safe _italic_ (avoiding snake_case)
-  transformed = transformed.replace(
-    /(^|[\s(>"])\*([^*\n]+?)\*(?=$|[\s.,;:!?)"'])/gm,
-    '$1**$2**',
-  );
-  transformed = transformed.replace(
-    /(^|[\s(>"])_([^_\n]+?)_(?=$|[\s.,;:!?)"'])/gm,
-    '$1*$2*',
-  );
+  transformed = transformed.replace(/(^|[\s(>"])\*([^*\n]+?)\*(?=$|[\s.,;:!?)"'])/gm, '$1**$2**');
+  transformed = transformed.replace(/(^|[\s(>"])_([^_\n]+?)_(?=$|[\s.,;:!?)"'])/gm, '$1*$2*');
 
   // 8. Restore protected code blocks
   transformed = transformed.replace(/@@JIRA_CODE_BLOCK_(\d+)@@/g, (_m, idxStr: string) => {
@@ -160,20 +156,16 @@ export function jiraWikiToMarkdown(input: string): string {
   return transformed;
 }
 
-function renderInline(
-  text: string,
-  jiraBaseUrl?: string,
-  keyPrefix = 'in',
-): ReactNode[] {
+function renderInline(text: string, jiraBaseUrl?: string, keyPrefix = 'in'): ReactNode[] {
   const tokenRe =
     /(`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*[^*\n]+\*|https?:\/\/[^\s<>"')\]]+|\b[A-Z][A-Z0-9_]{1,9}-\d+\b)/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
+  let match: RegExpExecArray | null = tokenRe.exec(text);
   let idx = 0;
 
-  while ((match = tokenRe.exec(text)) !== null) {
+  while (match !== null) {
     if (match.index > lastIndex) {
       nodes.push(text.slice(lastIndex, match.index));
     }
@@ -184,7 +176,7 @@ function renderInline(
       nodes.push(
         <code
           key={k}
-          className="rounded bg-[#F2F2F2] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#222222]"
+          className="rounded bg-[var(--vo-code-bg)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--vo-code-ink)]"
         >
           {token.slice(1, -1)}
         </code>,
@@ -198,7 +190,7 @@ function renderInline(
             href={linkMatch[2]}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-[#0066CC] underline decoration-[#BFDBFE] underline-offset-2 hover:text-[#004499]"
+            className="font-medium text-[var(--vo-brand)] underline decoration-[var(--vo-brand)]/40 underline-offset-2 hover:opacity-85"
           >
             {linkMatch[1]}
           </a>,
@@ -208,19 +200,19 @@ function renderInline(
       }
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={k} className="font-semibold text-[#222222]">
+        <strong key={k} className="font-semibold text-[var(--vo-ink)]">
           {token.slice(2, -2)}
         </strong>,
       );
     } else if (token.startsWith('~~') && token.endsWith('~~')) {
       nodes.push(
-        <del key={k} className="text-[#717171]">
+        <del key={k} className="text-[var(--vo-ink-muted)]">
           {token.slice(2, -2)}
         </del>,
       );
     } else if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       nodes.push(
-        <em key={k} className="not-italic text-[#171717]">
+        <em key={k} className="italic text-[var(--vo-ink-secondary)]">
           {token.slice(1, -1)}
         </em>,
       );
@@ -231,7 +223,7 @@ function renderInline(
           href={token}
           target="_blank"
           rel="noreferrer"
-          className="break-all font-medium text-[#0066CC] underline decoration-[#BFDBFE] underline-offset-2 hover:text-[#004499]"
+          className="break-all font-medium text-[var(--vo-brand)] underline decoration-[var(--vo-brand)]/40 underline-offset-2 hover:opacity-85"
         >
           {token}
         </a>,
@@ -244,7 +236,7 @@ function renderInline(
           href={`${base}/browse/${token}`}
           target="_blank"
           rel="noreferrer"
-          className="rounded bg-[#EFF6FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0055B3] hover:bg-[#DBEAFE]"
+          className="rounded bg-[var(--vo-info-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--vo-info)] hover:opacity-85"
         >
           {token}
         </a>,
@@ -254,6 +246,7 @@ function renderInline(
     }
 
     lastIndex = match.index + token.length;
+    match = tokenRe.exec(text);
   }
 
   if (lastIndex < text.length) {
@@ -302,14 +295,14 @@ export function MarkdownContent({
       blocks.push(
         <div
           key={`code-${i}`}
-          className="my-3 overflow-hidden rounded-xl bg-[#F4F3EF]"
+          className="my-3 overflow-hidden rounded-xl border border-[var(--vo-border)] bg-[var(--vo-code-bg)]"
         >
           {lang ? (
-            <div className="bg-black/[0.04] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#525252]">
+            <div className="border-b border-[var(--vo-border)] bg-[var(--vo-control-bg)] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[var(--vo-ink-muted)]">
               {lang}
             </div>
           ) : null}
-          <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-[#222222]">
+          <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-[var(--vo-code-ink)]">
             {codeLines.join('\n')}
           </pre>
         </div>,
@@ -320,7 +313,7 @@ export function MarkdownContent({
 
     // Horizontal rule
     if (/^(?:---|\*\*\*|___)$/.test(trimmed)) {
-      blocks.push(<div key={`hr-${i}`} className="my-5 h-px bg-black/[0.06]" />);
+      blocks.push(<div key={`hr-${i}`} className="my-5 h-px bg-[var(--vo-border)]" />);
       i += 1;
       continue;
     }
@@ -332,10 +325,10 @@ export function MarkdownContent({
       const body = hMatch[2] ?? '';
       const headingCls =
         level === 1
-          ? 'vo-display mt-4 mb-1.5 text-base font-semibold text-[#171717] first:mt-0'
+          ? 'vo-display mt-4 mb-1.5 text-base font-semibold text-[var(--vo-ink)] first:mt-0'
           : level === 2
-            ? 'vo-display mt-3.5 mb-1 text-sm font-semibold text-[#171717] first:mt-0'
-            : 'mt-3 mb-1 text-xs font-medium text-[#525252] first:mt-0';
+            ? 'vo-display mt-3.5 mb-1 text-sm font-semibold text-[var(--vo-ink)] first:mt-0'
+            : 'mt-3 mb-1 text-xs font-semibold text-[var(--vo-ink-secondary)] first:mt-0';
       blocks.push(
         <h4 key={`h-${i}`} className={headingCls}>
           {renderInline(body, jiraBaseUrl, `h-${i}`)}
@@ -356,7 +349,7 @@ export function MarkdownContent({
         <blockquote
           key={`bq-${i}`}
           className={cn(
-            'my-3 rounded-xl bg-[#F5F4F0] px-4 py-2.5 text-[#31302E]',
+            'my-3 rounded-xl border-l-2 border-[var(--vo-brand)] bg-[var(--vo-surface-inset)] px-4 py-2.5 text-[var(--vo-ink-secondary)]',
             textSize,
           )}
         >
@@ -394,24 +387,21 @@ export function MarkdownContent({
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className="my-3 overflow-x-auto rounded-xl bg-[#F5F4F0]"
+          className="my-3 overflow-x-auto rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface-inset)]"
         >
           <table className="w-full border-collapse text-left text-xs">
-            <thead className="bg-black/[0.04] text-[#222222]">
+            <thead className="bg-[var(--vo-control-bg)] text-[var(--vo-ink)]">
               <tr>
                 {headers.map((h, hi) => (
-                  <th
-                    key={hi}
-                    className="px-3.5 py-2.5 font-semibold"
-                  >
+                  <th key={hi} className="px-3.5 py-2.5 font-semibold">
                     {renderInline(h, jiraBaseUrl, `th-${i}-${hi}`)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-white text-[#484848]">
+            <tbody className="bg-[var(--vo-surface)] text-[var(--vo-ink-secondary)]">
               {rows.map((r, ri) => (
-                <tr key={ri} className="even:bg-black/[0.02]">
+                <tr key={ri} className="even:bg-[var(--vo-control-bg)]/40">
                   {headers.map((_h, ci) => (
                     <td key={ci} className="px-3.5 py-2.5 align-top">
                       {renderInline(r[ci] ?? '', jiraBaseUrl, `td-${i}-${ri}-${ci}`)}
@@ -429,10 +419,7 @@ export function MarkdownContent({
     // Lists (unordered -/*/+ or ordered 1.)
     if (/^\s*(?:[-*+]|\d+\.)\s+/.test(line)) {
       const items: Array<{ indent: number; ordered: boolean; text: string }> = [];
-      while (
-        i < lines.length &&
-        /^\s*(?:[-*+]|\d+\.)\s+/.test(lines[i] ?? '')
-      ) {
+      while (i < lines.length && /^\s*(?:[-*+]|\d+\.)\s+/.test(lines[i] ?? '')) {
         const cur = lines[i] ?? '';
         const m = cur.match(/^(\s*)([-*+]|\d+\.)\s+(.+)$/);
         if (m) {
@@ -447,7 +434,7 @@ export function MarkdownContent({
       blocks.push(
         <ul
           key={`list-${i}`}
-          className={cn('my-2 space-y-1 text-[#333333]', textSize)}
+          className={cn('my-2 space-y-1 text-[var(--vo-ink-secondary)]', textSize)}
         >
           {items.map((item, idx) => (
             <li
@@ -455,7 +442,7 @@ export function MarkdownContent({
               style={{ marginLeft: `${item.indent * 16}px` }}
               className="flex items-start gap-2 leading-[1.65]"
             >
-              <span className="mt-0.5 shrink-0 font-mono text-[11px] text-[#717171]">
+              <span className="mt-0.5 shrink-0 font-mono text-[11px] text-[var(--vo-ink-faint)]">
                 {item.ordered ? `${idx + 1}.` : '•'}
               </span>
               <span className="min-w-0 flex-1">
@@ -493,7 +480,7 @@ export function MarkdownContent({
       blocks.push(
         <p
           key={`p-${i}`}
-          className={cn('my-1.5 leading-[1.65] text-[#333333]', textSize)}
+          className={cn('my-1.5 leading-[1.65] text-[var(--vo-ink-secondary)]', textSize)}
         >
           {renderInline(paraLines.join(' '), jiraBaseUrl, `p-${i}`)}
         </p>,

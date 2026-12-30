@@ -79,9 +79,7 @@ export class BitbucketClient {
   private readonly fetchImpl: typeof fetch;
 
   constructor(config: BitbucketClientConfig = {}) {
-    const rawBase = (
-      config.baseUrl?.trim() || 'https://api.bitbucket.org/2.0'
-    ).replace(/\/+$/, '');
+    const rawBase = (config.baseUrl?.trim() || 'https://api.bitbucket.org/2.0').replace(/\/+$/, '');
     this.isServer = !/api\.bitbucket\.org/i.test(rawBase);
     if (this.isServer && !/\/rest\/api\/1\.0$/i.test(rawBase)) {
       this.baseUrl = `${rawBase}/rest/api/1.0`;
@@ -102,20 +100,16 @@ export class BitbucketClient {
     if (this.accessToken) {
       headers['Authorization'] = `Bearer ${this.accessToken}`;
     } else if (this.username && this.appPassword) {
-      const encoded = Buffer.from(
-        `${this.username}:${this.appPassword}`,
-        'utf8',
-      ).toString('base64');
+      const encoded = Buffer.from(`${this.username}:${this.appPassword}`, 'utf8').toString(
+        'base64',
+      );
       headers['Authorization'] = `Basic ${encoded}`;
     }
 
     return headers;
   }
 
-  private async requestJson<T>(
-    endpoint: string,
-    init: RequestInit = {},
-  ): Promise<T> {
+  private async requestJson<T>(endpoint: string, init: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       ...this.buildHeaders('application/json'),
@@ -167,10 +161,7 @@ export class BitbucketClient {
         id: pr.id,
         title: pr.title ?? '',
         state: pr.state ?? state,
-        author:
-          pr.author?.user?.displayName ??
-          pr.author?.user?.name ??
-          'Unknown author',
+        author: pr.author?.user?.displayName ?? pr.author?.user?.name ?? 'Unknown author',
         sourceBranch: pr.fromRef?.displayId ?? '',
         destinationBranch: pr.toRef?.displayId ?? '',
         url: pr.links?.self?.[0]?.href ?? '',
@@ -206,8 +197,7 @@ export class BitbucketClient {
       id: pr.id,
       title: pr.title ?? '',
       state: pr.state ?? state,
-      author:
-        pr.author?.display_name ?? pr.author?.nickname ?? 'Unknown author',
+      author: pr.author?.display_name ?? pr.author?.nickname ?? 'Unknown author',
       sourceBranch: pr.source?.branch?.name ?? '',
       destinationBranch: pr.destination?.branch?.name ?? '',
       url: pr.links?.html?.href ?? '',
@@ -246,9 +236,7 @@ export class BitbucketClient {
     };
   }
 
-  async getComments(
-    params: GetCommentsParams,
-  ): Promise<PullRequestComment[]> {
+  async getComments(params: GetCommentsParams): Promise<PullRequestComment[]> {
     const pagelen = Math.min(Math.max(params.limit ?? 50, 1), 100);
 
     if (this.isServer) {
@@ -273,14 +261,9 @@ export class BitbucketClient {
         .filter((a) => a.action === 'COMMENTED' && a.comment)
         .map((a) => ({
           id: a.comment!.id,
-          author:
-            a.comment!.author?.displayName ??
-            a.comment!.author?.name ??
-            'Unknown',
+          author: a.comment!.author?.displayName ?? a.comment!.author?.name ?? 'Unknown',
           content: a.comment!.text ?? '',
-          createdOn: a.comment!.createdDate
-            ? new Date(a.comment!.createdDate).toISOString()
-            : '',
+          createdOn: a.comment!.createdDate ? new Date(a.comment!.createdDate).toISOString() : '',
           inlinePath: a.commentAnchor?.path ?? null,
           inlineToLine: a.commentAnchor?.line ?? null,
         }));

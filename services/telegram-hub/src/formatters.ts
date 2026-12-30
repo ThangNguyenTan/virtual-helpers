@@ -1,15 +1,8 @@
-import type {
-  AgentRun,
-  PendingAction,
-  TelemetrySummary,
-} from '@virtual-office/shared-types';
+import type { AgentRun, PendingAction, TelemetrySummary } from '@virtual-office/shared-types';
 import { InlineKeyboard } from 'grammy';
 
 export function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function truncate(text: string, maxLen: number): string {
@@ -19,10 +12,7 @@ function truncate(text: string, maxLen: number): string {
   return `${text.slice(0, maxLen - 3)}...`;
 }
 
-export function formatStatusReport(
-  summary: TelemetrySummary,
-  activeRuns: AgentRun[],
-): string {
+export function formatStatusReport(summary: TelemetrySummary, activeRuns: AgentRun[]): string {
   const lines: string[] = [
     `<b>🏢 AI Virtual Office — Status (${escapeHtml(summary.dateUtc)})</b>`,
     '',
@@ -104,9 +94,7 @@ export function formatDailyBriefing(
   if (pendingActions.length > 0) {
     lines.push('', '<b>Top Pending Approvals:</b>');
     for (const item of pendingActions.slice(0, 5)) {
-      lines.push(
-        `• <code>${escapeHtml(item.id)}</code> — ${escapeHtml(truncate(item.title, 70))}`,
-      );
+      lines.push(`• <code>${escapeHtml(item.id)}</code> — ${escapeHtml(truncate(item.title, 70))}`);
     }
     lines.push('', 'Run /pending to review and approve/reject.');
   }

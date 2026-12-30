@@ -19,16 +19,12 @@ function resolveWorkspace(
 ): string {
   const ws = explicit?.trim() || defaultWorkspace?.trim();
   if (!ws) {
-    throw new Error(
-      'Bitbucket workspace is required (pass workspace or set BITBUCKET_WORKSPACE).',
-    );
+    throw new Error('Bitbucket workspace is required (pass workspace or set BITBUCKET_WORKSPACE).');
   }
   return ws;
 }
 
-export function createBitbucketMcpServer(
-  options: BitbucketMcpServerOptions,
-): McpServer {
+export function createBitbucketMcpServer(options: BitbucketMcpServerOptions): McpServer {
   const { db, client, defaultWorkspace, approvalWebhookUrl } = options;
 
   const server = new McpServer({
@@ -43,9 +39,7 @@ export function createBitbucketMcpServer(
       inputSchema: {
         workspace: z.string().optional(),
         repoSlug: z.string().min(1),
-        state: z
-          .enum(['OPEN', 'MERGED', 'DECLINED', 'SUPERSEDED'])
-          .default('OPEN'),
+        state: z.enum(['OPEN', 'MERGED', 'DECLINED', 'SUPERSEDED']).default('OPEN'),
         limit: z.number().int().min(1).max(50).default(20),
       },
     },

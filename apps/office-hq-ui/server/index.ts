@@ -25,8 +25,7 @@ const staticDir = path.resolve(currentDir, '../dist');
 
 const server = createHqApiServer(db, {
   approvalWebhookUrl:
-    process.env.APPROVAL_WEBHOOK_URL?.trim() ||
-    `http://${host}:${port}/api/webhooks/approval`,
+    process.env.APPROVAL_WEBHOOK_URL?.trim() || `http://${host}:${port}/api/webhooks/approval`,
   staticDir,
   envFilePath,
 });
@@ -39,9 +38,7 @@ const extraPorts = (process.env.HQ_EXTRA_PORTS ?? '')
 const extraServers: http.Server[] = [];
 
 server.listen(port, host, () => {
-  console.log(
-    `[office-hq-api] listening on http://${host}:${port} (DB: ${db.dbPath})`,
-  );
+  console.log(`[office-hq-api] listening on http://${host}:${port} (DB: ${db.dbPath})`);
 
   for (const extraPort of extraPorts) {
     const extra = http.createServer((req, res) => {
@@ -53,9 +50,7 @@ server.listen(port, host, () => {
       );
     });
     extra.listen(extraPort, host, () => {
-      console.log(
-        `[office-hq-api] UI/API mirror listening on http://${host}:${extraPort}`,
-      );
+      console.log(`[office-hq-api] UI/API mirror listening on http://${host}:${extraPort}`);
     });
     extraServers.push(extra);
   }

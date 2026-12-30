@@ -4,6 +4,7 @@ dist-server/
 .env
 .env.local
 data/
+apps/office-hq-ui/data/
 *.db
 *.db-wal
 *.db-shm
@@ -13,3 +14,7 @@ coverage/
 *.log
 *.tsbuildinfo
 graphify-out/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

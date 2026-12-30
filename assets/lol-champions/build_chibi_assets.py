@@ -24,7 +24,7 @@ from typing import List, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path(r"C:\VirtualHelpers")
+ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "assets" / "lol-champions"
 CHIBI_DIR = OUT_DIR / "chibi-sheets"
 PORTRAIT_DIR = OUT_DIR / "portraits"

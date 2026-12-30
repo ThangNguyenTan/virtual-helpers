@@ -8,17 +8,48 @@ import type { VirtualOfficeDb } from '@virtual-office/shared-db';
 import {
   LOL_CHAMPION_IDS,
   LOL_CHAMPION_NAMES,
-  RUNETERRA_REGION_SLOTS,
   type LolChampionId,
+  RUNETERRA_REGION_SLOTS,
+  type RuneterraRegionId,
   type RuneterraRegionSlot,
   type VillageAgentStatus,
 } from '@virtual-office/shared-types';
-import { findWorkspaceRoot } from './env-store.js';
+import { findWorkspaceRoot, readEnvState } from './env-store.js';
 import { listRunningOpencodeSandboxes } from './opencode-sandbox-bridge.js';
 
 export { LOL_CHAMPION_IDS, LOL_CHAMPION_NAMES, type LolChampionId };
 
 const execFileAsync = promisify(execFile);
+
+const REGION_ID_SET = new Set<string>(RUNETERRA_REGION_SLOTS.map((r) => r.id));
+
+export function resolveAgyBin(): string {
+  const fromEnv = process.env.AGY_BIN?.trim();
+  if (fromEnv) return fromEnv;
+  if (process.platform === 'win32') {
+    const localBin = path.join(os.homedir(), 'AppData', 'Local', 'agy', 'bin', 'agy.exe');
+    if (fs.existsSync(localBin)) return localBin;
+  }
+  return 'agy';
+}
+
+export function parseRegionMapOverride(raw?: string): Partial<Record<RuneterraRegionId, string[]>> {
+  const result: Partial<Record<RuneterraRegionId, string[]>> = {};
+  if (!raw || !raw.trim()) return result;
+  for (const pair of raw.split(',')) {
+    const eq = pair.indexOf('=');
+    if (eq <= 0) continue;
+    const regionKey = pair.slice(0, eq).trim().toLowerCase();
+    const repoName = pair
+      .slice(eq + 1)
+      .trim()
+      .toLowerCase();
+    if (!REGION_ID_SET.has(regionKey) || !repoName) continue;
+    const rid = regionKey as RuneterraRegionId;
+    result[rid] = [...(result[rid] ?? []), repoName];
+  }
+  return result;
+}
 
 export interface AgyConversationSummary {
   id: string;
@@ -55,18 +86,30 @@ export interface RealAgentProfileDto {
   originalTitle?: string;
 }
 
-function resolveRegionSlot(workspaceDir: string | undefined, fallbackIdx: number): RuneterraRegionSlot {
-  const leaf = workspaceDir
-    ?.split(/[\\/]/)
-    .filter(Boolean)
-    .pop()
-    ?.toLowerCase();
+export function resolveRegionSlot(
+  workspaceDir: string | undefined,
+  fallbackIdx: number,
+  customMap?: Partial<Record<RuneterraRegionId, string[]>>,
+): RuneterraRegionSlot {
+  const leaf = workspaceDir?.split(/[\\/]/).filter(Boolean).pop()?.toLowerCase();
   if (leaf) {
-    const matched = RUNETERRA_REGION_SLOTS.find(
-      (r) =>
-        r.repo.toLowerCase() === leaf ||
-        r.aliases.some((alias) => leaf.includes(alias)),
-    );
+    if (customMap) {
+      for (const slot of RUNETERRA_REGION_SLOTS) {
+        const customAliases = customMap[slot.id];
+        if (customAliases?.some((alias) => leaf === alias || leaf.includes(alias))) {
+          return slot;
+        }
+      }
+    }
+    const tokens = leaf.split(/[^a-z0-9]+/).filter(Boolean);
+    const matched =
+      RUNETERRA_REGION_SLOTS.find(
+        (r) => r.repo.toLowerCase() === leaf || r.aliases.some((alias) => leaf === alias),
+      ) ??
+      RUNETERRA_REGION_SLOTS.find((r) => r.aliases.some((alias) => tokens.includes(alias))) ??
+      RUNETERRA_REGION_SLOTS.find((r) =>
+        r.aliases.some((alias) => alias.length >= 4 && leaf.includes(alias)),
+      );
     if (matched) return matched;
     let hash = 0;
     for (let i = 0; i < leaf.length; i++) {
@@ -85,12 +128,12 @@ export async function listRealAgyConversations(limit = 0): Promise<{
 }> {
   try {
     const { stdout } = await execFileAsync(
-      'agy',
+      resolveAgyBin(),
       ['conversations', 'list', '--limit', '0'],
       {
         timeout: 12000,
         maxBuffer: 4 * 1024 * 1024,
-        shell: process.platform === 'win32',
+        windowsHide: true,
       },
     );
 
@@ -174,10 +217,7 @@ export function assignUniqueChampions(
   // Pass 2a: Keep existing unique region-native savedSpriteId for stability
   for (const e of entries) {
     if (assigned.has(e.id) || !e.savedSpriteId) continue;
-    if (
-      e.regionChampions.includes(e.savedSpriteId) &&
-      (usage.get(e.savedSpriteId) ?? 0) === 0
-    ) {
+    if (e.regionChampions.includes(e.savedSpriteId) && (usage.get(e.savedSpriteId) ?? 0) === 0) {
       take(e.id, e.savedSpriteId);
     }
   }
@@ -194,9 +234,7 @@ export function assignUniqueChampions(
   for (const e of entries) {
     if (assigned.has(e.id)) continue;
 
-    const freeRegional = e.regionChampions.find(
-      (cid) => (usage.get(cid) ?? 0) === 0,
-    );
+    const freeRegional = e.regionChampions.find((cid) => (usage.get(cid) ?? 0) === 0);
     if (freeRegional) {
       take(e.id, freeRegional);
       continue;
@@ -217,14 +255,12 @@ export function assignUniqueChampions(
     }
 
     // > 10 sessions: pick least-used champion (preferring region-native)
-    let minCount = Infinity;
+    let minCount = Number.POSITIVE_INFINITY;
     for (const cid of LOL_CHAMPION_IDS) {
       const c = usage.get(cid) ?? 0;
       if (c < minCount) minCount = c;
     }
-    const balancedRegional = e.regionChampions.find(
-      (cid) => (usage.get(cid) ?? 0) === minCount,
-    );
+    const balancedRegional = e.regionChampions.find((cid) => (usage.get(cid) ?? 0) === minCount);
     if (balancedRegional) {
       take(e.id, balancedRegional);
       continue;
@@ -241,10 +277,11 @@ export function assignUniqueChampions(
   return assigned;
 }
 
-interface RosterResult {
+export interface RosterResult {
   agyAvailable: boolean;
   totalConversations: number;
   agents: RealAgentProfileDto[];
+  regionLabels: Record<RuneterraRegionId, string>;
   error?: string;
 }
 
@@ -264,7 +301,7 @@ export function invalidateRosterCache(dbPath?: string): void {
 
 export async function buildRealAgentRoster(
   db: VirtualOfficeDb,
-  _envFilePath?: string,
+  envFilePath?: string,
   options?: { force?: boolean },
 ): Promise<RosterResult> {
   const key = db.dbPath;
@@ -280,20 +317,27 @@ export async function buildRealAgentRoster(
     }
   }
 
-  const task = buildRealAgentRosterUncached(db).then((data) => {
-    rosterCacheByDb.set(key, { expiresAt: Date.now() + ROSTER_CACHE_TTL_MS, data });
-    return data;
-  }).finally(() => {
-    rosterInflightByDb.delete(key);
-  });
+  const task = buildRealAgentRosterUncached(db, envFilePath)
+    .then((data) => {
+      rosterCacheByDb.set(key, { expiresAt: Date.now() + ROSTER_CACHE_TTL_MS, data });
+      return data;
+    })
+    .finally(() => {
+      rosterInflightByDb.delete(key);
+    });
   rosterInflightByDb.set(key, task);
   return task;
 }
 
 async function buildRealAgentRosterUncached(
   db: VirtualOfficeDb,
+  envFilePath?: string,
 ): Promise<RosterResult> {
   db.village.seedDefaultsIfEmpty();
+  const rawRegionMap = envFilePath
+    ? readEnvState(envFilePath).values['VIRTUAL_OFFICE_REGION_MAP']
+    : process.env.VIRTUAL_OFFICE_REGION_MAP;
+  const customRegionMap = parseRegionMapOverride(rawRegionMap);
   const [agyRes, opencodeSessions] = await Promise.all([
     listRealAgyConversations(0),
     listRunningOpencodeSandboxes(),
@@ -338,12 +382,10 @@ async function buildRealAgentRosterUncached(
     const ring = Math.floor(slotIdx / region.spawns.length);
     const homeX = region.cx + dx + ring * 2;
     const homeY = region.cy + dy + ring;
-    const hasSavedPos =
-      typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
+    const hasSavedPos = typeof saved?.posX === 'number' && typeof saved?.posY === 'number';
     const isInsideRegion =
       hasSavedPos &&
-      ((saved!.posX - region.cx) / region.rx) ** 2 +
-        ((saved!.posY - region.cy) / region.ry) ** 2 <=
+      ((saved!.posX - region.cx) / region.rx) ** 2 + ((saved!.posY - region.cy) / region.ry) ** 2 <=
         0.92;
     return {
       homeX,
@@ -357,8 +399,7 @@ async function buildRealAgentRosterUncached(
     saved?: ReturnType<VirtualOfficeDb['village']['listAgents']>[number],
   ) => {
     const savedCustomName =
-      typeof saved?.metadata?.customName === 'string' &&
-      saved.metadata.customName.trim().length > 0
+      typeof saved?.metadata?.customName === 'string' && saved.metadata.customName.trim().length > 0
         ? saved.metadata.customName.trim()
         : undefined;
     const savedCustomSpriteId =
@@ -367,8 +408,7 @@ async function buildRealAgentRosterUncached(
         ? (saved.metadata.customSpriteId as LolChampionId)
         : undefined;
     const savedSpriteId =
-      typeof saved?.metadata?.spriteId === 'string' &&
-      LOL_CHAMPION_SET.has(saved.metadata.spriteId)
+      typeof saved?.metadata?.spriteId === 'string' && LOL_CHAMPION_SET.has(saved.metadata.spriteId)
         ? (saved.metadata.spriteId as LolChampionId)
         : undefined;
     return { savedCustomName, savedCustomSpriteId, savedSpriteId };
@@ -379,7 +419,7 @@ async function buildRealAgentRosterUncached(
     const saved = existingMap.get(id);
     const live = inspectAgyLiveStatus(conv.id, conv.modified, conv.size);
     const workspaceDir = resolveAgyWorkspaceDir(conv.id) ?? undefined;
-    const region = resolveRegionSlot(workspaceDir, idx);
+    const region = resolveRegionSlot(workspaceDir, idx, customRegionMap);
     const slotIdx = regionSlotCounts.get(region.id) ?? 0;
     regionSlotCounts.set(region.id, slotIdx + 1);
     const pos = computePos(region, slotIdx, saved);
@@ -407,7 +447,11 @@ async function buildRealAgentRosterUncached(
   opencodeSessions.forEach((sb, idx) => {
     const id = sb.conversationId;
     const saved = existingMap.get(id);
-    const region = resolveRegionSlot(sb.workspaceDir, agyRes.conversations.length + idx);
+    const region = resolveRegionSlot(
+      sb.workspaceDir,
+      agyRes.conversations.length + idx,
+      customRegionMap,
+    );
     const slotIdx = regionSlotCounts.get(region.id) ?? 0;
     regionSlotCounts.set(region.id, slotIdx + 1);
     const pos = computePos(region, slotIdx, saved);
@@ -442,8 +486,7 @@ async function buildRealAgentRosterUncached(
   );
 
   const roster: RealAgentProfileDto[] = drafts.map((d) => {
-    const activeSpriteId: LolChampionId =
-      championMap.get(d.id) ?? d.region.champions[0] ?? 'garen';
+    const activeSpriteId: LolChampionId = championMap.get(d.id) ?? d.region.champions[0] ?? 'garen';
     const championName = LOL_CHAMPION_NAMES[activeSpriteId];
 
     upsertAgentRow(db, {
@@ -513,10 +556,36 @@ async function buildRealAgentRosterUncached(
     return (b.modified ?? '').localeCompare(a.modified ?? '');
   });
 
+  const regionLabels = {} as Record<RuneterraRegionId, string>;
+  for (const slot of RUNETERRA_REGION_SLOTS) {
+    const override = customRegionMap[slot.id]?.[0];
+    if (override) {
+      regionLabels[slot.id] = override;
+      continue;
+    }
+    const counts = new Map<string, number>();
+    for (const a of roster) {
+      if (a.regionId !== slot.id || !a.workspaceDir) continue;
+      const leaf = a.workspaceDir.split(/[\\/]/).filter(Boolean).pop();
+      if (!leaf) continue;
+      counts.set(leaf, (counts.get(leaf) ?? 0) + 1);
+    }
+    let bestLeaf: string | null = null;
+    let bestCount = 0;
+    for (const [leaf, cnt] of counts.entries()) {
+      if (cnt > bestCount) {
+        bestLeaf = leaf;
+        bestCount = cnt;
+      }
+    }
+    regionLabels[slot.id] = bestLeaf ?? slot.repo;
+  }
+
   return {
     agyAvailable: agyRes.available,
     totalConversations: agyRes.totalCount + opencodeSessions.length,
     agents: roster,
+    regionLabels,
     error: agyRes.error,
   };
 }
@@ -597,21 +666,17 @@ export async function runRealAgyPrompt(options: {
   const timeoutMs = options.timeoutMs ?? 90000;
 
   const execAgy = async (convId?: string) => {
-    const args = [
-      '--output-format',
-      'text',
-      '--print-timeout',
-      '85s',
-    ];
+    const args = ['--output-format', 'text', '--print-timeout', '85s'];
     if (convId) {
       args.push('--resume', convId);
     }
     args.push('--print', options.prompt);
 
-    const { stdout, stderr } = await execFileAsync('agy', args, {
+    const { stdout, stderr } = await execFileAsync(resolveAgyBin(), args, {
       cwd,
       timeout: timeoutMs,
       maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true,
     });
     return {
       reply: stdout.trim(),
@@ -712,8 +777,7 @@ export interface AgyTranscriptResponse {
   };
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function unwrapJsonArg(val: unknown): string {
   if (typeof val !== 'string') {
@@ -766,13 +830,7 @@ function parseChecklistSteps(rawSteps: string | undefined): AgyChecklistStep[] {
   try {
     const parsed = JSON.parse(rawSteps) as unknown;
     if (!Array.isArray(parsed)) return [];
-    const validStatuses = new Set([
-      'pending',
-      'in_progress',
-      'done',
-      'skipped',
-      'failed',
-    ]);
+    const validStatuses = new Set(['pending', 'in_progress', 'done', 'skipped', 'failed']);
     return parsed
       .filter(
         (item): item is { title: string; status: string } =>
@@ -1031,8 +1089,7 @@ export function readAgyTranscript(
         }
 
         let toolOutput: string | undefined;
-        let toolStatus: AgyToolCallItem['status'] =
-          status === 'ERROR' ? 'ERROR' : 'DONE';
+        let toolStatus: AgyToolCallItem['status'] = status === 'ERROR' ? 'ERROR' : 'DONE';
         let outputStepIndex: number | undefined;
 
         const candidate = rawSteps[resultCursor];
@@ -1044,15 +1101,9 @@ export function readAgyTranscript(
           toolOutput = stripToolResultHeader(candidate.content ?? '');
           const candStatus = (candidate.status ?? 'DONE').toUpperCase();
           toolStatus =
-            candStatus === 'RUNNING'
-              ? 'RUNNING'
-              : candStatus === 'ERROR'
-                ? 'ERROR'
-                : 'DONE';
+            candStatus === 'RUNNING' ? 'RUNNING' : candStatus === 'ERROR' ? 'ERROR' : 'DONE';
           outputStepIndex =
-            typeof candidate.step_index === 'number'
-              ? candidate.step_index
-              : resultCursor;
+            typeof candidate.step_index === 'number' ? candidate.step_index : resultCursor;
           resultCursor += 1;
         }
 
@@ -1131,10 +1182,7 @@ export function readAgyTranscript(
   };
 }
 
-function isStepActivelyRunning(
-  lastStep: RawTranscriptStep | undefined,
-  ageSec: number,
-): boolean {
+function isStepActivelyRunning(lastStep: RawTranscriptStep | undefined, ageSec: number): boolean {
   if (!lastStep) return false;
   const status = (lastStep.status ?? '').toUpperCase();
   if (status === 'RUNNING') return true;
@@ -1296,8 +1344,7 @@ export function inspectAgyLiveStatus(
     }
 
     const activelyRunning =
-      isStepActivelyRunning(last, ageSec) ||
-      (Boolean(inProgressStepTitle) && ageSec < 120);
+      isStepActivelyRunning(last, ageSec) || (Boolean(inProgressStepTitle) && ageSec < 120);
 
     if (activelyRunning) {
       const ticket = inProgressStepTitle
@@ -1326,10 +1373,7 @@ export function resolveAgyWorkspaceDir(conversationId: string): string | null {
   try {
     const lastPath = path.join(cacheDir, 'last_conversations.json');
     if (fs.existsSync(lastPath)) {
-      const raw = JSON.parse(fs.readFileSync(lastPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
+      const raw = JSON.parse(fs.readFileSync(lastPath, 'utf8')) as Record<string, unknown>;
       for (const [dirPath, cid] of Object.entries(raw)) {
         if (
           typeof cid === 'string' &&
@@ -1349,10 +1393,7 @@ export function resolveAgyWorkspaceDir(conversationId: string): string | null {
     const metaPath = path.join(cacheDir, 'conversation_metadata.json');
     if (fs.existsSync(metaPath)) {
       const raw = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as {
-        conversations?: Record<
-          string,
-          { summary?: { WorkspaceURIs?: string[] } }
-        >;
+        conversations?: Record<string, { summary?: { WorkspaceURIs?: string[] } }>;
       };
       const entry = raw.conversations?.[conversationId];
       const uri = entry?.summary?.WorkspaceURIs?.[0];
@@ -1392,10 +1433,7 @@ interface ActiveTurnEntry {
 }
 
 const activeTurns = new Map<string, ActiveTurnEntry>();
-const turnListeners = new Map<
-  string,
-  Set<(turn: AgyActiveTurnState) => void>
->();
+const turnListeners = new Map<string, Set<(turn: AgyActiveTurnState) => void>>();
 
 function emitTurnState(conversationId: string, state: AgyActiveTurnState): void {
   const listeners = turnListeners.get(conversationId);
@@ -1409,9 +1447,7 @@ function emitTurnState(conversationId: string, state: AgyActiveTurnState): void 
   }
 }
 
-export function getActiveAgyTurn(
-  conversationId: string,
-): AgyActiveTurnState | null {
+export function getActiveAgyTurn(conversationId: string): AgyActiveTurnState | null {
   return activeTurns.get(conversationId)?.state ?? null;
 }
 
@@ -1466,7 +1502,7 @@ export function startAgyConversationTurn(options: {
     prompt,
   ];
 
-  const child = spawn('agy', args, {
+  const child = spawn(resolveAgyBin(), args, {
     cwd: workspaceDir,
     windowsHide: true,
   });
@@ -1528,10 +1564,7 @@ export function startAgyConversationTurn(options: {
     cur.state.running = false;
     cur.state.exitCode = code;
     if (code !== 0 && code !== null && !cur.state.error) {
-      cur.state.error =
-        stdoutErrBuf.trim() ||
-        stderrBuf.trim() ||
-        `AGY exited with code ${code}`;
+      cur.state.error = stdoutErrBuf.trim() || stderrBuf.trim() || `AGY exited with code ${code}`;
     }
     emitTurnState(conversationId, { ...cur.state });
   });
@@ -1553,10 +1586,7 @@ export function cancelAgyConversationTurn(conversationId: string): boolean {
   return true;
 }
 
-export function watchAgyTranscript(
-  conversationId: string,
-  onChange: () => void,
-): () => void {
+export function watchAgyTranscript(conversationId: string, onChange: () => void): () => void {
   if (!UUID_RE.test(conversationId)) {
     return () => {};
   }

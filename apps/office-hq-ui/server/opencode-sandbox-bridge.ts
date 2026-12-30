@@ -216,16 +216,11 @@ function formatClock(ms: number): string {
   return `${hh}:${mm}`;
 }
 
-function summarizeOpencodeTool(
-  toolName: string,
-  state: Record<string, unknown>,
-): string {
+function summarizeOpencodeTool(toolName: string, state: Record<string, unknown>): string {
   const title = typeof state.title === 'string' ? state.title.trim() : '';
   if (title) return title.length > 72 ? `${title.slice(0, 72)}...` : title;
   const input =
-    state.input && typeof state.input === 'object'
-      ? (state.input as Record<string, unknown>)
-      : {};
+    state.input && typeof state.input === 'object' ? (state.input as Record<string, unknown>) : {};
   const cmd = typeof input.command === 'string' ? input.command.trim() : '';
   if (cmd) return cmd.length > 72 ? `${cmd.slice(0, 72)}...` : cmd;
   const fp = typeof input.filePath === 'string' ? input.filePath.trim() : '';
@@ -255,10 +250,7 @@ export function deriveOpencodeLiveStatus(
     lastMsg?.timeUpdated ?? 0,
     lastPart?.timeUpdated ?? 0,
   );
-  const ageSec =
-    latestActivityMs > 0
-      ? Math.max(0, (raw.nowMs - latestActivityMs) / 1000)
-      : 9999;
+  const ageSec = latestActivityMs > 0 ? Math.max(0, (raw.nowMs - latestActivityMs) / 1000) : 9999;
 
   const idleClock = formatClock(latestActivityMs) || 'live';
   const defaultIdle = {
@@ -303,8 +295,7 @@ export function deriveOpencodeLiveStatus(
         ? String((d.state as Record<string, unknown>).status ?? '')
         : '';
     return (
-      (tool === 'question' || tool === 'ask_question') &&
-      (st === 'pending' || st === 'running')
+      (tool === 'question' || tool === 'ask_question') && (st === 'pending' || st === 'running')
     );
   });
   if (activeQuestionPart) {
@@ -337,8 +328,7 @@ export function deriveOpencodeLiveStatus(
     Boolean(runningToolPart) ||
     (lastRole === 'assistant' && !hasCompleted && ageSec < 180) ||
     (lastRole === 'user' && ageSec < 120) ||
-    ((lastPartType === 'step-start' || lastPartType === 'reasoning') &&
-      ageSec < 120);
+    ((lastPartType === 'step-start' || lastPartType === 'reasoning') && ageSec < 120);
 
   if (isWorking) {
     const inProgressTodo = raw.todos.find((t) => t.status === 'in_progress');
@@ -361,9 +351,7 @@ export function deriveOpencodeLiveStatus(
         isRunning: true,
       };
     }
-    const latestToolPart = [...raw.parts]
-      .reverse()
-      .find((p) => p.data?.type === 'tool');
+    const latestToolPart = [...raw.parts].reverse().find((p) => p.data?.type === 'tool');
     if (latestToolPart) {
       const toolName = String(latestToolPart.data.tool ?? 'tool');
       const st =
@@ -470,9 +458,7 @@ export function parseOpencodeTranscriptPayload(
     const data = msg.data ?? {};
     const role = String(data.role ?? '');
     const msgParts = partsByMsg.get(msg.id) ?? [];
-    const createdAt = msg.timeCreated
-      ? new Date(msg.timeCreated).toISOString()
-      : '';
+    const createdAt = msg.timeCreated ? new Date(msg.timeCreated).toISOString() : '';
 
     const textChunks: string[] = [];
     const fileRefs: string[] = [];
@@ -487,11 +473,7 @@ export function parseOpencodeTranscriptPayload(
         textChunks.push(pd.text.trim());
       } else if (ptype === 'file' && typeof pd.filename === 'string') {
         fileRefs.push(pd.filename);
-      } else if (
-        ptype === 'reasoning' &&
-        typeof pd.text === 'string' &&
-        pd.text.trim()
-      ) {
+      } else if (ptype === 'reasoning' && typeof pd.text === 'string' && pd.text.trim()) {
         reasoningChunks.push(pd.text.trim());
       } else if (ptype === 'patch' && Array.isArray(pd.files)) {
         for (const f of pd.files) {
@@ -502,25 +484,17 @@ export function parseOpencodeTranscriptPayload(
       } else if (ptype === 'tool') {
         const toolName = String(pd.tool ?? 'tool');
         const st =
-          pd.state && typeof pd.state === 'object'
-            ? (pd.state as Record<string, unknown>)
-            : {};
+          pd.state && typeof pd.state === 'object' ? (pd.state as Record<string, unknown>) : {};
         const stStatus = String(st.status ?? 'completed');
         const args: Record<string, string> = {};
         if (st.input && typeof st.input === 'object') {
-          for (const [k, v] of Object.entries(
-            st.input as Record<string, unknown>,
-          )) {
+          for (const [k, v] of Object.entries(st.input as Record<string, unknown>)) {
             const str = typeof v === 'string' ? v : JSON.stringify(v);
             args[k] = str.length > 800 ? `${str.slice(0, 800)}...` : str;
           }
         }
         const rawOut =
-          typeof st.output === 'string'
-            ? st.output
-            : typeof st.error === 'string'
-              ? st.error
-              : '';
+          typeof st.output === 'string' ? st.output : typeof st.error === 'string' ? st.error : '';
         const output =
           rawOut.length > 4000
             ? `${rawOut.slice(0, 4000)}\n\n... [truncated, ${rawOut.length.toLocaleString('en-US')} chars total]`
@@ -578,8 +552,7 @@ export function parseOpencodeTranscriptPayload(
         tokens.cache && typeof tokens.cache === 'object'
           ? (tokens.cache as Record<string, unknown>)
           : {};
-      const cacheRead =
-        typeof cacheObj.read === 'number' ? cacheObj.read : 0;
+      const cacheRead = typeof cacheObj.read === 'number' ? cacheObj.read : 0;
 
       totalInputTokens += inTok;
       totalOutputTokens += outTok;
@@ -615,9 +588,7 @@ export function parseOpencodeTranscriptPayload(
 
   const liveStatus = deriveOpencodeLiveStatus(raw, sandboxName);
   const sliced =
-    limit > 0 && entries.length > limit
-      ? entries.slice(entries.length - limit)
-      : entries;
+    limit > 0 && entries.length > limit ? entries.slice(entries.length - limit) : entries;
 
   return {
     conversationId,
@@ -668,9 +639,7 @@ async function execSbxPython(
   return stdout.trim();
 }
 
-export async function listRunningOpencodeSandboxes(): Promise<
-  OpencodeSandboxSummary[]
-> {
+export async function listRunningOpencodeSandboxes(): Promise<OpencodeSandboxSummary[]> {
   const now = Date.now();
   if (rosterCache && now < rosterCache.expiresAt) {
     return rosterCache.data;
@@ -689,10 +658,7 @@ export async function listRunningOpencodeSandboxes(): Promise<
       });
       const parsed = JSON.parse(stdout) as SbxLsJson;
       const running = (parsed.sandboxes ?? []).filter(
-        (s) =>
-          s.status === 'running' &&
-          typeof s.name === 'string' &&
-          SANDBOX_NAME_RE.test(s.name),
+        (s) => s.status === 'running' && typeof s.name === 'string' && SANDBOX_NAME_RE.test(s.name),
       );
 
       const results = await Promise.all(
@@ -703,12 +669,7 @@ export async function listRunningOpencodeSandboxes(): Promise<
             sandboxWorkspaceCache.set(sandboxName, workspaceDir);
           }
           try {
-            const rawJson = await execSbxPython(
-              sandboxName,
-              SUMMARY_B64,
-              [],
-              9000,
-            );
+            const rawJson = await execSbxPython(sandboxName, SUMMARY_B64, [], 9000);
             const rawDb = JSON.parse(rawJson) as OpencodeRawDbPayload;
             if (!rawDb.session) return null;
             const sessionId = rawDb.session.id;
@@ -731,9 +692,7 @@ export async function listRunningOpencodeSandboxes(): Promise<
         }),
       );
 
-      const clean = results.filter(
-        (r): r is OpencodeSandboxSummary => r !== null,
-      );
+      const clean = results.filter((r): r is OpencodeSandboxSummary => r !== null);
       rosterCache = { expiresAt: Date.now() + 3500, data: clean };
       return clean;
     } catch {
@@ -781,12 +740,7 @@ export async function readOpencodeSandboxTranscript(
     if (!workspaceDir && rawDb.session?.directory) {
       workspaceDir = rawDb.session.directory;
     }
-    return parseOpencodeTranscriptPayload(
-      conversationId,
-      workspaceDir,
-      rawDb,
-      limit,
-    );
+    return parseOpencodeTranscriptPayload(conversationId, workspaceDir, rawDb, limit);
   } catch {
     return {
       conversationId,
@@ -821,12 +775,7 @@ export function watchOpencodeSandboxTranscript(
     if (disposed || polling) return;
     polling = true;
     try {
-      const sig = await execSbxPython(
-        parsed.sandboxName,
-        SIGNATURE_B64,
-        [parsed.sessionId],
-        4000,
-      );
+      const sig = await execSbxPython(parsed.sandboxName, SIGNATURE_B64, [parsed.sessionId], 4000);
       if (!disposed && sig && sig !== lastSig) {
         const hadPrev = lastSig !== '';
         lastSig = sig;
@@ -853,15 +802,9 @@ interface ActiveOpencodeTurnEntry {
 }
 
 const activeOpencodeTurns = new Map<string, ActiveOpencodeTurnEntry>();
-const opencodeTurnListeners = new Map<
-  string,
-  Set<(turn: AgyActiveTurnState) => void>
->();
+const opencodeTurnListeners = new Map<string, Set<(turn: AgyActiveTurnState) => void>>();
 
-function emitOpencodeTurnState(
-  conversationId: string,
-  state: AgyActiveTurnState,
-): void {
+function emitOpencodeTurnState(conversationId: string, state: AgyActiveTurnState): void {
   const listeners = opencodeTurnListeners.get(conversationId);
   if (!listeners) return;
   for (const fn of listeners) {
@@ -873,9 +816,7 @@ function emitOpencodeTurnState(
   }
 }
 
-export function getActiveOpencodeTurn(
-  conversationId: string,
-): AgyActiveTurnState | null {
+export function getActiveOpencodeTurn(conversationId: string): AgyActiveTurnState | null {
   return activeOpencodeTurns.get(conversationId)?.state ?? null;
 }
 
@@ -940,8 +881,7 @@ export function startOpencodeSandboxTurn(options: {
     { windowsHide: true },
   );
 
-  const workspaceDir =
-    sandboxWorkspaceCache.get(parsed.sandboxName) ?? parsed.sandboxName;
+  const workspaceDir = sandboxWorkspaceCache.get(parsed.sandboxName) ?? parsed.sandboxName;
   const state: AgyActiveTurnState = {
     runId: randomUUID(),
     conversationId: options.conversationId,
@@ -976,8 +916,7 @@ export function startOpencodeSandboxTurn(options: {
     cur.state.running = false;
     cur.state.exitCode = code;
     if (code !== 0 && code !== null && !cur.state.error) {
-      cur.state.error =
-        stderrBuf.trim() || `OpenCode exited with code ${code}`;
+      cur.state.error = stderrBuf.trim() || `OpenCode exited with code ${code}`;
     }
     emitOpencodeTurnState(options.conversationId, { ...cur.state });
   });

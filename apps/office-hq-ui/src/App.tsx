@@ -1,12 +1,11 @@
-import { type HqView, useHqStore } from './store/hqStore.js';
 import { StatusBanner } from '@virtual-office/ui-kit';
 import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import {
   Component,
   type ErrorInfo,
-  lazy,
   type ReactNode,
   Suspense,
+  lazy,
   useEffect,
   useState,
 } from 'react';
@@ -15,10 +14,11 @@ import { AgentDeckSidebar } from './components/AgentDeckSidebar.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { HeaderBar } from './components/HeaderBar.js';
 import { ToastStack } from './components/ToastStack.js';
+import { type HqView, useHqStore } from './store/hqStore.js';
 
-const StardewVillageCanvas = lazy(() =>
-  import('./features/office/StardewVillageCanvas.js').then((m) => ({
-    default: m.StardewVillageCanvas,
+const SummonersRiftCanvas = lazy(() =>
+  import('./features/office/SummonersRiftCanvas.js').then((m) => ({
+    default: m.SummonersRiftCanvas,
   })),
 );
 const EnvSettingsView = lazy(() =>
@@ -32,12 +32,12 @@ function ViewFallback({ fullPage = false }: { fullPage?: boolean }) {
     <div
       className={
         fullPage
-          ? 'flex h-[calc(100vh-56px)] w-full items-center justify-center bg-[#0b1b32]'
+          ? 'flex h-full w-full items-center justify-center bg-[var(--vo-bg)]'
           : 'flex items-center justify-center py-20'
       }
     >
-      <div className="vo-hud-glass vo-shadow-pill inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-[#f9fafb]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#56eaff]" />
+      <div className="vo-shadow-pill inline-flex items-center gap-2 rounded-lg border border-[var(--vo-border)] bg-[var(--vo-surface)] px-4 py-2 text-xs font-medium text-[var(--vo-ink)]">
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--vo-brand)]" />
         Loading workspace
       </div>
     </div>
@@ -67,16 +67,16 @@ class ViewErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="vo-hud-glass vo-shadow-float mx-auto my-12 max-w-lg rounded-xl p-6">
+        <div className="vo-shadow-float mx-auto my-12 max-w-lg rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#813232] text-[#ffc1b3]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--vo-danger-soft)] text-[var(--vo-danger)]">
               <AlertTriangle className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <h2 className="vo-display text-base font-bold text-[#f9fafb]">
+              <h2 className="vo-display text-base font-bold text-[var(--vo-ink)]">
                 Unable to render view
               </h2>
-              <p className="break-words text-sm text-[#d4deed]">
+              <p className="break-words text-sm text-[var(--vo-ink-secondary)]">
                 {this.state.error.message || 'An unexpected runtime error occurred.'}
               </p>
               <button
@@ -241,10 +241,7 @@ export function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-      />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ToastStack />
 
       {shortcutsOpen ? (
@@ -286,7 +283,7 @@ export function App() {
                   className="flex items-center justify-between gap-3 rounded-lg bg-[var(--vo-surface-inset)] px-3 py-2"
                 >
                   <span className="text-[var(--vo-ink-secondary)]">{desc}</span>
-                  <kbd className="shrink-0 rounded bg-[#4156f6]/18 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#4156f6] dark:text-[#56eaff]">
+                  <kbd className="shrink-0 rounded bg-[var(--vo-brand-soft)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--vo-brand)]">
                     {keys}
                   </kbd>
                 </div>
@@ -311,7 +308,7 @@ export function App() {
               ) : null}
               <ViewErrorBoundary viewKey={activeView}>
                 <Suspense fallback={<ViewFallback fullPage />}>
-                  <StardewVillageCanvas />
+                  <SummonersRiftCanvas />
                 </Suspense>
               </ViewErrorBoundary>
             </div>

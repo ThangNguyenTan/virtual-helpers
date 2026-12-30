@@ -1,13 +1,3 @@
-import {
-  type AgyChecklistStepDto,
-  type AgyToolCallDto,
-  type AgyTranscriptDto,
-  type AgyTranscriptEntryDto,
-  CHAMPION_ASSET_VERSION,
-  LOL_CHAMPIONS,
-  type WorkspaceGitDiffDto,
-  useHqStore,
-} from '../store/hqStore.js';
 import { CodeDiffView, MarkdownContent } from '@virtual-office/ui-kit';
 import {
   AlertCircle,
@@ -38,7 +28,25 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  type AgyChecklistStepDto,
+  type AgyToolCallDto,
+  type AgyTranscriptDto,
+  type AgyTranscriptEntryDto,
+  CHAMPION_ASSET_VERSION,
+  LOL_CHAMPIONS,
+  type WorkspaceGitDiffDto,
+  useHqStore,
+} from '../store/hqStore.js';
 
 const EMPTY_ENTRIES: AgyTranscriptEntryDto[] = [];
 
@@ -47,8 +55,14 @@ const QUICK_DEV_PROMPTS: ReadonlyArray<{ label: string; prompt: string }> = [
   { label: '/diff', prompt: 'Inspect current git diff for bugs or edge cases' },
   { label: '/tests', prompt: 'Run typecheck and tests and report any failures' },
   { label: '/fix', prompt: 'Investigate and fix the most recent error or failing test' },
-  { label: '/review', prompt: 'Review the current implementation for simplification opportunities' },
-  { label: '/commit', prompt: 'Prepare a clean commit message following repo conventions and commit staged changes' },
+  {
+    label: '/review',
+    prompt: 'Review the current implementation for simplification opportunities',
+  },
+  {
+    label: '/commit',
+    prompt: 'Prepare a clean commit message following repo conventions and commit staged changes',
+  },
 ];
 
 function formatCompactTokens(n: number): string {
@@ -65,47 +79,50 @@ function formatTime(iso: string): string {
 
 function ToolIcon({ name }: { name: string }) {
   if (name === 'run_command' || name === 'manage_task' || name === 'bash') {
-    return <Terminal className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+    return <Terminal className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
   }
   if (name === 'read_file' || name === 'read' || name === 'glob' || name === 'grep') {
-    return <FileText className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+    return <FileText className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
   }
-  if (name === 'edit_file' || name === 'write_file' || name === 'edit' || name === 'write' || name === 'patch') {
-    return <Pencil className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+  if (
+    name === 'edit_file' ||
+    name === 'write_file' ||
+    name === 'edit' ||
+    name === 'write' ||
+    name === 'patch'
+  ) {
+    return <Pencil className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
   }
   if (name === 'update_steps' || name === 'todowrite') {
-    return <ListChecks className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+    return <ListChecks className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
   }
   if (name === 'search_web' || name === 'webfetch' || name === 'websearch') {
-    return <Globe className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+    return <Globe className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
   }
-  return <Wrench className="h-4 w-4 shrink-0 stroke-[1.5] text-[#737373]" />;
+  return <Wrench className="h-4 w-4 shrink-0 stroke-[1.5] text-[var(--vo-ink-muted)]" />;
 }
 
 function ChecklistView({ steps }: { steps: AgyChecklistStepDto[] }) {
   return (
     <div className="space-y-1">
       {steps.map((s, idx) => (
-        <div
-          key={`${idx}-${s.title}`}
-          className="flex items-center gap-2 text-[11px] leading-snug"
-        >
+        <div key={`${idx}-${s.title}`} className="flex items-center gap-2 text-[11px] leading-snug">
           {s.status === 'done' ? (
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1AAE39]" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--vo-success)]" />
           ) : s.status === 'in_progress' ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#0075DE]" />
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--vo-brand)]" />
           ) : s.status === 'failed' ? (
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C13515]" />
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--vo-danger)]" />
           ) : (
-            <Circle className="h-3.5 w-3.5 shrink-0 text-[#A39E98]" />
+            <Circle className="h-3.5 w-3.5 shrink-0 text-[var(--vo-ink-faint)]" />
           )}
           <span
             className={
               s.status === 'done'
-                ? 'text-[#615D59] line-through'
+                ? 'text-[var(--vo-ink-muted)] line-through'
                 : s.status === 'in_progress'
-                  ? 'font-semibold text-[#191919]'
-                  : 'text-[#31302E]'
+                  ? 'font-semibold text-[var(--vo-ink)]'
+                  : 'text-[var(--vo-ink-secondary)]'
             }
           >
             {s.title}
@@ -118,54 +135,48 @@ function ChecklistView({ steps }: { steps: AgyChecklistStepDto[] }) {
 
 function ToolCallCard({ call }: { call: AgyToolCallDto }) {
   const [open, setOpen] = useState(false);
-  const argEntries = Object.entries(call.args).filter(
-    ([, val]) => val !== undefined && val !== '',
-  );
+  const argEntries = Object.entries(call.args).filter(([, val]) => val !== undefined && val !== '');
   const hasDetails = Boolean(call.output) || argEntries.length > 0;
 
   return (
-    <div className="overflow-hidden rounded-lg bg-[#F4F4F5]">
+    <div className="overflow-hidden rounded-lg border border-[var(--vo-border)] bg-[var(--vo-surface-inset)]">
       <button
         type="button"
         onClick={() => hasDetails && setOpen((v) => !v)}
         disabled={!hasDetails}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-150 hover:bg-black/[0.04] disabled:cursor-default"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors duration-150 hover:bg-[var(--vo-control-hover)] disabled:cursor-default"
       >
         <div className="flex min-w-0 items-center gap-2">
           <ToolIcon name={call.name} />
-          <span className="shrink-0 font-mono font-medium text-[#171717]">
-            {call.name}
-          </span>
-          <span className="truncate font-mono text-[#737373]">
-            {call.summary}
-          </span>
+          <span className="shrink-0 font-mono font-medium text-[var(--vo-ink)]">{call.name}</span>
+          <span className="truncate font-mono text-[var(--vo-ink-muted)]">{call.summary}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {call.status === 'RUNNING' ? (
-            <Loader2 className="h-3 w-3 animate-spin text-[#0075DE]" />
+            <Loader2 className="h-3 w-3 animate-spin text-[var(--vo-brand)]" />
           ) : call.status === 'ERROR' ? (
-            <span className="h-2 w-2 rounded-full bg-[#C13515]" title="Error" />
+            <span className="h-2 w-2 rounded-full bg-[var(--vo-danger)]" title="Error" />
           ) : (
-            <span className="h-2 w-2 rounded-full bg-[#1AAE39]" title="Done" />
+            <span className="h-2 w-2 rounded-full bg-[var(--vo-success)]" title="Done" />
           )}
           {hasDetails ? (
             open ? (
-              <ChevronDown className="h-3.5 w-3.5 text-[#615D59]" />
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--vo-ink-muted)]" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-[#615D59]" />
+              <ChevronRight className="h-3.5 w-3.5 text-[var(--vo-ink-muted)]" />
             )
           ) : null}
         </div>
       </button>
 
       {open && hasDetails ? (
-        <div className="space-y-2 bg-black/[0.03] px-3 py-2.5 text-[11px]">
+        <div className="space-y-2 border-t border-[var(--vo-border)] bg-[var(--vo-surface-muted)] px-3 py-2.5 text-[11px]">
           {argEntries.length > 0 ? (
             <div className="space-y-1">
               {argEntries.map(([k, v]) => (
                 <div key={k} className="font-mono leading-relaxed">
-                  <span className="font-semibold text-[#615D59]">{k}: </span>
-                  <span className="break-all whitespace-pre-wrap text-[#191919]">
+                  <span className="font-semibold text-[var(--vo-ink-muted)]">{k}: </span>
+                  <span className="break-all whitespace-pre-wrap text-[var(--vo-ink)]">
                     {v.length > 600 ? `${v.slice(0, 600)}...` : v}
                   </span>
                 </div>
@@ -173,7 +184,7 @@ function ToolCallCard({ call }: { call: AgyToolCallDto }) {
             </div>
           ) : null}
           {call.output ? (
-            <pre className="max-h-64 overflow-auto rounded-lg bg-[#191919] p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[#F6F5F4]">
+            <pre className="max-h-64 overflow-auto rounded-lg border border-[var(--vo-border)] bg-[var(--vo-code-bg)] p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--vo-code-ink)]">
               {call.output}
             </pre>
           ) : null}
@@ -187,24 +198,20 @@ function ThinkingBlock({ thinking }: { thinking: string }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="overflow-hidden rounded-xl bg-[#EFEDE8]">
+    <div className="overflow-hidden rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface-muted)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] font-medium text-[#615D59] transition hover:bg-black/[0.04] hover:text-[#191919]"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] font-medium text-[var(--vo-ink-muted)] transition hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)]"
       >
         <span className="inline-flex items-center gap-1.5">
-          <Brain className="h-3.5 w-3.5 text-[#615D59]" />
+          <Brain className="h-3.5 w-3.5 text-[var(--vo-ink-muted)]" />
           <span>Thinking · {thinking.length.toLocaleString('en-US')} chars</span>
         </span>
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5" />
-        )}
+        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
       </button>
       {open ? (
-        <div className="px-3 pb-2.5 text-[11px] leading-relaxed whitespace-pre-wrap text-[#31302E]">
+        <div className="px-3 pb-2.5 text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--vo-ink-secondary)]">
           {thinking}
         </div>
       ) : null}
@@ -217,15 +224,13 @@ function SystemEventRow({ entry }: { entry: AgyTranscriptEntryDto }) {
 
   if (entry.kind === 'error') {
     return (
-      <div className="rounded-xl bg-[#FFF1F2] px-3 py-2 text-xs text-[#C13515]">
+      <div className="rounded-xl border border-[var(--vo-danger)]/40 bg-[var(--vo-danger-soft)] px-3 py-2 text-xs text-[var(--vo-danger)]">
         <div className="flex items-center justify-between gap-2 font-semibold">
           <span className="inline-flex items-center gap-1.5">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             Step {entry.stepIndex} Error
           </span>
-          <span className="font-mono text-[10px]">
-            {formatTime(entry.createdAt)}
-          </span>
+          <span className="font-mono text-[10px]">{formatTime(entry.createdAt)}</span>
         </div>
         <p className="mt-1 whitespace-pre-wrap">{entry.content}</p>
       </div>
@@ -233,26 +238,22 @@ function SystemEventRow({ entry }: { entry: AgyTranscriptEntryDto }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-black/[0.04]">
+    <div className="overflow-hidden rounded-lg bg-[var(--vo-control-bg)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] text-[#615D59] hover:text-[#191919]"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]"
       >
         <span className="truncate font-mono">
           {entry.systemLabel ?? 'System event'} · #{entry.stepIndex}
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px]">
           {formatTime(entry.createdAt)}
-          {open ? (
-            <ChevronDown className="h-3 w-3" />
-          ) : (
-            <ChevronRight className="h-3 w-3" />
-          )}
+          {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         </span>
       </button>
       {open ? (
-        <pre className="max-h-52 overflow-auto px-2.5 pb-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-[#31302E]">
+        <pre className="max-h-52 overflow-auto px-2.5 pb-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-[var(--vo-ink-secondary)]">
           {entry.content}
         </pre>
       ) : null}
@@ -307,11 +308,7 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
     );
   }
 
-  if (
-    entry.kind === 'system' ||
-    entry.kind === 'checkpoint' ||
-    entry.kind === 'error'
-  ) {
+  if (entry.kind === 'system' || entry.kind === 'checkpoint' || entry.kind === 'error') {
     if (!showToolsAndThinking && entry.kind !== 'error') {
       return null;
     }
@@ -321,17 +318,14 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
   const hasTools = Boolean(entry.toolCalls && entry.toolCalls.length > 0);
   const hasThinking = Boolean(entry.thinking);
   const hasContent = Boolean(entry.content);
-  if (
-    !hasContent &&
-    (!showToolsAndThinking || (!hasTools && !hasThinking))
-  ) {
+  if (!hasContent && (!showToolsAndThinking || (!hasTools && !hasThinking))) {
     return null;
   }
 
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] text-[#737373]">
-        <Terminal className="h-3.5 w-3.5 stroke-[1.5] text-[#737373]" />
+      <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] text-[var(--vo-ink-muted)]">
+        <Terminal className="h-3.5 w-3.5 stroke-[1.5] text-[var(--vo-ink-muted)]" />
         <span>{entry.model ?? 'agy'}</span>
         <span>·</span>
         <span>#{entry.stepIndex}</span>
@@ -345,9 +339,7 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
         <span>{formatTime(entry.createdAt)}</span>
       </div>
 
-      {showToolsAndThinking && entry.thinking ? (
-        <ThinkingBlock thinking={entry.thinking} />
-      ) : null}
+      {showToolsAndThinking && entry.thinking ? <ThinkingBlock thinking={entry.thinking} /> : null}
 
       {showToolsAndThinking && entry.toolCalls && entry.toolCalls.length > 0 ? (
         <div className="space-y-1.5">
@@ -358,13 +350,13 @@ const TranscriptEntryRow = memo(function TranscriptEntryRow({
       ) : null}
 
       {showToolsAndThinking && entry.checklist && entry.checklist.length > 0 ? (
-        <div className="rounded-xl bg-white p-3">
+        <div className="rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-3">
           <ChecklistView steps={entry.checklist} />
         </div>
       ) : null}
 
       {entry.content ? (
-        <div className="vo-shadow-card group relative rounded-2xl rounded-bl-sm bg-white px-4 py-3 text-xs text-[#191919]">
+        <div className="vo-shadow-card group relative rounded-2xl rounded-bl-sm border border-[var(--vo-border)] bg-[var(--vo-surface)] px-4 py-3 text-xs text-[var(--vo-ink)]">
           <button
             type="button"
             onClick={() => onCopy(entry.content)}
@@ -430,13 +422,12 @@ export function AgentChatSidebar() {
   const pinnedToBottomRef = useRef(true);
   const programmaticScrollRef = useRef(false);
 
-  const agent =
-    realAgents.find((a) => a.id === selectedVillageAgentId) ?? null;
+  const agent = realAgents.find((a) => a.id === selectedVillageAgentId) ?? null;
   const convId = agent?.conversationId;
   const transcript = convId ? agyTranscripts[convId] : undefined;
-  const activeTurn = convId ? agyActiveTurns[convId] ?? null : null;
-  const pendingPrompt = convId ? agyPendingPrompts[convId] ?? null : null;
-  const currentLimit = convId ? agyTranscriptLimits[convId] ?? 40 : 40;
+  const activeTurn = convId ? (agyActiveTurns[convId] ?? null) : null;
+  const pendingPrompt = convId ? (agyPendingPrompts[convId] ?? null) : null;
+  const currentLimit = convId ? (agyTranscriptLimits[convId] ?? 40) : 40;
   const deferredEntries = useDeferredValue(transcript?.entries ?? EMPTY_ENTRIES);
   const visibleEntries = useMemo(() => {
     const q = transcriptQuery.trim().toLowerCase();
@@ -446,17 +437,15 @@ export function AgentChatSidebar() {
         e.content.toLowerCase().includes(q) ||
         (e.thinking?.toLowerCase().includes(q) ?? false) ||
         (e.toolCalls?.some(
-          (tc) =>
-            tc.name.toLowerCase().includes(q) ||
-            tc.summary.toLowerCase().includes(q),
+          (tc) => tc.name.toLowerCase().includes(q) || tc.summary.toLowerCase().includes(q),
         ) ??
           false),
     );
   }, [deferredEntries, transcriptQuery]);
-  const sqliteMessages = agent ? agentChatMessages[agent.id] ?? [] : [];
+  const sqliteMessages = agent ? (agentChatMessages[agent.id] ?? []) : [];
   const workspaceDir = transcript?.workspaceDir ?? agent?.workspaceDir;
   const workspaceName = workspaceDir
-    ? workspaceDir.split(/[\\/]/).filter(Boolean).pop() ?? workspaceDir
+    ? (workspaceDir.split(/[\\/]/).filter(Boolean).pop() ?? workspaceDir)
     : null;
   const gitStatus = workspaceDir ? gitStatuses[workspaceDir] : undefined;
 
@@ -468,7 +457,10 @@ export function AgentChatSidebar() {
     }
     const md = entries
       .filter((e) => e.kind === 'user' || e.kind === 'assistant')
-      .map((e) => `### ${e.kind === 'user' ? 'User' : agent?.name ?? 'Assistant'} (#${e.stepIndex})\n\n${e.content}`)
+      .map(
+        (e) =>
+          `### ${e.kind === 'user' ? 'User' : (agent?.name ?? 'Assistant')} (#${e.stepIndex})\n\n${e.content}`,
+      )
       .join('\n\n---\n\n');
     void navigator.clipboard?.writeText(md);
     pushToast('Copied transcript Markdown', 'success');
@@ -521,10 +513,7 @@ export function AgentChatSidebar() {
   useEffect(() => {
     if (!champPickerOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (
-        champPickerRef.current &&
-        !champPickerRef.current.contains(e.target as Node)
-      ) {
+      if (champPickerRef.current && !champPickerRef.current.contains(e.target as Node)) {
         setChampPickerOpen(false);
       }
     };
@@ -691,7 +680,7 @@ export function AgentChatSidebar() {
 
   return (
     <aside
-      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col border-l border-[var(--vo-border)] ${
+      className={`vo-rail flex h-[calc(100vh-56px)] shrink-0 flex-col border-l border-[var(--vo-border)] transition-[width] duration-200 max-lg:fixed max-lg:top-14 max-lg:right-0 max-lg:z-30 max-lg:w-[min(464px,100vw)] max-lg:shadow-2xl ${
         expandedWidth ? 'w-[680px]' : 'w-[464px]'
       }`}
       aria-label="Antigravity Session Terminal"
@@ -738,8 +727,8 @@ export function AgentChatSidebar() {
                           title={owner ? `In use by ${owner.name}` : undefined}
                           className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ${
                             active
-                              ? 'bg-[#2563eb]/12 text-[#171717]'
-                              : 'text-[#171717] hover:bg-black/[0.05]'
+                              ? 'bg-[var(--vo-brand-soft)] text-[var(--vo-ink)]'
+                              : 'text-[var(--vo-ink)] hover:bg-[var(--vo-control-hover)]'
                           }`}
                         >
                           <img
@@ -755,21 +744,21 @@ export function AgentChatSidebar() {
                                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: c.accent }}
                               />
-                              <span className="truncate text-xs font-medium text-[#171717]">
+                              <span className="truncate text-xs font-medium text-[var(--vo-ink)]">
                                 {c.name}
                               </span>
-                              <span className="truncate text-[10px] text-[#737373]">
+                              <span className="truncate text-[10px] text-[var(--vo-ink-muted)]">
                                 · {c.region}
                               </span>
                             </div>
-                            <div className="truncate font-mono text-[10px] text-[#737373]">
+                            <div className="truncate font-mono text-[10px] text-[var(--vo-ink-muted)]">
                               {c.weapon}
                             </div>
                           </div>
                           {active ? (
-                            <Check className="h-3.5 w-3.5 shrink-0 text-[#2563eb]" />
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[var(--vo-brand)]" />
                           ) : owner ? (
-                            <span className="shrink-0 rounded bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#737373]">
+                            <span className="shrink-0 rounded bg-[var(--vo-control-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--vo-ink-muted)]">
                               In use
                             </span>
                           ) : null}
@@ -808,7 +797,7 @@ export function AgentChatSidebar() {
                       placeholder={agent.originalTitle ?? 'Agent name'}
                       aria-label="Agent name"
                       autoFocus
-                      className="vo-input h-7 min-w-0 flex-1 rounded-md px-2 text-sm font-medium text-[#171717]"
+                      className="vo-input h-7 min-w-0 flex-1 rounded-md px-2 text-sm font-medium text-[var(--vo-ink)]"
                     />
                     <button
                       type="button"
@@ -816,7 +805,7 @@ export function AgentChatSidebar() {
                       onClick={commitRename}
                       aria-label="Save name"
                       title="Save name"
-                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#16a34a]"
+                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--vo-success)]"
                     >
                       <Check className="h-3.5 w-3.5 stroke-[2]" />
                     </button>
@@ -826,7 +815,7 @@ export function AgentChatSidebar() {
                       onClick={cancelRename}
                       aria-label="Cancel rename"
                       title="Cancel"
-                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#737373]"
+                      className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--vo-ink-muted)]"
                     >
                       <X className="h-3.5 w-3.5 stroke-[2]" />
                     </button>
@@ -840,7 +829,7 @@ export function AgentChatSidebar() {
                           ? `${agent.name} (original: ${agent.originalTitle})`
                           : agent.name
                       }
-                      className="truncate text-sm font-medium text-[#171717]"
+                      className="truncate text-sm font-medium text-[var(--vo-ink)]"
                     >
                       {agent.name}
                     </h2>
@@ -849,7 +838,7 @@ export function AgentChatSidebar() {
                       onClick={startEditingName}
                       aria-label="Rename agent"
                       title="Rename agent (clear to reset)"
-                      className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#737373] opacity-60 transition-opacity duration-150 hover:text-[#171717] hover:opacity-100"
+                      className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--vo-ink-muted)] opacity-60 transition-opacity duration-150 hover:text-[var(--vo-ink)] hover:opacity-100"
                     >
                       <Pencil className="h-3 w-3 stroke-[1.75]" />
                     </button>
@@ -862,19 +851,19 @@ export function AgentChatSidebar() {
                     Boolean(transcript?.isRunning) ||
                     agent.status === 'working';
                   const textCls = isWorking
-                    ? 'text-[#16a34a]'
+                    ? 'text-[var(--vo-success)]'
                     : agent.status === 'input'
-                      ? 'text-[#d97706]'
+                      ? 'text-[var(--vo-warning)]'
                       : agent.status === 'alert'
-                        ? 'text-[#dc2626]'
-                        : 'text-[#2563eb]';
+                        ? 'text-[var(--vo-danger)]'
+                        : 'text-[var(--vo-brand)]';
                   const dotCls = isWorking
-                    ? 'animate-pulse bg-[#16a34a]'
+                    ? 'animate-pulse bg-[var(--vo-success)]'
                     : agent.status === 'input'
-                      ? 'animate-pulse bg-[#d97706]'
+                      ? 'animate-pulse bg-[var(--vo-warning)]'
                       : agent.status === 'alert'
-                        ? 'bg-[#dc2626]'
-                        : 'bg-[#2563eb]';
+                        ? 'bg-[var(--vo-danger)]'
+                        : 'bg-[var(--vo-brand)]';
                   const label = isWorking
                     ? 'Working'
                     : agent.status === 'input'
@@ -893,7 +882,7 @@ export function AgentChatSidebar() {
                 })()}
               </div>
               <div
-                className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#737373]"
+                className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[var(--vo-ink-muted)]"
                 title={[
                   workspaceDir,
                   convId ? `Session ${convId}` : null,
@@ -906,12 +895,12 @@ export function AgentChatSidebar() {
                 <span className="truncate">{workspaceName ?? 'Session'}</span>
                 {agent.sandboxName ? <span>· sbx:{agent.sandboxName}</span> : null}
                 {transcript?.latestModel ? <span>· {transcript.latestModel}</span> : null}
-                {transcript?.totalSteps ? (
-                  <span>· {transcript.totalSteps} steps</span>
-                ) : null}
-                {transcript && (transcript.totalInputTokens > 0 || transcript.totalOutputTokens > 0) ? (
+                {transcript?.totalSteps ? <span>· {transcript.totalSteps} steps</span> : null}
+                {transcript &&
+                (transcript.totalInputTokens > 0 || transcript.totalOutputTokens > 0) ? (
                   <span>
-                    · {formatCompactTokens(transcript.totalInputTokens)}/{formatCompactTokens(transcript.totalOutputTokens)} tok
+                    · {formatCompactTokens(transcript.totalInputTokens)}/
+                    {formatCompactTokens(transcript.totalOutputTokens)} tok
                   </span>
                 ) : null}
                 {convId ? (
@@ -961,7 +950,7 @@ export function AgentChatSidebar() {
                       type="button"
                       onClick={() => void openWorkspaceTool(workspaceDir, 'vscode')}
                       title="Open workspace in VS Code"
-                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[var(--vo-control-bg)] px-1.5 py-0.5 text-[10px] text-[var(--vo-ink-secondary)] hover:bg-[#4156f6] hover:text-white"
                     >
                       <Code2 className="h-2.5 w-2.5" />
                       <span>Code</span>
@@ -969,8 +958,8 @@ export function AgentChatSidebar() {
                     <button
                       type="button"
                       onClick={() => void openWorkspaceTool(workspaceDir, 'terminal')}
-                      title="Open Windows Terminal in workspace"
-                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                      title="Open Terminal in workspace"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[var(--vo-control-bg)] px-1.5 py-0.5 text-[10px] text-[var(--vo-ink-secondary)] hover:bg-[#4156f6] hover:text-white"
                     >
                       <Terminal className="h-2.5 w-2.5" />
                       <span>Term</span>
@@ -979,7 +968,7 @@ export function AgentChatSidebar() {
                       type="button"
                       onClick={() => void openWorkspaceTool(workspaceDir, 'explorer')}
                       title="Reveal folder in Explorer"
-                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[#0b1b32] px-1.5 py-0.5 text-[10px] text-[#d4deed] hover:bg-[#4156f6] hover:text-white"
+                      className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-[var(--vo-control-bg)] px-1.5 py-0.5 text-[10px] text-[var(--vo-ink-secondary)] hover:bg-[#4156f6] hover:text-white"
                     >
                       <FolderOpen className="h-2.5 w-2.5" />
                     </button>
@@ -989,7 +978,7 @@ export function AgentChatSidebar() {
                   type="button"
                   onClick={copyTranscriptMarkdown}
                   title="Copy conversation as Markdown"
-                  className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                  className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)]"
                 >
                   <Copy className="h-2.5 w-2.5" />
                   <span>MD</span>
@@ -1002,7 +991,7 @@ export function AgentChatSidebar() {
                       pushToast('Copied session ID', 'info');
                     }}
                     title="Copy Session ID"
-                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-black/[0.06] hover:text-[#171717]"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)]"
                   >
                     <Copy className="h-2.5 w-2.5" />
                     <span>ID</span>
@@ -1016,7 +1005,7 @@ export function AgentChatSidebar() {
                       pushToast('Copied workspace path', 'info');
                     }}
                     title="Copy Workspace Path"
-                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-black/[0.06] hover:text-[#171717]"
+                    className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 hover:bg-[var(--vo-control-hover)] hover:text-[var(--vo-ink)]"
                   >
                     <Copy className="h-2.5 w-2.5" />
                     <span>Path</span>
@@ -1036,7 +1025,9 @@ export function AgentChatSidebar() {
               aria-label="Search transcript"
               title="Search transcript"
               className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
-                searchOpen ? 'text-[#2563eb]' : 'text-[#737373] hover:text-[#171717]'
+                searchOpen
+                  ? 'text-[var(--vo-brand)]'
+                  : 'text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
               }`}
             >
               <Search className="h-4 w-4 stroke-[1.5]" />
@@ -1050,12 +1041,10 @@ export function AgentChatSidebar() {
                   : 'Show tool calls and thinking'
               }
               title={
-                showToolsAndThinking
-                  ? 'Hide tool calls & thinking'
-                  : 'Show tool calls & thinking'
+                showToolsAndThinking ? 'Hide tool calls & thinking' : 'Show tool calls & thinking'
               }
               className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 ${
-                showToolsAndThinking ? 'text-[#2563eb]' : 'text-[#737373]'
+                showToolsAndThinking ? 'text-[var(--vo-brand)]' : 'text-[var(--vo-ink-muted)]'
               }`}
             >
               {showToolsAndThinking ? (
@@ -1069,7 +1058,7 @@ export function AgentChatSidebar() {
               onClick={() => setExpandedWidth((v) => !v)}
               aria-label={expandedWidth ? 'Compact width' : 'Expand width'}
               title={expandedWidth ? 'Compact width' : 'Expand width'}
-              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
+              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--vo-ink-muted)] transition-colors duration-150 hover:text-[var(--vo-ink)] max-lg:hidden"
             >
               {expandedWidth ? (
                 <Minimize2 className="h-4 w-4 stroke-[1.5]" />
@@ -1081,7 +1070,7 @@ export function AgentChatSidebar() {
               type="button"
               onClick={closeAgentChat}
               aria-label="Close terminal chatbox"
-              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors duration-150 hover:text-[#171717]"
+              className="vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--vo-ink-muted)] transition-colors duration-150 hover:text-[var(--vo-ink)]"
             >
               <X className="h-4 w-4 stroke-[1.5]" />
             </button>
@@ -1139,7 +1128,11 @@ export function AgentChatSidebar() {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => void handleSend('Review the current git diff for bugs, edge cases, and simplifications.')}
+                  onClick={() =>
+                    void handleSend(
+                      'Review the current git diff for bugs, edge cases, and simplifications.',
+                    )
+                  }
                   disabled={agentChatSending || Boolean(activeTurn?.running)}
                   className="cursor-pointer rounded bg-[#4156f6] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#6172f5] disabled:opacity-50"
                 >
@@ -1194,29 +1187,27 @@ export function AgentChatSidebar() {
                 ) : null}
               </>
             ) : (
-              <p className="text-[11px] text-[var(--vo-ink-muted)]">
-                Working tree is clean.
-              </p>
+              <p className="text-[11px] text-[var(--vo-ink-muted)]">Working tree is clean.</p>
             )}
           </div>
         ) : null}
 
         {/* Collapsible Live Checklist */}
         {checklist.length > 0 ? (
-          <div className="mt-2.5 overflow-hidden rounded-xl bg-white">
+          <div className="mt-2.5 overflow-hidden rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)]">
             <button
               type="button"
               onClick={() => setChecklistOpen((v) => !v)}
-              className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11px] font-semibold text-[#191919]"
+              className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left text-[11px] font-semibold text-[var(--vo-ink)]"
             >
               <span className="inline-flex items-center gap-1.5">
-                <ListChecks className="h-3.5 w-3.5 text-[#1AAE39]" />
+                <ListChecks className="h-3.5 w-3.5 text-[var(--vo-success)]" />
                 Task Checklist ({doneChecklistCount}/{checklist.length})
               </span>
               {checklistOpen ? (
-                <ChevronDown className="h-3.5 w-3.5 text-[#615D59]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--vo-ink-muted)]" />
               ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-[#615D59]" />
+                <ChevronRight className="h-3.5 w-3.5 text-[var(--vo-ink-muted)]" />
               )}
             </button>
             {checklistOpen ? (
@@ -1244,7 +1235,7 @@ export function AgentChatSidebar() {
                   limit: currentLimit + 120,
                 });
               }}
-              className="vo-control cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-medium text-[#31302E]"
+              className="vo-control cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-medium text-[var(--vo-ink-secondary)] hover:text-[var(--vo-ink)]"
             >
               Load earlier steps (showing last {transcript.entries.length} of{' '}
               {transcript.totalEntries})
@@ -1253,8 +1244,8 @@ export function AgentChatSidebar() {
         ) : null}
 
         {agyTranscriptLoading && !transcript ? (
-          <div className="vo-shadow-card flex items-center gap-2 rounded-2xl bg-white p-4 text-xs text-[#615D59]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#0075DE]" />
+          <div className="vo-shadow-card flex items-center gap-2 rounded-2xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-4 text-xs text-[var(--vo-ink-muted)]">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--vo-brand)]" />
             Loading live session transcript...
           </div>
         ) : null}
@@ -1273,15 +1264,13 @@ export function AgentChatSidebar() {
         {fallbackLocalMessages.map((m) => (
           <div
             key={m.id}
-            className={`flex flex-col gap-1 ${
-              m.sender === 'user' ? 'items-end' : 'items-start'
-            }`}
+            className={`flex flex-col gap-1 ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
               className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                 m.sender === 'user'
-                  ? 'rounded-br-sm bg-[#0075DE] text-white'
-                  : 'vo-shadow-card rounded-bl-sm bg-white text-[#191919]'
+                  ? 'vo-btn-primary rounded-br-sm'
+                  : 'vo-shadow-card rounded-bl-sm border border-[var(--vo-border)] bg-[var(--vo-surface)] text-[var(--vo-ink)]'
               }`}
             >
               {m.sender === 'user' ? (
@@ -1290,11 +1279,9 @@ export function AgentChatSidebar() {
                 <MarkdownContent content={m.content} />
               )}
             </div>
-            <span className="font-mono text-[10px] text-[#615D59]">
-              {m.sender === 'user'
-                ? 'You'
-                : `${agent.name} (${m.model ?? 'agy'})`}{' '}
-              · {formatTime(m.createdAt)}
+            <span className="font-mono text-[10px] text-[var(--vo-ink-muted)]">
+              {m.sender === 'user' ? 'You' : `${agent.name} (${m.model ?? 'agy'})`} ·{' '}
+              {formatTime(m.createdAt)}
             </span>
           </div>
         ))}
@@ -1317,14 +1304,14 @@ export function AgentChatSidebar() {
         transcript.entries.length === 0 &&
         fallbackLocalMessages.length === 0 &&
         !pendingPrompt ? (
-          <div className="vo-shadow-card rounded-xl bg-white p-4 text-xs text-[#737373]">
+          <div className="vo-shadow-card rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-4 text-xs text-[var(--vo-ink-muted)]">
             No steps yet. Send a prompt below to start in this session.
           </div>
         ) : null}
 
         {agentChatSending || activeTurn?.running || transcript?.isRunning ? (
-          <div className="vo-shadow-card inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs text-[#737373]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5] text-[#737373]" />
+          <div className="vo-shadow-card inline-flex items-center gap-2 rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] px-3.5 py-2 text-xs text-[var(--vo-ink-muted)]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.5] text-[var(--vo-brand)]" />
             {activeTurn?.running || agentChatSending
               ? `Running in ${workspaceName ?? 'session'}`
               : 'Session running'}
@@ -1332,7 +1319,7 @@ export function AgentChatSidebar() {
         ) : null}
 
         {agentChatError ? (
-          <div className="rounded-xl bg-[#FFF1F2] p-3 text-xs text-[#dc2626]">
+          <div className="rounded-xl border border-[var(--vo-danger)]/40 bg-[var(--vo-danger-soft)] p-3 text-xs text-[var(--vo-danger)]">
             {agentChatError}
           </div>
         ) : null}
@@ -1344,7 +1331,7 @@ export function AgentChatSidebar() {
           <button
             type="button"
             onClick={jumpToLatest}
-            className="vo-shadow-pill inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#171717] hover:bg-[#F4F4F5]"
+            className="vo-shadow-pill inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--vo-border)] bg-[var(--vo-surface)] px-3 py-1 text-[11px] font-medium text-[var(--vo-ink)] hover:bg-[var(--vo-surface-hover)]"
           >
             <ArrowDown className="h-3 w-3" />
             Jump to latest
@@ -1375,7 +1362,7 @@ export function AgentChatSidebar() {
       </div>
 
       {/* Composer */}
-      <div className="vo-shadow-card mx-3 mt-1.5 mb-3 flex items-end gap-2 rounded-xl bg-white p-2">
+      <div className="vo-shadow-card mx-3 mt-1.5 mb-3 flex items-end gap-2 rounded-xl border border-[var(--vo-border)] bg-[var(--vo-surface)] p-2">
         <textarea
           ref={composerRef}
           rows={2}
@@ -1405,14 +1392,14 @@ export function AgentChatSidebar() {
             }
           }}
           placeholder={`Message ${agent.name} (↑ history · /status, /diff, /tests)`}
-          className="max-h-28 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-[#171717] outline-none"
+          className="max-h-28 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-xs text-[var(--vo-ink)] placeholder-[var(--vo-ink-faint)] outline-none"
         />
         {activeTurn?.running && convId ? (
           <button
             type="button"
             onClick={() => void cancelAgyTurn(convId)}
             aria-label="Stop running AGY turn"
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#dc2626]/12 px-3 text-xs font-medium text-[#dc2626] transition-colors duration-150 hover:bg-[#dc2626]/20"
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[var(--vo-danger-soft)] px-3 text-xs font-medium text-[var(--vo-danger)] transition-colors duration-150 hover:opacity-85"
           >
             <Square className="h-3.5 w-3.5 fill-current" />
             Stop
@@ -1421,9 +1408,7 @@ export function AgentChatSidebar() {
         <button
           type="button"
           onClick={() => void handleSend()}
-          disabled={
-            agentChatSending || Boolean(activeTurn?.running) || !draft.trim()
-          }
+          disabled={agentChatSending || Boolean(activeTurn?.running) || !draft.trim()}
           aria-label="Send message to AGY session"
           className="vo-btn-primary inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 disabled:opacity-45"
         >

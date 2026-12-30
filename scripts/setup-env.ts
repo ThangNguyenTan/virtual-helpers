@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import readline from 'node:readline/promises';
 import {
   findWorkspaceRoot,
   readEnvState,
@@ -47,8 +47,7 @@ function printSummary(values: Record<string, string>): void {
       name: 'Jira & Confluence',
       ready:
         isSet('JIRA_URL') &&
-        (isSet('JIRA_PERSONAL_TOKEN') ||
-          (isSet('JIRA_USERNAME') && isSet('JIRA_API_TOKEN'))),
+        (isSet('JIRA_PERSONAL_TOKEN') || (isSet('JIRA_USERNAME') && isSet('JIRA_API_TOKEN'))),
       detail: isSet('JIRA_URL') ? values['JIRA_URL']! : 'Optional (not set)',
     },
   ];
@@ -77,12 +76,17 @@ async function main(): Promise<void> {
   if (!initial['VIRTUAL_OFFICE_DATA_DIR'] || initial['VIRTUAL_OFFICE_DATA_DIR'] === './data') {
     autoPatch['VIRTUAL_OFFICE_DATA_DIR'] = dataDir.replaceAll('\\', '/');
   }
-  if (!initial['VIRTUAL_OFFICE_DB_PATH'] || initial['VIRTUAL_OFFICE_DB_PATH'] === './data/virtual-office.db') {
+  if (
+    !initial['VIRTUAL_OFFICE_DB_PATH'] ||
+    initial['VIRTUAL_OFFICE_DB_PATH'] === './data/virtual-office.db'
+  ) {
     autoPatch['VIRTUAL_OFFICE_DB_PATH'] = dbPath.replaceAll('\\', '/');
   }
 
   const savedAuto = saveEnvValues(envFilePath, autoPatch);
-  console.log(`Saved ${savedAuto.updatedKeys.length} local path key(s) to ${savedAuto.envFilePath}`);
+  console.log(
+    `Saved ${savedAuto.updatedKeys.length} local path key(s) to ${savedAuto.envFilePath}`,
+  );
 
   const omniProbe = await testOmniRouteConnection({
     baseUrl: savedAuto.state.values['OMNIROUTE_BASE_URL'] || 'http://127.0.0.1:20128/v1',
@@ -157,7 +161,9 @@ async function main(): Promise<void> {
 
     // 3. Bitbucket
     if (!(values['BITBUCKET_ACCESS_TOKEN'] ?? '').trim()) {
-      const bbWorkspace = (await rl.question('\nEnter BITBUCKET_WORKSPACE (Enter to skip): ')).trim();
+      const bbWorkspace = (
+        await rl.question('\nEnter BITBUCKET_WORKSPACE (Enter to skip): ')
+      ).trim();
       if (bbWorkspace) {
         const bbToken = (await rl.question('Paste BITBUCKET_ACCESS_TOKEN: ')).trim();
         values = saveEnvValues(envFilePath, {

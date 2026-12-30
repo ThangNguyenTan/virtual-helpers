@@ -44,22 +44,17 @@ export function loadTelegramHubConfig(): TelegramHubConfig {
     .filter(Boolean);
 
   const pollRaw = Number(process.env.TELEGRAM_PENDING_POLL_MS ?? '5000');
-  const pendingPollMs =
-    Number.isFinite(pollRaw) && pollRaw >= 1000 ? pollRaw : 5000;
+  const pendingPollMs = Number.isFinite(pollRaw) && pollRaw >= 1000 ? pollRaw : 5000;
 
   return {
     botToken: (process.env.TELEGRAM_BOT_TOKEN ?? '').trim(),
     adminChatId: process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() || null,
     allowedUserIds,
     approvalWebhookUrl:
-      process.env.APPROVAL_WEBHOOK_URL?.trim() ||
-      'http://127.0.0.1:4100/api/webhooks/approval',
-    dailyBriefingCron:
-      process.env.DAILY_BRIEFING_CRON?.trim() || '0 8 * * *',
+      process.env.APPROVAL_WEBHOOK_URL?.trim() || 'http://127.0.0.1:4100/api/webhooks/approval',
+    dailyBriefingCron: process.env.DAILY_BRIEFING_CRON?.trim() || '0 8 * * *',
     pendingPollMs,
-    dataDir: path.resolve(
-      process.env.VIRTUAL_OFFICE_DATA_DIR?.trim() || './data',
-    ),
+    dataDir: path.resolve(process.env.VIRTUAL_OFFICE_DATA_DIR?.trim() || './data'),
     dbPath: process.env.VIRTUAL_OFFICE_DB_PATH?.trim() || undefined,
   };
 }

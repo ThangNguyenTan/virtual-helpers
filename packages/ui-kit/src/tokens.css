@@ -67,22 +67,24 @@
   --font-content: "Roboto", Arial, sans-serif;
   --blur: 8px;
 
-  /* === WorkAdventure Light Surface Tokens (-light variant) === */
+  /* === Semantic Light Surface Tokens (WCAG AA contrast) === */
   --vo-bg: #f6f6f6;
   --vo-rail: #eeeff1;
   --vo-surface: #ffffff;
+  --vo-surface-elevated: #ffffff;
+  --vo-surface-muted: #f2f3f5;
   --vo-surface-inset: #f2f4fd;
-  --vo-surface-hover: #eeeff1;
+  --vo-surface-hover: #e7eaf3;
   --vo-surface-active: #ffffff;
   --vo-control-bg: rgba(27, 42, 65, 0.06);
   --vo-control-hover: rgba(27, 42, 65, 0.11);
   --vo-ink: #1b2a41;
-  --vo-ink-secondary: #484c56;
-  --vo-ink-muted: #6b7180;
-  --vo-ink-faint: #808593;
+  --vo-ink-secondary: #374151;
+  --vo-ink-muted: #5b6475;
+  --vo-ink-faint: #6b7280;
   --vo-border: #d6d8e0;
   --vo-border-strong: #aeb2bc;
-  --vo-border-input: #d6d8e0;
+  --vo-border-input: #c5c9d6;
 
   --vo-brand: #4156f6;
   --vo-brand-hover: #3145e3;
@@ -90,16 +92,28 @@
   --vo-brand-gradient: linear-gradient(135deg, #4156f6 0%, #6172f5 100%);
   --vo-btn-primary-bg: #4156f6;
   --vo-btn-primary-fg: #f9fafb;
-  --vo-btn-primary-hover: #6172f5;
+  --vo-btn-primary-hover: #3145e3;
 
-  --vo-success: #308d40;
-  --vo-success-soft: rgba(48, 141, 64, 0.12);
-  --vo-warning: #d9a016;
-  --vo-warning-soft: rgba(217, 160, 22, 0.14);
-  --vo-danger: #ea6e53;
-  --vo-danger-soft: rgba(234, 110, 83, 0.14);
-  --vo-info: #4156f6;
-  --vo-info-soft: rgba(65, 86, 246, 0.12);
+  --vo-success: #15803d;
+  --vo-success-soft: rgba(21, 128, 61, 0.12);
+  --vo-warning: #b45309;
+  --vo-warning-soft: rgba(180, 83, 9, 0.12);
+  --vo-danger: #c13515;
+  --vo-danger-soft: rgba(193, 53, 21, 0.11);
+  --vo-info: #1d4ed8;
+  --vo-info-soft: rgba(29, 78, 216, 0.11);
+  --vo-setup: #6d28d9;
+  --vo-setup-soft: rgba(109, 40, 217, 0.12);
+
+  --vo-code-bg: #f1f3f8;
+  --vo-code-ink: #1b2a41;
+  --vo-diff-add-bg: #ecfdf5;
+  --vo-diff-add-ink: #065f46;
+  --vo-diff-del-bg: #fff1f2;
+  --vo-diff-del-ink: #9f1239;
+  --vo-diff-hunk-bg: #eff6ff;
+  --vo-diff-hunk-ink: #1d4ed8;
+  --vo-diff-meta-bg: #e5e7eb;
 
   --vo-shadow-pill: 0px 0px 2px rgba(24, 24, 28, 0.06), 0px 1px 2px rgba(24, 24, 28, 0.12);
   --vo-shadow-pill-hover: 0px 2px 10px rgba(24, 24, 28, 0.14);
@@ -121,24 +135,51 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--vo-font-display);
     letter-spacing: 0.02em;
   }
 
-  code, pre { font-family: var(--vo-font-mono); }
+  code,
+  pre {
+    font-family: var(--vo-font-mono);
+  }
 
-  button:not(:disabled), a[href], select:not(:disabled), summary, [role="button"]:not([aria-disabled="true"]) {
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
 
-  button:disabled, select:disabled, input:disabled, textarea:disabled { cursor: not-allowed; }
-  :focus:not(:focus-visible) { outline: none; }
-  :focus-visible { outline: 2px solid rgb(255 255 255 / 0.8); outline-offset: 2px; }
-  html:not([data-theme="dark"]) :focus-visible { outline: 2px solid var(--vo-brand); outline-offset: 2px; }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(255 255 255 / 0.8);
+    outline-offset: 2px;
+  }
+  html:not([data-theme="dark"]) :focus-visible {
+    outline: 2px solid var(--vo-brand);
+    outline-offset: 2px;
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -146,17 +187,33 @@
   }
 }
 
-.vo-brand-gradient { background-image: var(--vo-brand-gradient); }
-.vo-shadow-pill { box-shadow: var(--vo-shadow-pill); }
-.vo-shadow-pill:hover { box-shadow: var(--vo-shadow-pill-hover); }
-.vo-shadow-card { box-shadow: var(--vo-shadow-card); }
-.vo-shadow-float { box-shadow: var(--vo-shadow-float); }
-.vo-display { font-family: var(--vo-font-display); letter-spacing: 0.02em; text-transform: uppercase; }
-.vo-content-font { font-family: var(--vo-font-content); }
+.vo-brand-gradient {
+  background-image: var(--vo-brand-gradient);
+}
+.vo-shadow-pill {
+  box-shadow: var(--vo-shadow-pill);
+}
+.vo-shadow-pill:hover {
+  box-shadow: var(--vo-shadow-pill-hover);
+}
+.vo-shadow-card {
+  box-shadow: var(--vo-shadow-card);
+}
+.vo-shadow-float {
+  box-shadow: var(--vo-shadow-float);
+}
+.vo-display {
+  font-family: var(--vo-font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.vo-content-font {
+  font-family: var(--vo-font-content);
+}
 
 /* WorkAdventure HUD Glass & Active Stripe */
 .vo-hud-glass {
-  background-color: rgba(27, 42, 65, 0.82);
+  background-color: rgba(27, 42, 65, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -169,29 +226,33 @@
 }
 
 @keyframes voFadeUp {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.vo-fade-up { animation: voFadeUp 200ms var(--vo-ease) both; }
+.vo-fade-up {
+  animation: voFadeUp 200ms var(--vo-ease) both;
+}
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #eeeff1; }
-::-webkit-scrollbar-thumb { background: #aeb2bc; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #808593; }
-
-/* Light Mode Remap */
-html:not([data-theme="dark"]) .bg-\[\#FAF8F5\],
-html:not([data-theme="dark"]) .bg-\[\#FAFAFA\] { background-color: #f6f6f6 !important; }
-html:not([data-theme="dark"]) .border-\[\#EBEBEB\],
-html:not([data-theme="dark"]) .border-\[\#DDDDDD\] { border-color: #d6d8e0 !important; }
-html:not([data-theme="dark"]) .text-\[\#222222\],
-html:not([data-theme="dark"]) .text-\[\#171717\] { color: #1b2a41 !important; }
-html:not([data-theme="dark"]) .text-\[\#484848\],
-html:not([data-theme="dark"]) .text-\[\#6A6A6A\] { color: #484c56 !important; }
-html:not([data-theme="dark"]) .text-\[\#717171\] { color: #6b7180 !important; }
-html:not([data-theme="dark"]) .text-\[\#FF385C\] { color: #4156f6 !important; }
-html:not([data-theme="dark"]) .bg-\[\#222222\] { background-color: #4156f6 !important; }
-html:not([data-theme="dark"]) .bg-\[\#222222\]:hover { background-color: #3145e3 !important; }
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--vo-rail);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--vo-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vo-ink-muted);
+}
 
 /* ============================================================================
  * WorkAdventure Midnight Navy HUD Dark Mode (default)
@@ -199,8 +260,10 @@ html:not([data-theme="dark"]) .bg-\[\#222222\]:hover { background-color: #3145e3
 html[data-theme="dark"] {
   color-scheme: dark;
   --vo-bg: #0b1b32;
-  --vo-rail: rgba(27, 42, 65, 0.90);
+  --vo-rail: rgba(27, 42, 65, 0.9);
   --vo-surface: #1b2a41;
+  --vo-surface-elevated: #223552;
+  --vo-surface-muted: #142238;
   --vo-surface-inset: #0b1b32;
   --vo-surface-hover: #2a4265;
   --vo-surface-active: #2a4265;
@@ -214,22 +277,34 @@ html[data-theme="dark"] {
   --vo-border-strong: rgba(255, 255, 255, 0.2);
   --vo-border-input: #3c5e90;
 
-  --vo-brand: #4156f6;
+  --vo-brand: #56eaff;
   --vo-brand-hover: #6172f5;
-  --vo-brand-soft: rgba(65, 86, 246, 0.22);
+  --vo-brand-soft: rgba(65, 86, 246, 0.24);
   --vo-brand-gradient: linear-gradient(135deg, #4156f6 0%, #6172f5 100%);
   --vo-btn-primary-bg: #4156f6;
   --vo-btn-primary-fg: #f9fafb;
   --vo-btn-primary-hover: #6172f5;
 
   --vo-success: #67e97b;
-  --vo-success-soft: rgba(103, 233, 123, 0.18);
+  --vo-success-soft: rgba(48, 141, 64, 0.32);
   --vo-warning: #e9c84e;
-  --vo-warning-soft: rgba(233, 200, 78, 0.18);
-  --vo-danger: #ea6e53;
-  --vo-danger-soft: rgba(234, 110, 83, 0.18);
+  --vo-warning-soft: rgba(117, 74, 31, 0.55);
+  --vo-danger: #ffc1b3;
+  --vo-danger-soft: rgba(129, 50, 50, 0.65);
   --vo-info: #56eaff;
   --vo-info-soft: rgba(86, 234, 255, 0.16);
+  --vo-setup: #d8b4fe;
+  --vo-setup-soft: rgba(131, 39, 252, 0.24);
+
+  --vo-code-bg: #071122;
+  --vo-code-ink: #e2e8f0;
+  --vo-diff-add-bg: rgba(48, 141, 64, 0.32);
+  --vo-diff-add-ink: #92eda0;
+  --vo-diff-del-bg: rgba(129, 50, 50, 0.45);
+  --vo-diff-del-ink: #ffc1b3;
+  --vo-diff-hunk-bg: rgba(65, 86, 246, 0.24);
+  --vo-diff-hunk-ink: #959fdf;
+  --vo-diff-meta-bg: rgba(255, 255, 255, 0.08);
 
   --vo-shadow-pill: 0px 0px 2px rgba(2, 14, 29, 0.55), 0px 2px 6px rgba(2, 14, 29, 0.45);
   --vo-shadow-pill-hover: 0px 4px 14px rgba(2, 14, 29, 0.6);
@@ -237,150 +312,31 @@ html[data-theme="dark"] {
   --vo-shadow-float: 0px 8px 50px 8px rgba(2, 14, 29, 0.55), 0px 32px 40px -20px #071122;
 }
 
-html[data-theme="dark"] body { background-color: var(--vo-bg); color: var(--vo-ink); }
-html[data-theme="dark"] ::-webkit-scrollbar-track { background: #071122; }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #365481; }
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4156f6; }
+html[data-theme="dark"] body {
+  background-color: var(--vo-bg);
+  color: var(--vo-ink);
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #071122;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #365481;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #4156f6;
+}
 
-/* Dark Surfaces & Hovers — WorkAdventure Midnight Navy */
-html[data-theme="dark"] .bg-white { background-color: #1b2a41 !important; }
-html[data-theme="dark"] .bg-white\/95 { background-color: rgba(27, 42, 65, 0.92) !important; }
-html[data-theme="dark"] .bg-white\/75,
-html[data-theme="dark"] .bg-white\/80,
-html[data-theme="dark"] .bg-white\/88,
-html[data-theme="dark"] .bg-white\/92 { background-color: rgba(27, 42, 65, 0.85) !important; }
-html[data-theme="dark"] .hover\:bg-white\/50:hover,
-html[data-theme="dark"] .hover\:bg-black\/5:hover { background-color: rgba(255, 255, 255, 0.1) !important; }
-html[data-theme="dark"] .bg-black\/\[0\.03\],
-html[data-theme="dark"] .bg-black\/\[0\.04\] { background-color: rgba(255, 255, 255, 0.06) !important; }
-html[data-theme="dark"] .bg-black\/\[0\.05\],
-html[data-theme="dark"] .bg-black\/\[0\.055\],
-html[data-theme="dark"] .bg-black\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.09) !important; }
-html[data-theme="dark"] .even\:bg-black\/\[0\.02\]:nth-child(even) { background-color: rgba(255, 255, 255, 0.04) !important; }
-
-html[data-theme="dark"] .bg-\[\#FAF8F5\],
-html[data-theme="dark"] .bg-\[\#F6F5F4\],
-html[data-theme="dark"] .bg-\[\#F3F2EF\],
-html[data-theme="dark"] .bg-\[\#FAFAFA\] { background-color: #0b1b32 !important; }
-html[data-theme="dark"] .bg-\[\#EAE8E3\] { background-color: #071122 !important; }
-
-html[data-theme="dark"] .bg-\[\#F7F7F7\],
-html[data-theme="dark"] .bg-\[\#F2F2F2\],
-html[data-theme="dark"] .bg-\[\#F4F4F5\],
-html[data-theme="dark"] .bg-\[\#F4F3EF\],
-html[data-theme="dark"] .bg-\[\#F5F4F0\],
-html[data-theme="dark"] .bg-\[\#F6F5F1\],
-html[data-theme="dark"] .bg-\[\#F9FAFB\],
-html[data-theme="dark"] .bg-\[\#FAF6F0\],
-html[data-theme="dark"] .bg-\[\#EFEDE8\],
-html[data-theme="dark"] .bg-\[\#EFEFEF\],
-html[data-theme="dark"] .bg-\[\#FFF9FA\],
-html[data-theme="dark"] .focus\:bg-white:focus { background-color: #0b1b32 !important; }
-
-html[data-theme="dark"] .bg-\[\#E5E7EB\],
-html[data-theme="dark"] .bg-\[\#EBEBEB\],
-html[data-theme="dark"] .bg-\[\#E6E6E6\],
-html[data-theme="dark"] .bg-\[\#DDDDDD\],
-html[data-theme="dark"] .hover\:bg-\[\#F6F5F4\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#F7F7F7\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#FAFAFA\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#F2F2F2\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#F4F4F5\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#EAEAEA\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#F5F4F0\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#EAE8E2\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#E5E2DC\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#DFDDD7\]:hover,
-html[data-theme="dark"] .hover\:bg-white:hover { background-color: #2a4265 !important; }
-
-html[data-theme="dark"] .bg-\[\#222222\] { background-color: #4156f6 !important; }
-html[data-theme="dark"] .bg-\[\#222222\]:hover,
-html[data-theme="dark"] .bg-\[\#222222\].hover\:bg-black:hover { background-color: #6172f5 !important; }
-
-/* Dark Neutral & Semantic Text — WorkAdventure Tokens */
-html[data-theme="dark"] .text-\[\#222222\],
-html[data-theme="dark"] .text-\[\#191919\],
-html[data-theme="dark"] .text-\[\#171717\],
-html[data-theme="dark"] .hover\:text-\[\#191919\]:hover,
-html[data-theme="dark"] .hover\:text-\[\#222222\]:hover,
-html[data-theme="dark"] .hover\:text-\[\#171717\]:hover { color: #f9fafb !important; }
-html[data-theme="dark"] .text-\[\#31302E\],
-html[data-theme="dark"] .text-\[\#333333\],
-html[data-theme="dark"] .text-\[\#484848\],
-html[data-theme="dark"] .text-\[\#525252\] { color: #d4deed !important; }
-html[data-theme="dark"] .text-\[\#6A6A6A\],
-html[data-theme="dark"] .text-\[\#615D59\],
-html[data-theme="dark"] .text-\[\#475569\],
-html[data-theme="dark"] .text-\[\#737373\],
-html[data-theme="dark"] .text-\[\#717171\] { color: #a9bddb !important; }
-html[data-theme="dark"] .text-\[\#A39E98\],
-html[data-theme="dark"] .text-\[\#9CA3AF\],
-html[data-theme="dark"] input::placeholder,
-html[data-theme="dark"] textarea::placeholder,
-html[data-theme="dark"] .placeholder-\[\#717171\]::placeholder,
-html[data-theme="dark"] .placeholder-\[\#737373\]::placeholder,
-html[data-theme="dark"] .placeholder\:text-\[\#717171\]::placeholder { color: #789dd3 !important; }
-
-/* Dark Alerts: bg-*-1200 + text-*-400 */
-html[data-theme="dark"] .bg-\[\#FFF1F2\],
-html[data-theme="dark"] .bg-\[\#FFF1F3\],
-html[data-theme="dark"] .bg-\[\#FFF0F3\] { background-color: #813232 !important; }
-html[data-theme="dark"] .text-\[\#C13515\],
-html[data-theme="dark"] .text-\[\#C81E4A\],
-html[data-theme="dark"] .text-\[\#9F1239\],
-html[data-theme="dark"] .text-\[\#dc2626\] { color: #ffc1b3 !important; }
-
-html[data-theme="dark"] .bg-\[\#FFFBEB\] { background-color: #754a1f !important; }
-html[data-theme="dark"] .text-\[\#92400E\],
-html[data-theme="dark"] .text-\[\#793400\],
-html[data-theme="dark"] .text-\[\#D97706\],
-html[data-theme="dark"] .text-\[\#d97706\] { color: #fae7a3 !important; }
-
-html[data-theme="dark"] .bg-\[\#ECFDF5\] { background-color: #308d40 !important; }
-html[data-theme="dark"] .text-\[\#006B04\],
-html[data-theme="dark"] .text-\[\#065F46\],
-html[data-theme="dark"] .text-\[\#008A05\],
-html[data-theme="dark"] .text-\[\#15803D\],
-html[data-theme="dark"] .text-\[\#137A29\],
-html[data-theme="dark"] .text-\[\#16a34a\],
-html[data-theme="dark"] .text-\[\#1AAE39\] { color: #92eda0 !important; }
-
-html[data-theme="dark"] .bg-\[\#EFF6FF\],
-html[data-theme="dark"] .bg-\[\#EEF2FF\] { background-color: rgba(65, 86, 246, 0.24) !important; }
-html[data-theme="dark"] .text-\[\#0066CC\],
-html[data-theme="dark"] .text-\[\#0055B3\],
-html[data-theme="dark"] .text-\[\#005BAB\],
-html[data-theme="dark"] .text-\[\#0075DE\],
-html[data-theme="dark"] .text-\[\#1E40AF\],
-html[data-theme="dark"] .text-\[\#1D4ED8\],
-html[data-theme="dark"] .text-\[\#2563EB\],
-html[data-theme="dark"] .text-\[\#2563eb\],
-html[data-theme="dark"] .text-\[\#4F46E5\],
-html[data-theme="dark"] .text-\[\#FF385C\] { color: #959fdf !important; }
-
-html[data-theme="dark"] .bg-\[\#FAF5FF\] { background-color: rgba(131, 39, 252, 0.22) !important; }
-html[data-theme="dark"] .text-\[\#391C57\],
-html[data-theme="dark"] .text-\[\#5B21B6\],
-html[data-theme="dark"] .text-\[\#6B21A8\],
-html[data-theme="dark"] .text-\[\#7C3AED\] { color: #d8b4fe !important; }
-
-/* Dark Markdown Scope */
-html[data-theme="dark"] .vo-markdown { color: #d4deed; font-family: var(--vo-font-content); }
-html[data-theme="dark"] .vo-markdown p,
-html[data-theme="dark"] .vo-markdown ul,
-html[data-theme="dark"] .vo-markdown li,
-html[data-theme="dark"] .vo-markdown td,
-html[data-theme="dark"] .vo-markdown em { color: #d4deed !important; }
-html[data-theme="dark"] .vo-markdown h1,
-html[data-theme="dark"] .vo-markdown h2,
-html[data-theme="dark"] .vo-markdown h3,
-html[data-theme="dark"] .vo-markdown h4,
-html[data-theme="dark"] .vo-markdown strong,
-html[data-theme="dark"] .vo-markdown th,
-html[data-theme="dark"] .vo-markdown pre,
-html[data-theme="dark"] .vo-markdown code { color: #f9fafb !important; }
-html[data-theme="dark"] .vo-markdown a { color: #56eaff !important; }
-html[data-theme="dark"] .vo-markdown a:hover { color: #959fdf !important; }
+/* Markdown Typography Scope */
+.vo-markdown {
+  color: var(--vo-ink-secondary);
+  font-family: var(--vo-font-content);
+}
+.vo-markdown a {
+  color: var(--vo-brand);
+}
+.vo-markdown a:hover {
+  opacity: 0.85;
+}
 
 /* ============================================================================
  * WorkAdventure Tonal & Glass Surface System
@@ -390,28 +346,46 @@ html[data-theme="dark"] .vo-markdown a:hover { color: #959fdf !important; }
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
-.vo-panel { background-color: var(--vo-surface); box-shadow: var(--vo-shadow-card); }
-.vo-inset { background-color: var(--vo-surface-inset); }
-.vo-control { background-color: var(--vo-control-bg); }
-.vo-control:hover { background-color: var(--vo-control-hover); }
-.vo-btn-primary { background-color: var(--vo-btn-primary-bg); color: var(--vo-btn-primary-fg); }
-.vo-btn-primary:hover { background-color: var(--vo-btn-primary-hover); }
+.vo-panel {
+  background-color: var(--vo-surface);
+  box-shadow: var(--vo-shadow-card);
+}
+.vo-inset {
+  background-color: var(--vo-surface-inset);
+}
+.vo-control {
+  background-color: var(--vo-control-bg);
+}
+.vo-control:hover {
+  background-color: var(--vo-control-hover);
+}
+.vo-btn-primary {
+  background-color: var(--vo-btn-primary-bg);
+  color: var(--vo-btn-primary-fg);
+}
+.vo-btn-primary:hover {
+  background-color: var(--vo-btn-primary-hover);
+}
 
 .vo-header-glass {
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid #d6d8e0;
+  border-bottom: 1px solid var(--vo-border);
 }
 html[data-theme="dark"] .vo-header-glass {
   background-color: rgba(27, 42, 65, 0.88);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.vo-deck-row:hover { background-color: rgba(27, 42, 65, 0.06); }
-html[data-theme="dark"] .vo-deck-row:hover { background-color: rgba(255, 255, 255, 0.08); }
+.vo-deck-row:hover {
+  background-color: rgba(27, 42, 65, 0.06);
+}
+html[data-theme="dark"] .vo-deck-row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
 .vo-deck-row-active {
-  background-color: rgba(65, 86, 246, 0.14);
+  background-color: rgba(65, 86, 246, 0.12);
   box-shadow: inset 3px 0 0 #4156f6, 0 0 0 1px rgba(65, 86, 246, 0.35);
 }
 html[data-theme="dark"] .vo-deck-row-active {
@@ -419,37 +393,21 @@ html[data-theme="dark"] .vo-deck-row-active {
   box-shadow: inset 3px 0 0 #56eaff, 0 0 0 1px rgba(65, 86, 246, 0.55);
 }
 
-.vo-borderless [class*="border-"],
-.vo-borderless .border,
-.vo-borderless .border-t,
-.vo-borderless .border-b,
-.vo-borderless .border-l,
-.vo-borderless .border-r,
-.vo-borderless .border-x,
-.vo-borderless .border-y,
-.vo-borderless [class*="divide-"] > * { border-color: var(--vo-border) !important; }
-
-.vo-borderless .ring-1:not(:focus):not(:focus-visible) { --tw-ring-color: var(--vo-border) !important; }
-.vo-borderless button.bg-white[class*="border-"],
-.vo-borderless a.bg-white[class*="border-"] { background-color: var(--vo-control-bg) !important; }
-.vo-borderless button.bg-white[class*="border-"]:hover,
-.vo-borderless a.bg-white[class*="border-"]:hover { background-color: var(--vo-control-hover) !important; }
-
 .vo-borderless input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent),
 .vo-borderless textarea:not(.bg-transparent),
 .vo-borderless select {
-  background-color: var(--vo-surface-inset) !important;
-  border: 1px solid var(--vo-border-input) !important;
+  background-color: var(--vo-surface-inset);
+  border: 1px solid var(--vo-border-input);
 }
 .vo-borderless input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent):hover,
 .vo-borderless textarea:not(.bg-transparent):hover,
 .vo-borderless select:hover {
-  border-color: #7382e2 !important;
+  border-color: #7382e2;
 }
 .vo-borderless input:not([type="checkbox"]):not([type="radio"]):not(.bg-transparent):focus,
 .vo-borderless textarea:not(.bg-transparent):focus,
 .vo-borderless select:focus {
-  border-color: #4156f6 !important;
-  box-shadow: 0 0 0 2px rgba(65, 86, 246, 0.3) !important;
-  outline: none !important;
+  border-color: #4156f6;
+  box-shadow: 0 0 0 2px rgba(65, 86, 246, 0.3);
+  outline: none;
 }

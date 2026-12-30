@@ -39,15 +39,12 @@ async function main(): Promise<void> {
     client,
     defaultWorkspace: process.env.BITBUCKET_WORKSPACE?.trim() || undefined,
     approvalWebhookUrl:
-      process.env.APPROVAL_WEBHOOK_URL?.trim() ||
-      'http://127.0.0.1:4100/api/webhooks/approval',
+      process.env.APPROVAL_WEBHOOK_URL?.trim() || 'http://127.0.0.1:4100/api/webhooks/approval',
   });
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error(
-    `[vcs-bitbucket-mcp] stdio MCP server ready (DB: ${db.dbPath})`,
-  );
+  console.error(`[vcs-bitbucket-mcp] stdio MCP server ready (DB: ${db.dbPath})`);
 
   const shutdown = async () => {
     await server.close();

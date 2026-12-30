@@ -90,78 +90,115 @@ const REGION_VISUALS: Record<
   Omit<RuneterraRegionDef, keyof RuneterraRegionSlot>
 > = {
   demacia: {
-    landmark: 'GRAND CITADEL',
-    subtitle: 'Highlands of Petricite & Gold · Garen, Fiora',
-    accent: '#4156f6',
-    accent2: '#facc15',
-    grassA: '#5ec269', grassB: '#52b25d', shore: '#f3d9a4',
-    road: '#eef2f9', roadDark: '#cbd5e1',
-    treeDk: '#247a3f', treeMid: '#38a156', treeHi: '#7ee081',
-    particle: '#fde68a', monsterKind: 0,
+    landmark: 'BLUE NEXUS',
+    subtitle: 'Blue Side Citadel & Fountain · Garen, Fiora',
+    accent: '#38bdf8',
+    accent2: '#c8aa6e',
+    grassA: '#3b7352',
+    grassB: '#2f5f42',
+    shore: '#c8aa6e',
+    road: '#d4d0c5',
+    roadDark: '#8b8577',
+    treeDk: '#1e4d35',
+    treeMid: '#2d6a4f',
+    treeHi: '#52b788',
+    particle: '#56eaff',
+    monsterKind: 0,
     view: null,
   },
   icathia: {
-    landmark: 'FALLEN OBELISK',
-    subtitle: 'Void-Touched Sandstone & Brass Braziers · Jax',
-    accent: '#8327fc',
-    accent2: '#f59e0b',
-    grassA: '#7a6199', grassB: '#6a5287', shore: '#a58cc4',
-    road: '#b29ad1', roadDark: '#7c629c',
-    treeDk: '#4c1d95', treeMid: '#8327fc', treeHi: '#d8b4fe',
-    particle: '#d8b4fe', monsterKind: 2,
+    landmark: 'BLUE SENTINEL',
+    subtitle: 'Blue Jungle Arcane Altar · Jax',
+    accent: '#a855f7',
+    accent2: '#38bdf8',
+    grassA: '#3b5e58',
+    grassB: '#2d4a45',
+    shore: '#a855f7',
+    road: '#b29ad1',
+    roadDark: '#6b4f8c',
+    treeDk: '#4c1d95',
+    treeMid: '#7e22ce',
+    treeHi: '#d8b4fe',
+    particle: '#d8b4fe',
+    monsterKind: 2,
     view: 'settings',
   },
   noxus: {
-    landmark: 'IMMORTAL BASTION',
-    subtitle: 'Volcanic Basalt & Iron Foundry · Darius, Riven',
-    accent: '#ea6e53',
-    accent2: '#fb923c',
-    grassA: '#734c49', grassB: '#613e3c', shore: '#a86b5e',
-    road: '#787b8c', roadDark: '#4a4d5c',
-    treeDk: '#7f1d1d', treeMid: '#dc2626', treeHi: '#fb923c',
-    particle: '#fb923c', monsterKind: 1,
+    landmark: 'RED NEXUS',
+    subtitle: 'Crimson Bastion & Foundry · Darius, Riven',
+    accent: '#ef4444',
+    accent2: '#c8aa6e',
+    grassA: '#6b443e',
+    grassB: '#523430',
+    shore: '#a86b5e',
+    road: '#9c8c84',
+    roadDark: '#594a44',
+    treeDk: '#7f1d1d',
+    treeMid: '#dc2626',
+    treeHi: '#fb923c',
+    particle: '#fb923c',
+    monsterKind: 1,
     view: null,
   },
   shurima: {
-    landmark: 'SUN DISC SANCTUM',
-    subtitle: 'Golden Sands & Sunken Archives · Aatrox',
-    accent: '#e9c84e',
+    landmark: 'RED BRAMBLEBACK',
+    subtitle: 'Red Jungle Ember Clearing · Aatrox',
+    accent: '#f59e0b',
     accent2: '#fde047',
-    grassA: '#ebc365', grassB: '#ddb252', shore: '#f7dfa0',
-    road: '#f2d999', roadDark: '#cca85e',
-    treeDk: '#15803d', treeMid: '#22c55e', treeHi: '#86efac',
-    particle: '#fde047', monsterKind: 1,
+    grassA: '#69663c',
+    grassB: '#545130',
+    shore: '#f7dfa0',
+    road: '#cbb68a',
+    roadDark: '#8a764c',
+    treeDk: '#3f6212',
+    treeMid: '#65a30d',
+    treeHi: '#bef264',
+    particle: '#fde047',
+    monsterKind: 1,
     view: null,
   },
   ionia: {
-    landmark: 'SPIRIT PAGODA',
-    subtitle: 'Blossom Isles & Jade Shrines · Yasuo, Sett, Yone',
+    landmark: 'MID LANE',
+    subtitle: 'Central Clash & River Crossing · Yasuo, Sett, Yone',
     accent: '#ec4899',
-    accent2: '#67e97b',
-    grassA: '#63c978', grassB: '#54b868', shore: '#e8d0ab',
-    road: '#e5e7eb', roadDark: '#cbd5e1',
-    treeDk: '#be185d', treeMid: '#f472b6', treeHi: '#fbcfe8',
-    particle: '#f9a8d4', monsterKind: 3,
+    accent2: '#0ac8b9',
+    grassA: '#4f854d',
+    grassB: '#3e6e3d',
+    shore: '#0ac8b9',
+    road: '#d6d1c4',
+    roadDark: '#8f897a',
+    treeDk: '#9d174d',
+    treeMid: '#f472b6',
+    treeHi: '#fbcfe8',
+    particle: '#f9a8d4',
+    monsterKind: 3,
     view: null,
   },
   shadowisles: {
-    landmark: 'REVENANT SPIRE',
-    subtitle: 'Black Mist & Obsidian Shores · Mordekaiser',
-    accent: '#67e97b',
-    accent2: '#56eaff',
-    grassA: '#3a6b65', grassB: '#2f5954', shore: '#5c948c',
-    road: '#5c7285', roadDark: '#3b4e5e',
-    treeDk: '#0f766e', treeMid: '#10b981', treeHi: '#92eda0',
-    particle: '#6ee7b7', monsterKind: 2,
+    landmark: 'BARON PIT',
+    subtitle: 'Upper River Void Alcove · Mordekaiser',
+    accent: '#10b981',
+    accent2: '#a855f7',
+    grassA: '#2f524c',
+    grassB: '#223d38',
+    shore: '#10b981',
+    road: '#5c7285',
+    roadDark: '#3b4e5e',
+    treeDk: '#065f46',
+    treeMid: '#10b981',
+    treeHi: '#6ee7b7',
+    particle: '#c084fc',
+    monsterKind: 2,
     view: null,
   },
 };
 
-export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> =
-  RUNETERRA_REGION_SLOTS.map((slot) => ({
+export const RUNETERRA_REGIONS: ReadonlyArray<RuneterraRegionDef> = RUNETERRA_REGION_SLOTS.map(
+  (slot) => ({
     ...slot,
     ...REGION_VISUALS[slot.id],
-  }));
+  }),
+);
 
 export const CHAMPION_ASSET_VERSION = 'chibi-v4';
 
@@ -173,16 +210,86 @@ export const LOL_CHAMPIONS: ReadonlyArray<{
   weapon: string;
   accent: string;
 }> = [
-  { id: 'garen', name: 'Garen', regionId: 'demacia', region: 'Demacia', weapon: 'Runesteel Greatsword', accent: '#4156f6' },
-  { id: 'yasuo', name: 'Yasuo', regionId: 'ionia', region: 'Ionia', weapon: 'Wind-Forged Katana', accent: '#38bdf8' },
-  { id: 'fiora', name: 'Fiora', regionId: 'demacia', region: 'Demacia', weapon: 'Grand Duelist Rapier', accent: '#ec4899' },
-  { id: 'jax', name: 'Jax', regionId: 'icathia', region: 'Icathia', weapon: 'Brass Lamppost', accent: '#8327fc' },
-  { id: 'darius', name: 'Darius', regionId: 'noxus', region: 'Noxus', weapon: 'Serrated War Axe', accent: '#dc2626' },
-  { id: 'aatrox', name: 'Aatrox', regionId: 'shurima', region: 'Shurima', weapon: 'Darkin Greatsword', accent: '#991b1b' },
-  { id: 'mordekaiser', name: 'Mordekaiser', regionId: 'shadowisles', region: 'Shadow Isles', weapon: 'Nightfall Iron Mace', accent: '#67e97b' },
-  { id: 'riven', name: 'Riven', regionId: 'noxus', region: 'Noxus', weapon: 'Runic Greatsword', accent: '#34d399' },
-  { id: 'sett', name: 'Sett', regionId: 'ionia', region: 'Ionia', weapon: 'Brass Knuckles', accent: '#e9c84e' },
-  { id: 'yone', name: 'Yone', regionId: 'ionia', region: 'Ionia', weapon: 'Azakana Twin Blades', accent: '#ea6e53' },
+  {
+    id: 'garen',
+    name: 'Garen',
+    regionId: 'demacia',
+    region: 'Demacia',
+    weapon: 'Runesteel Greatsword',
+    accent: '#4156f6',
+  },
+  {
+    id: 'yasuo',
+    name: 'Yasuo',
+    regionId: 'ionia',
+    region: 'Ionia',
+    weapon: 'Wind-Forged Katana',
+    accent: '#38bdf8',
+  },
+  {
+    id: 'fiora',
+    name: 'Fiora',
+    regionId: 'demacia',
+    region: 'Demacia',
+    weapon: 'Grand Duelist Rapier',
+    accent: '#ec4899',
+  },
+  {
+    id: 'jax',
+    name: 'Jax',
+    regionId: 'icathia',
+    region: 'Icathia',
+    weapon: 'Brass Lamppost',
+    accent: '#8327fc',
+  },
+  {
+    id: 'darius',
+    name: 'Darius',
+    regionId: 'noxus',
+    region: 'Noxus',
+    weapon: 'Serrated War Axe',
+    accent: '#dc2626',
+  },
+  {
+    id: 'aatrox',
+    name: 'Aatrox',
+    regionId: 'shurima',
+    region: 'Shurima',
+    weapon: 'Darkin Greatsword',
+    accent: '#991b1b',
+  },
+  {
+    id: 'mordekaiser',
+    name: 'Mordekaiser',
+    regionId: 'shadowisles',
+    region: 'Shadow Isles',
+    weapon: 'Nightfall Iron Mace',
+    accent: '#67e97b',
+  },
+  {
+    id: 'riven',
+    name: 'Riven',
+    regionId: 'noxus',
+    region: 'Noxus',
+    weapon: 'Runic Greatsword',
+    accent: '#34d399',
+  },
+  {
+    id: 'sett',
+    name: 'Sett',
+    regionId: 'ionia',
+    region: 'Ionia',
+    weapon: 'Brass Knuckles',
+    accent: '#e9c84e',
+  },
+  {
+    id: 'yone',
+    name: 'Yone',
+    regionId: 'ionia',
+    region: 'Ionia',
+    weapon: 'Azakana Twin Blades',
+    accent: '#ea6e53',
+  },
 ];
 
 export interface RealAgentDto {
@@ -306,7 +413,9 @@ const readInitialDeckOpen = (): boolean => {
 
 const readInitialSoundAlerts = (): boolean => {
   try {
-    return typeof window === 'undefined' || window.localStorage.getItem('vh-sound-alerts') !== 'false';
+    return (
+      typeof window === 'undefined' || window.localStorage.getItem('vh-sound-alerts') !== 'false'
+    );
   } catch {
     return true;
   }
@@ -325,11 +434,7 @@ function playNotificationChime(kind: 'done' | 'input' | 'alert'): void {
     if (audioCtx.state === 'suspended') void audioCtx.resume();
     const now = audioCtx.currentTime;
     const notes =
-      kind === 'alert'
-        ? [280, 220]
-        : kind === 'input'
-          ? [520, 680]
-          : [523.25, 659.25, 783.99];
+      kind === 'alert' ? [280, 220] : kind === 'input' ? [520, 680] : [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
       const osc = audioCtx!.createOscillator();
       const gain = audioCtx!.createGain();
@@ -356,6 +461,7 @@ export interface HqState {
   gitStatuses: Record<string, WorkspaceGitStatusDto>;
   agyAvailable: boolean;
   agyTotalConversations: number;
+  regionLabels: Partial<Record<RuneterraRegionId, string>>;
   selectedVillageAgentId: string | null;
   agentFocusNonce: number;
   transcriptSearchNonce: number;
@@ -394,7 +500,10 @@ export interface HqState {
   fetchWorkspaceGitDiff: (workspaceDir: string) => Promise<WorkspaceGitDiffDto | null>;
   triggerTranscriptSearch: () => void;
   createNewAgySession: (prompt: string, workspaceDir?: string) => Promise<boolean>;
-  openWorkspaceTool: (workspaceDir: string, tool: 'vscode' | 'terminal' | 'explorer') => Promise<void>;
+  openWorkspaceTool: (
+    workspaceDir: string,
+    tool: 'vscode' | 'terminal' | 'explorer',
+  ) => Promise<void>;
   focusNextAttentionAgent: () => void;
   fetchAgyTranscript: (
     conversationId: string,
@@ -427,6 +536,7 @@ export const useHqStore = create<HqState>((set, get) => ({
   gitStatuses: {},
   agyAvailable: false,
   agyTotalConversations: 0,
+  regionLabels: {},
   selectedVillageAgentId: null,
   agentFocusNonce: 0,
   transcriptSearchNonce: 0,
@@ -455,8 +565,7 @@ export const useHqStore = create<HqState>((set, get) => ({
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
     setTimeout(() => get().dismissToast(id), 3600);
   },
-  dismissToast: (id) =>
-    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   setActiveView: (activeView) => set({ activeView }),
   toggleAutoRefresh: () => set((s) => ({ autoRefresh: !s.autoRefresh })),
@@ -516,6 +625,7 @@ export const useHqStore = create<HqState>((set, get) => ({
         agyAvailable?: boolean;
         totalConversations?: number;
         agents?: RealAgentDto[];
+        regionLabels?: Partial<Record<RuneterraRegionId, string>>;
         state?: { season?: VillageSeason; selectedAgentId?: string | null };
         messageCounts?: Record<string, number>;
       }>('/api/agy/agents');
@@ -567,6 +677,7 @@ export const useHqStore = create<HqState>((set, get) => ({
         realAgents: data.agents!,
         agyAvailable: Boolean(data.agyAvailable),
         agyTotalConversations: data.totalConversations ?? 0,
+        regionLabels: data.regionLabels ?? s.regionLabels,
         villageSeason: data.state?.season ?? s.villageSeason,
         selectedVillageAgentId:
           s.selectedVillageAgentId ?? data.state?.selectedAgentId ?? data.agents![0]?.id ?? null,
@@ -628,10 +739,7 @@ export const useHqStore = create<HqState>((set, get) => ({
       get().pushToast('Started new AGY session', 'success');
       return true;
     } catch (err) {
-      get().pushToast(
-        err instanceof Error ? err.message : 'Failed to start AGY session',
-        'danger',
-      );
+      get().pushToast(err instanceof Error ? err.message : 'Failed to start AGY session', 'danger');
       return false;
     }
   },
@@ -642,14 +750,10 @@ export const useHqStore = create<HqState>((set, get) => ({
         method: 'POST',
         body: JSON.stringify({ workspaceDir, tool }),
       });
-      const label =
-        tool === 'vscode' ? 'VS Code' : tool === 'terminal' ? 'Terminal' : 'Explorer';
+      const label = tool === 'vscode' ? 'VS Code' : tool === 'terminal' ? 'Terminal' : 'Explorer';
       get().pushToast(`Opened ${label}`, 'success');
     } catch (err) {
-      get().pushToast(
-        err instanceof Error ? err.message : 'Failed to open workspace',
-        'danger',
-      );
+      get().pushToast(err instanceof Error ? err.message : 'Failed to open workspace', 'danger');
     }
   },
 
@@ -726,7 +830,10 @@ export const useHqStore = create<HqState>((set, get) => ({
             (!Number.isFinite(ts) || ts >= pending.sentAtMs - 5000)
           );
         });
-        if (matched || (payload.activeTurn && !payload.activeTurn.running && payload.activeTurn.error)) {
+        if (
+          matched ||
+          (payload.activeTurn && !payload.activeTurn.running && payload.activeTurn.error)
+        ) {
           nextPending = null;
         }
       }
@@ -887,8 +994,8 @@ export const useHqStore = create<HqState>((set, get) => ({
       });
       set((s) => {
         const prev = s.agentChatMessages[agentId] ?? [];
-        const added = [data.userMessage, data.agentMessage].filter(
-          (m): m is AgentChatMessageDto => Boolean(m),
+        const added = [data.userMessage, data.agentMessage].filter((m): m is AgentChatMessageDto =>
+          Boolean(m),
         );
         return {
           agentChatSending: false,
@@ -906,9 +1013,7 @@ export const useHqStore = create<HqState>((set, get) => ({
 
   updateVillageAgentPos: async (agentId, posX, posY) => {
     set((s) => ({
-      realAgents: s.realAgents.map((a) =>
-        a.id === agentId ? { ...a, posX, posY } : a,
-      ),
+      realAgents: s.realAgents.map((a) => (a.id === agentId ? { ...a, posX, posY } : a)),
     }));
     try {
       await apiJson('/api/village/state', {
@@ -954,10 +1059,7 @@ export const useHqStore = create<HqState>((set, get) => ({
       );
       return true;
     } catch (err) {
-      get().pushToast(
-        err instanceof Error ? err.message : 'Rename failed',
-        'danger',
-      );
+      get().pushToast(err instanceof Error ? err.message : 'Rename failed', 'danger');
       return false;
     }
   },
@@ -965,9 +1067,7 @@ export const useHqStore = create<HqState>((set, get) => ({
   setVillageAgentSprite: async (agentId, spriteId) => {
     const prevAgents = get().realAgents;
     set((s) => ({
-      realAgents: s.realAgents.map((a) =>
-        a.id === agentId ? { ...a, spriteId } : a,
-      ),
+      realAgents: s.realAgents.map((a) => (a.id === agentId ? { ...a, spriteId } : a)),
     }));
     try {
       await apiJson(`/api/agents/${encodeURIComponent(agentId)}`, {
@@ -978,10 +1078,7 @@ export const useHqStore = create<HqState>((set, get) => ({
       return true;
     } catch (err) {
       set({ realAgents: prevAgents });
-      get().pushToast(
-        err instanceof Error ? err.message : 'Champion switch failed',
-        'danger',
-      );
+      get().pushToast(err instanceof Error ? err.message : 'Champion switch failed', 'danger');
       return false;
     }
   },

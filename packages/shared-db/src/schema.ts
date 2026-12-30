@@ -284,9 +284,7 @@ export function applyMigrations(db: Database.Database): void {
   const hasMigration = db.prepare<[string], { id: string }>(
     'SELECT id FROM schema_migrations WHERE id = ?',
   );
-  const insertMigration = db.prepare<[string]>(
-    'INSERT INTO schema_migrations (id) VALUES (?)',
-  );
+  const insertMigration = db.prepare<[string]>('INSERT INTO schema_migrations (id) VALUES (?)');
 
   for (const migration of MIGRATIONS) {
     const existing = hasMigration.get(migration.id);

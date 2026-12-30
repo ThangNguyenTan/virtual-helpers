@@ -17,20 +17,10 @@ export type CommsPlatform = z.infer<typeof CommsPlatformSchema>;
 export const CommsDirectionSchema = z.enum(['inbound', 'outbound']);
 export type CommsDirection = z.infer<typeof CommsDirectionSchema>;
 
-export const CommsContentTypeSchema = z.enum([
-  'text',
-  'voice',
-  'image',
-  'file',
-]);
+export const CommsContentTypeSchema = z.enum(['text', 'voice', 'image', 'file']);
 export type CommsContentType = z.infer<typeof CommsContentTypeSchema>;
 
-export const CommsTriageStatusSchema = z.enum([
-  'unread',
-  'triaged',
-  'drafted',
-  'archived',
-]);
+export const CommsTriageStatusSchema = z.enum(['unread', 'triaged', 'drafted', 'archived']);
 export type CommsTriageStatus = z.infer<typeof CommsTriageStatusSchema>;
 
 export const CommsPrioritySchema = z.enum(['low', 'normal', 'high', 'urgent']);
@@ -77,13 +67,7 @@ export type CommsMessage = z.infer<typeof CommsMessageSchema>;
 // Human-in-the-Loop (HITL) Approval Schemas
 // ============================================================================
 
-export const PreviewTypeSchema = z.enum([
-  'diff',
-  'markdown',
-  'message',
-  'media',
-  'json',
-]);
+export const PreviewTypeSchema = z.enum(['diff', 'markdown', 'message', 'media', 'json']);
 export type PreviewType = z.infer<typeof PreviewTypeSchema>;
 
 export const RiskLevelSchema = z.enum(['low', 'medium', 'high']);
@@ -147,9 +131,7 @@ export const ApprovalDecisionRequestBodySchema = z.object({
   decidedBy: z.string().min(1).default('hq-ui'),
   decisionNote: z.string().optional(),
 });
-export type ApprovalDecisionRequestBody = z.input<
-  typeof ApprovalDecisionRequestBodySchema
->;
+export type ApprovalDecisionRequestBody = z.input<typeof ApprovalDecisionRequestBodySchema>;
 
 // ============================================================================
 // Agent Runs & Worker Floor Schemas
@@ -228,12 +210,7 @@ export const MediaJobStageSchema = z.enum([
 ]);
 export type MediaJobStage = z.infer<typeof MediaJobStageSchema>;
 
-export const MediaJobStatusSchema = z.enum([
-  'queued',
-  'processing',
-  'completed',
-  'failed',
-]);
+export const MediaJobStatusSchema = z.enum(['queued', 'processing', 'completed', 'failed']);
 export type MediaJobStatus = z.infer<typeof MediaJobStatusSchema>;
 
 export const CreateMediaJobSchema = z.object({
@@ -319,9 +296,7 @@ export const ServiceTelemetryBreakdownSchema = z.object({
   costUsd: z.number().nonnegative(),
   eventCount: z.number().int().nonnegative(),
 });
-export type ServiceTelemetryBreakdown = z.infer<
-  typeof ServiceTelemetryBreakdownSchema
->;
+export type ServiceTelemetryBreakdown = z.infer<typeof ServiceTelemetryBreakdownSchema>;
 
 export const TelemetrySummarySchema = z.object({
   dateUtc: z.string(),
@@ -512,74 +487,107 @@ export const RUNETERRA_REGION_SLOTS: ReadonlyArray<RuneterraRegionSlot> = [
   {
     id: 'demacia',
     name: 'Demacia',
-    repo: 'VirtualHelpers',
-    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice'],
-    cx: 22,
-    cy: 20,
-    rx: 17,
-    ry: 13,
+    repo: 'Core HQ',
+    aliases: ['virtualhelpers', 'virtual-helpers', 'virtualoffice', 'core', 'hq'],
+    cx: 18,
+    cy: 82,
+    rx: 16,
+    ry: 16,
     champions: ['garen', 'fiora'],
-    spawns: [[-3, 4], [4, 5], [0, 6], [-5, 2], [5, 2]],
+    spawns: [
+      [5, -4],
+      [8, 1],
+      [1, -8],
+      [10, -5],
+      [4, 4],
+    ],
   },
   {
     id: 'icathia',
     name: 'Icathia',
-    repo: 'QRVN',
-    aliases: ['qrvn', 'theprinter', 'printer'],
-    cx: 62,
-    cy: 16,
-    rx: 16,
-    ry: 11,
+    repo: 'Tools & CLI',
+    aliases: ['cli', 'tools', 'scripts', 'mcp'],
+    cx: 32,
+    cy: 58,
+    rx: 13,
+    ry: 13,
     champions: ['jax'],
-    spawns: [[0, 2], [-3, 3], [3, 1], [-5, 4]],
+    spawns: [
+      [0, 2],
+      [-3, 4],
+      [4, 1],
+      [-4, -2],
+    ],
   },
   {
     id: 'noxus',
     name: 'Noxus',
-    repo: 'PriceTracker',
-    aliases: ['pricetracker', 'price-tracker', 'shopee'],
-    cx: 103,
-    cy: 20,
-    rx: 18,
-    ry: 13,
+    repo: 'Backend',
+    aliases: ['api', 'server', 'backend', 'service', 'worker'],
+    cx: 82,
+    cy: 18,
+    rx: 16,
+    ry: 16,
     champions: ['darius', 'riven'],
-    spawns: [[-5, 2], [5, -3], [-2, 4], [3, -1]],
+    spawns: [
+      [-5, 4],
+      [-8, -1],
+      [-1, 8],
+      [-10, 5],
+      [-4, -4],
+    ],
   },
   {
     id: 'shurima',
     name: 'Shurima',
-    repo: 'Archives',
-    aliases: ['archives', 'docs'],
-    cx: 34,
-    cy: 55,
-    rx: 18,
+    repo: 'Docs & Labs',
+    aliases: ['docs', 'archives', 'wiki', 'research', 'lab'],
+    cx: 68,
+    cy: 42,
+    rx: 13,
     ry: 13,
     champions: ['aatrox'],
-    spawns: [[2, 2], [-2, 2], [5, 2], [0, 4]],
+    spawns: [
+      [0, -2],
+      [3, -4],
+      [-4, -1],
+      [4, 2],
+    ],
   },
   {
     id: 'ionia',
     name: 'Ionia',
-    repo: 'ChiaTien',
-    aliases: ['chiatien', 'chia-tien', 'wfm-bsd-client-next', 'wfm-bsd'],
-    cx: 70,
-    cy: 52,
-    rx: 17,
-    ry: 13,
+    repo: 'Frontend',
+    aliases: ['web', 'ui', 'client', 'frontend', 'app', 'mobile'],
+    cx: 50,
+    cy: 50,
+    rx: 14,
+    ry: 14,
     champions: ['yasuo', 'sett', 'yone'],
-    spawns: [[-6, 4], [0, 2], [6, 4], [-4, 6], [5, 6]],
+    spawns: [
+      [-4, 4],
+      [4, -4],
+      [-2, -3],
+      [3, 3],
+      [0, 0],
+    ],
   },
   {
     id: 'shadowisles',
     name: 'Shadow Isles',
-    repo: 'MulaKeepr',
-    aliases: ['mulakeepr', 'mula-keepr', 'finance'],
-    cx: 105,
-    cy: 56,
-    rx: 17,
+    repo: 'Infra & Ops',
+    aliases: ['infra', 'ops', 'devops', 'deploy', 'db'],
+    cx: 26,
+    cy: 26,
+    rx: 13,
     ry: 13,
     champions: ['mordekaiser'],
-    spawns: [[-4, 3], [-6, 4], [-2, 5], [-7, 2]],
+    spawns: [
+      [4, 3],
+      [2, 6],
+      [6, 1],
+      [-3, 5],
+    ],
   },
 ];
 
@@ -587,21 +595,10 @@ export const RUNETERRA_REGION_SLOTS: ReadonlyArray<RuneterraRegionSlot> = [
 // Village Agents & Persistent Agent Chat Schemas (Local SQLite -> Supabase)
 // ============================================================================
 
-export const VillageAgentStatusSchema = z.enum([
-  'working',
-  'idle',
-  'input',
-  'setup',
-  'alert',
-]);
+export const VillageAgentStatusSchema = z.enum(['working', 'idle', 'input', 'setup', 'alert']);
 export type VillageAgentStatus = z.infer<typeof VillageAgentStatusSchema>;
 
-export const VillageSeasonSchema = z.enum([
-  'spring',
-  'summer',
-  'autumn',
-  'winter',
-]);
+export const VillageSeasonSchema = z.enum(['spring', 'summer', 'autumn', 'winter']);
 export type VillageSeason = z.infer<typeof VillageSeasonSchema>;
 
 export const AgentProfileSchema = z.object({
@@ -632,9 +629,7 @@ export const CreateAgentChatMessageSchema = z.object({
   model: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()).default({}),
 });
-export type CreateAgentChatMessage = z.input<
-  typeof CreateAgentChatMessageSchema
->;
+export type CreateAgentChatMessage = z.input<typeof CreateAgentChatMessageSchema>;
 
 export const AgentChatMessageSchema = z.object({
   id: z.string().min(1),

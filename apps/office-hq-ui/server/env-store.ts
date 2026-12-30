@@ -1,12 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type EnvGroupId =
-  | 'core'
-  | 'omniroute'
-  | 'telegram'
-  | 'bitbucket'
-  | 'atlassian';
+export type EnvGroupId = 'core' | 'omniroute' | 'telegram' | 'bitbucket' | 'atlassian';
 
 export type EnvPhase = 1 | 2 | 3;
 
@@ -37,8 +32,7 @@ export const ENV_GROUPS: EnvGroupMeta[] = [
     id: 'core',
     title: 'Core SQLite & HQ Control Room',
     phase: 1,
-    description:
-      'Shared SQLite database path, local data directory, and HQ Control Room ports.',
+    description: 'Shared SQLite database path, local data directory, and HQ Control Room ports.',
   },
   {
     id: 'omniroute',
@@ -51,22 +45,19 @@ export const ENV_GROUPS: EnvGroupMeta[] = [
     id: 'telegram',
     title: 'Telegram Hub (grammY)',
     phase: 1,
-    description:
-      'Interactive HITL Approve/Reject bot, voice-note receiver, and daily briefings.',
+    description: 'Interactive HITL Approve/Reject bot, voice-note receiver, and daily briefings.',
   },
   {
     id: 'bitbucket',
     title: 'Bitbucket Cloud (vcs-bitbucket-mcp)',
     phase: 1,
-    description:
-      'Read PRs/diffs/comments and queue HITL-gated PR comments via native fetch.',
+    description: 'Read PRs/diffs/comments and queue HITL-gated PR comments via native fetch.',
   },
   {
     id: 'atlassian',
     title: 'Jira & Confluence (mcp-atlassian)',
     phase: 1,
-    description:
-      'Credentials passed to the Atlassian MCP server in mcp.json (optional).',
+    description: 'Credentials passed to the Atlassian MCP server in mcp.json (optional).',
   },
 ];
 
@@ -85,39 +76,331 @@ function envField(
 }
 
 export const ENV_VAR_CATALOG: EnvFieldMeta[] = [
-  envField('VIRTUAL_OFFICE_DB_PATH', 'core', 1, 'SQLite Database Path', 'Shared SQLite database path used by HQ Control Room, Telegram Hub, and MCP servers.', 'Use an absolute path (click "Use Absolute Paths") so every workspace package shares one DB.', './data/virtual-office.db', 'C:/VirtualHelpers/data/virtual-office.db', { required: true }),
-  envField('VIRTUAL_OFFICE_DATA_DIR', 'core', 1, 'Data Directory', 'Local folder for Telegram voice notes, memory store, and runtime artifacts.', 'Use an absolute path inside your workspace (auto-created on boot).', './data', 'C:/VirtualHelpers/data', { required: true }),
-  envField('HQ_API_HOST', 'core', 1, 'HQ API Host', 'Bind host for the local HQ API server.', 'Keep 127.0.0.1 for local-only access.', '127.0.0.1', '127.0.0.1'),
-  envField('HQ_API_PORT', 'core', 1, 'HQ API Port', 'Port for the local HQ Control Room API.', 'Default is 4100.', '4100', '4100'),
-  envField('HQ_UI_PORT', 'core', 1, 'HQ UI Port', 'Port for the Vite React dashboard dev server.', 'Default is 5173.', '5173', '5173'),
-  envField('APPROVAL_WEBHOOK_URL', 'core', 1, 'Approval Webhook URL', 'Callback URL invoked whenever a pending action is approved or rejected.', 'Points to the built-in HQ API webhook listener by default.', 'http://127.0.0.1:4100/api/webhooks/approval', 'http://127.0.0.1:4100/api/webhooks/approval'),
+  envField(
+    'VIRTUAL_OFFICE_DB_PATH',
+    'core',
+    1,
+    'SQLite Database Path',
+    'Shared SQLite database path used by HQ Control Room, Telegram Hub, and MCP servers.',
+    'Use an absolute path (click "Use Local Paths") so every workspace package shares one DB.',
+    './data/virtual-office.db',
+    './data/virtual-office.db',
+    { required: true },
+  ),
+  envField(
+    'VIRTUAL_OFFICE_DATA_DIR',
+    'core',
+    1,
+    'Data Directory',
+    'Local folder for Telegram voice notes, memory store, and runtime artifacts.',
+    'Use an absolute path inside your workspace (auto-created on boot).',
+    './data',
+    './data',
+    { required: true },
+  ),
+  envField(
+    'HQ_API_HOST',
+    'core',
+    1,
+    'HQ API Host',
+    'Bind host for the local HQ API server.',
+    'Keep 127.0.0.1 for local-only access.',
+    '127.0.0.1',
+    '127.0.0.1',
+  ),
+  envField(
+    'HQ_API_PORT',
+    'core',
+    1,
+    'HQ API Port',
+    'Port for the local HQ Control Room API.',
+    'Default is 4100.',
+    '4100',
+    '4100',
+  ),
+  envField(
+    'HQ_UI_PORT',
+    'core',
+    1,
+    'HQ UI Port',
+    'Port for the Vite React dashboard dev server.',
+    'Default is 5173.',
+    '5173',
+    '5173',
+  ),
+  envField(
+    'HQ_EXTRA_PORTS',
+    'core',
+    1,
+    'Extra Mirror Ports',
+    'Optional comma-separated extra local ports serving the same HQ UI/API (e.g. 5174).',
+    'Leave blank unless running an always-on mirror port.',
+    '',
+    '5174',
+  ),
+  envField(
+    'VIRTUAL_OFFICE_REGION_MAP',
+    'core',
+    1,
+    'Atlas Region Mapping',
+    'Optional comma-separated region=repo overrides for mapping repositories to Runeterra islands.',
+    'Format: demacia=my-app,ionia=my-web,noxus=my-api',
+    '',
+    'demacia=my-app,ionia=my-web',
+  ),
+  envField(
+    'APPROVAL_WEBHOOK_URL',
+    'core',
+    1,
+    'Approval Webhook URL',
+    'Callback URL invoked whenever a pending action is approved or rejected.',
+    'Points to the built-in HQ API webhook listener by default.',
+    'http://127.0.0.1:4100/api/webhooks/approval',
+    'http://127.0.0.1:4100/api/webhooks/approval',
+  ),
 
-  envField('OMNIROUTE_BASE_URL', 'omniroute', 1, 'OmniRoute Base API URL', 'OpenAI-compatible /v1 endpoint exposed by your local OmniRoute gateway.', 'Run `omniroute` locally (default http://127.0.0.1:20128/v1).', 'http://127.0.0.1:20128/v1', 'http://127.0.0.1:20128/v1', { required: true }),
-  envField('OMNIROUTE_API_KEY', 'omniroute', 1, 'OmniRoute API Key', 'Local API key generated in OmniRoute -> Endpoints (optional if auth is disabled locally).', 'Open http://127.0.0.1:20128 -> Endpoints -> Generate API Key.', '', 'or-...', { secret: true }),
-  envField('OMNIROUTE_DEFAULT_MODEL', 'omniroute', 1, 'Default Routed Model', 'Model alias or provider/model passed to OmniRoute (e.g. auto, auto/cheap, anthropic/claude-sonnet-4).', 'Use `auto` for automatic fallback routing or pick a model discovered below.', 'auto', 'auto'),
-  envField('OMNIROUTE_DASHBOARD_URL', 'omniroute', 1, 'OmniRoute Dashboard URL', 'Web dashboard URL for managing providers, quotas & logs.', 'Default is http://127.0.0.1:20128.', 'http://127.0.0.1:20128', 'http://127.0.0.1:20128'),
-  envField('OMNIROUTE_TIMEOUT_MS', 'omniroute', 1, 'Gateway Timeout (ms)', 'Request timeout in milliseconds for OmniRoute model discovery and completions.', 'Milliseconds >= 1000 (default: 30000).', '30000', '30000'),
+  envField(
+    'OMNIROUTE_BASE_URL',
+    'omniroute',
+    1,
+    'OmniRoute Base API URL',
+    'OpenAI-compatible /v1 endpoint exposed by your local OmniRoute gateway.',
+    'Run `omniroute` locally (default http://127.0.0.1:20128/v1).',
+    'http://127.0.0.1:20128/v1',
+    'http://127.0.0.1:20128/v1',
+    { required: true },
+  ),
+  envField(
+    'OMNIROUTE_API_KEY',
+    'omniroute',
+    1,
+    'OmniRoute API Key',
+    'Local API key generated in OmniRoute -> Endpoints (optional if auth is disabled locally).',
+    'Open http://127.0.0.1:20128 -> Endpoints -> Generate API Key.',
+    '',
+    'or-...',
+    { secret: true },
+  ),
+  envField(
+    'OMNIROUTE_DEFAULT_MODEL',
+    'omniroute',
+    1,
+    'Default Routed Model',
+    'Model alias or provider/model passed to OmniRoute (e.g. auto, auto/cheap, anthropic/claude-sonnet-4).',
+    'Use `auto` for automatic fallback routing or pick a model discovered below.',
+    'auto',
+    'auto',
+  ),
+  envField(
+    'OMNIROUTE_DASHBOARD_URL',
+    'omniroute',
+    1,
+    'OmniRoute Dashboard URL',
+    'Web dashboard URL for managing providers, quotas & logs.',
+    'Default is http://127.0.0.1:20128.',
+    'http://127.0.0.1:20128',
+    'http://127.0.0.1:20128',
+  ),
+  envField(
+    'OMNIROUTE_TIMEOUT_MS',
+    'omniroute',
+    1,
+    'Gateway Timeout (ms)',
+    'Request timeout in milliseconds for OmniRoute model discovery and completions.',
+    'Milliseconds >= 1000 (default: 30000).',
+    '30000',
+    '30000',
+  ),
 
-  envField('TELEGRAM_BOT_TOKEN', 'telegram', 1, 'Telegram Bot Token', 'Bot token for grammY HITL approvals, /status, and voice notes.', 'Message @BotFather on Telegram -> /newbot -> copy the HTTP API token.', '', '7123456789:AAH...', { secret: true, required: true }),
-  envField('TELEGRAM_ADMIN_CHAT_ID', 'telegram', 1, 'Telegram Admin Chat ID', 'Target chat ID for auto-pushed approval cards and daily briefings.', 'Send /start to your bot, then click "Test & Detect Chat ID" below or check @userinfobot.', '', '123456789'),
-  envField('TELEGRAM_ALLOWED_USER_IDS', 'telegram', 1, 'Allowed Telegram User IDs', 'Comma-separated numeric Telegram user IDs allowed to command the bot.', 'Use your numeric Telegram user ID (comma-separated for multiple).', '', '123456789'),
-  envField('DAILY_BRIEFING_CRON', 'telegram', 1, 'Daily Briefing Cron', '5-field cron schedule for the morning Telegram summary.', 'Standard cron syntax in local timezone (default: 0 8 * * * = 8:00 AM).', '0 8 * * *', '0 8 * * *'),
-  envField('TELEGRAM_PENDING_POLL_MS', 'telegram', 1, 'Pending Poll Interval (ms)', 'How often telegram-hub checks SQLite for unnotified pending_actions.', 'Milliseconds >= 1000 (default: 5000).', '5000', '5000'),
+  envField(
+    'TELEGRAM_BOT_TOKEN',
+    'telegram',
+    1,
+    'Telegram Bot Token',
+    'Bot token for grammY HITL approvals, /status, and voice notes.',
+    'Message @BotFather on Telegram -> /newbot -> copy the HTTP API token.',
+    '',
+    '7123456789:AAH...',
+    { secret: true, required: true },
+  ),
+  envField(
+    'TELEGRAM_ADMIN_CHAT_ID',
+    'telegram',
+    1,
+    'Telegram Admin Chat ID',
+    'Target chat ID for auto-pushed approval cards and daily briefings.',
+    'Send /start to your bot, then click "Test & Detect Chat ID" below or check @userinfobot.',
+    '',
+    '123456789',
+  ),
+  envField(
+    'TELEGRAM_ALLOWED_USER_IDS',
+    'telegram',
+    1,
+    'Allowed Telegram User IDs',
+    'Comma-separated numeric Telegram user IDs allowed to command the bot.',
+    'Use your numeric Telegram user ID (comma-separated for multiple).',
+    '',
+    '123456789',
+  ),
+  envField(
+    'DAILY_BRIEFING_CRON',
+    'telegram',
+    1,
+    'Daily Briefing Cron',
+    '5-field cron schedule for the morning Telegram summary.',
+    'Standard cron syntax in local timezone (default: 0 8 * * * = 8:00 AM).',
+    '0 8 * * *',
+    '0 8 * * *',
+  ),
+  envField(
+    'TELEGRAM_PENDING_POLL_MS',
+    'telegram',
+    1,
+    'Pending Poll Interval (ms)',
+    'How often telegram-hub checks SQLite for unnotified pending_actions.',
+    'Milliseconds >= 1000 (default: 5000).',
+    '5000',
+    '5000',
+  ),
 
-  envField('BITBUCKET_URL', 'bitbucket', 1, 'Bitbucket URL', 'Bitbucket Server / Data Center base URL (leave blank for Bitbucket Cloud).', 'Example: https://bitbucket.mgm-tp.com', '', 'https://bitbucket.mgm-tp.com'),
-  envField('BITBUCKET_WORKSPACE', 'bitbucket', 1, 'Bitbucket Workspace / Project Key', 'Default Bitbucket Cloud workspace slug or Server project key.', 'From URL: https://bitbucket.mgm-tp.com/projects/<PROJECT>/repos/<repo>.', '', 'my-project'),
-  envField('BITBUCKET_ACCESS_TOKEN', 'bitbucket', 1, 'Bitbucket Access Token', 'Preferred Bearer token for Bitbucket Cloud (takes precedence over username/app password).', 'Bitbucket Repository/Workspace Settings -> Access tokens -> Create (Repositories: Read, Pull requests: Read & Write).', '', 'ATCTT3x...', { secret: true }),
-  envField('BITBUCKET_USERNAME', 'bitbucket', 1, 'Bitbucket Username', 'Bitbucket username (only needed if not using BITBUCKET_ACCESS_TOKEN).', 'Personal Bitbucket settings -> Account settings -> Username.', '', 'your-bb-username'),
-  envField('BITBUCKET_APP_PASSWORD', 'bitbucket', 1, 'Bitbucket App Password', 'Bitbucket App Password / API token (only needed if not using BITBUCKET_ACCESS_TOKEN).', 'Personal Bitbucket settings -> App passwords -> Create.', '', 'ATBB...', { secret: true }),
+  envField(
+    'BITBUCKET_URL',
+    'bitbucket',
+    1,
+    'Bitbucket URL',
+    'Bitbucket Server / Data Center base URL (leave blank for Bitbucket Cloud).',
+    'Example: https://bitbucket.example.com',
+    '',
+    'https://bitbucket.example.com',
+  ),
+  envField(
+    'BITBUCKET_WORKSPACE',
+    'bitbucket',
+    1,
+    'Bitbucket Workspace / Project Key',
+    'Default Bitbucket Cloud workspace slug or Server project key.',
+    'From URL: https://bitbucket.example.com/projects/<PROJECT>/repos/<repo>.',
+    '',
+    'my-project',
+  ),
+  envField(
+    'BITBUCKET_ACCESS_TOKEN',
+    'bitbucket',
+    1,
+    'Bitbucket Access Token',
+    'Preferred Bearer token for Bitbucket Cloud (takes precedence over username/app password).',
+    'Bitbucket Repository/Workspace Settings -> Access tokens -> Create (Repositories: Read, Pull requests: Read & Write).',
+    '',
+    'ATCTT3x...',
+    { secret: true },
+  ),
+  envField(
+    'BITBUCKET_USERNAME',
+    'bitbucket',
+    1,
+    'Bitbucket Username',
+    'Bitbucket username (only needed if not using BITBUCKET_ACCESS_TOKEN).',
+    'Personal Bitbucket settings -> Account settings -> Username.',
+    '',
+    'your-bb-username',
+  ),
+  envField(
+    'BITBUCKET_APP_PASSWORD',
+    'bitbucket',
+    1,
+    'Bitbucket App Password',
+    'Bitbucket App Password / API token (only needed if not using BITBUCKET_ACCESS_TOKEN).',
+    'Personal Bitbucket settings -> App passwords -> Create.',
+    '',
+    'ATBB...',
+    { secret: true },
+  ),
 
-  envField('JIRA_URL', 'atlassian', 1, 'Jira URL', 'Base URL for your Jira Cloud or Data Center / Server instance.', 'Example: https://jira.schwarz or https://your-org.atlassian.net.', '', 'https://jira.schwarz'),
-  envField('JIRA_PERSONAL_TOKEN', 'atlassian', 1, 'Jira Personal Access Token (PAT)', 'Personal Access Token for Jira Server / Data Center (e.g. https://jira.schwarz).', 'Open Jira Profile -> Personal Access Tokens -> Create token.', '', 'Jira Data Center PAT', { secret: true }),
-  envField('JIRA_USERNAME', 'atlassian', 1, 'Jira Username / Email', 'Atlassian account username/email (required for Cloud Basic auth).', 'Your Jira login username or Atlassian email.', '', 'you@company.com'),
-  envField('JIRA_API_TOKEN', 'atlassian', 1, 'Jira API Token (Cloud)', 'Atlassian Cloud API token (use JIRA_PERSONAL_TOKEN for Jira Server/DC).', 'Create at https://id.atlassian.com/manage-profile/security/api-tokens.', '', 'ATATT3x...', { secret: true }),
-  envField('CONFLUENCE_URL', 'atlassian', 1, 'Confluence URL', 'Base URL for your Confluence instance.', 'Example: https://your-org.atlassian.net/wiki or internal Confluence URL.', '', 'https://your-org.atlassian.net/wiki'),
-  envField('CONFLUENCE_PERSONAL_TOKEN', 'atlassian', 1, 'Confluence Personal Access Token (PAT)', 'Personal Access Token for Confluence Server / Data Center.', 'Open Confluence Profile -> Personal Access Tokens -> Create token.', '', 'Confluence Data Center PAT', { secret: true }),
-  envField('CONFLUENCE_USERNAME', 'atlassian', 1, 'Confluence Username / Email', 'Atlassian account email for Confluence MCP.', 'Same Atlassian login email.', '', 'you@company.com'),
-  envField('CONFLUENCE_API_TOKEN', 'atlassian', 1, 'Confluence API Token', 'Atlassian API token for Confluence MCP.', 'Can reuse the same token from id.atlassian.com.', '', 'ATATT3x...', { secret: true }),
+  envField(
+    'JIRA_URL',
+    'atlassian',
+    1,
+    'Jira URL',
+    'Base URL for your Jira Cloud or Data Center / Server instance.',
+    'Example: https://jira.example.com or https://your-org.atlassian.net.',
+    '',
+    'https://jira.example.com',
+  ),
+  envField(
+    'JIRA_PERSONAL_TOKEN',
+    'atlassian',
+    1,
+    'Jira Personal Access Token (PAT)',
+    'Personal Access Token for Jira Server / Data Center (e.g. https://jira.example.com).',
+    'Open Jira Profile -> Personal Access Tokens -> Create token.',
+    '',
+    'Jira Data Center PAT',
+    { secret: true },
+  ),
+  envField(
+    'JIRA_USERNAME',
+    'atlassian',
+    1,
+    'Jira Username / Email',
+    'Atlassian account username/email (required for Cloud Basic auth).',
+    'Your Jira login username or Atlassian email.',
+    '',
+    'you@company.com',
+  ),
+  envField(
+    'JIRA_API_TOKEN',
+    'atlassian',
+    1,
+    'Jira API Token (Cloud)',
+    'Atlassian Cloud API token (use JIRA_PERSONAL_TOKEN for Jira Server/DC).',
+    'Create at https://id.atlassian.com/manage-profile/security/api-tokens.',
+    '',
+    'ATATT3x...',
+    { secret: true },
+  ),
+  envField(
+    'CONFLUENCE_URL',
+    'atlassian',
+    1,
+    'Confluence URL',
+    'Base URL for your Confluence instance.',
+    'Example: https://your-org.atlassian.net/wiki or internal Confluence URL.',
+    '',
+    'https://your-org.atlassian.net/wiki',
+  ),
+  envField(
+    'CONFLUENCE_PERSONAL_TOKEN',
+    'atlassian',
+    1,
+    'Confluence Personal Access Token (PAT)',
+    'Personal Access Token for Confluence Server / Data Center.',
+    'Open Confluence Profile -> Personal Access Tokens -> Create token.',
+    '',
+    'Confluence Data Center PAT',
+    { secret: true },
+  ),
+  envField(
+    'CONFLUENCE_USERNAME',
+    'atlassian',
+    1,
+    'Confluence Username / Email',
+    'Atlassian account email for Confluence MCP.',
+    'Same Atlassian login email.',
+    '',
+    'you@company.com',
+  ),
+  envField(
+    'CONFLUENCE_API_TOKEN',
+    'atlassian',
+    1,
+    'Confluence API Token',
+    'Atlassian API token for Confluence MCP.',
+    'Can reuse the same token from id.atlassian.com.',
+    '',
+    'ATATT3x...',
+    { secret: true },
+  ),
 ];
 
 const CATALOG_KEYS = new Set(ENV_VAR_CATALOG.map((item) => item.key));
@@ -148,9 +431,7 @@ export function parseDotenvContent(content: string): Record<string, string> {
       continue;
     }
 
-    const withoutExport = trimmed.startsWith('export ')
-      ? trimmed.slice(7).trim()
-      : trimmed;
+    const withoutExport = trimmed.startsWith('export ') ? trimmed.slice(7).trim() : trimmed;
     const eqIndex = withoutExport.indexOf('=');
     if (eqIndex <= 0) {
       continue;
@@ -241,9 +522,7 @@ export function readEnvState(envFilePath: string): EnvStateResponse {
   const resolvedEnvPath = path.resolve(envFilePath);
   const workspaceRoot = path.dirname(resolvedEnvPath);
   const exists = fs.existsSync(resolvedEnvPath);
-  const parsed = exists
-    ? parseDotenvContent(fs.readFileSync(resolvedEnvPath, 'utf8'))
-    : {};
+  const parsed = exists ? parseDotenvContent(fs.readFileSync(resolvedEnvPath, 'utf8')) : {};
 
   const values: Record<string, string> = {};
   for (const field of ENV_VAR_CATALOG) {
@@ -277,17 +556,12 @@ export interface SaveEnvResult {
   state: EnvStateResponse;
 }
 
-export function saveEnvValues(
-  envFilePath: string,
-  updates: Record<string, string>,
-): SaveEnvResult {
+export function saveEnvValues(envFilePath: string, updates: Record<string, string>): SaveEnvResult {
   const resolvedEnvPath = path.resolve(envFilePath);
 
   for (const [key, value] of Object.entries(updates)) {
     if (!VALID_ENV_KEY_RE.test(key)) {
-      throw new Error(
-        `Invalid environment key "${key}". Keys must match ^[A-Z][A-Z0-9_]*$.`,
-      );
+      throw new Error(`Invalid environment key "${key}". Keys must match ^[A-Z][A-Z0-9_]*$.`);
     }
     if (/[\r\n]/.test(value)) {
       throw new Error(`Value for "${key}" cannot contain newline characters.`);
@@ -368,16 +642,12 @@ export async function verifyTelegramToken(
     };
   }
 
-  const waitSeconds = Math.max(
-    0,
-    Math.min(20, Math.floor(options?.waitSeconds ?? 0)),
-  );
+  const waitSeconds = Math.max(0, Math.min(20, Math.floor(options?.waitSeconds ?? 0)));
 
   try {
-    const meRes = await fetchImpl(
-      `https://api.telegram.org/bot${trimmed}/getMe`,
-      { signal: AbortSignal.timeout(8000) },
-    );
+    const meRes = await fetchImpl(`https://api.telegram.org/bot${trimmed}/getMe`, {
+      signal: AbortSignal.timeout(8000),
+    });
     const meJson = (await meRes.json()) as {
       ok?: boolean;
       description?: string;
@@ -444,10 +714,7 @@ export async function verifyTelegramToken(
 
       for (const item of updatesJson.result ?? []) {
         const msgLike =
-          item.message ??
-          item.edited_message ??
-          item.channel_post ??
-          item.my_chat_member;
+          item.message ?? item.edited_message ?? item.channel_post ?? item.my_chat_member;
         const chat = msgLike?.chat ?? item.callback_query?.message?.chat;
         const from = msgLike?.from ?? item.callback_query?.from;
         if (!chat) {

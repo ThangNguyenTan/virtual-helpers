@@ -3,7 +3,7 @@ import {
   AlertCircle,
   Bot,
   Code2,
-  Map,
+  Map as MapIcon,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -70,9 +70,9 @@ export function CommandPalette({
       {
         id: 'act-office',
         group: 'Quick Actions',
-        label: 'Runeterra World Atlas',
-        hint: 'Return to chibi map & live sessions',
-        icon: <Map className="h-4 w-4 text-[#56eaff]" />,
+        label: "Summoner's Rift 3D",
+        hint: "Return to 3D Summoner's Rift & live sessions",
+        icon: <MapIcon className="h-4 w-4 text-[#0ac8b9]" />,
         run: () => setActiveView('office'),
       },
       {
@@ -133,11 +133,7 @@ export function CommandPalette({
     });
 
     const uniqueDirs = Array.from(
-      new Set(
-        realAgents
-          .map((a) => a.workspaceDir?.trim())
-          .filter((d): d is string => Boolean(d)),
-      ),
+      new Set(realAgents.map((a) => a.workspaceDir?.trim()).filter((d): d is string => Boolean(d))),
     );
     const vscodeItems: PaletteItem[] = uniqueDirs.map((dir) => {
       const leaf = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
@@ -249,21 +245,36 @@ export function CommandPalette({
                       {item.icon}
                     </span>
                     <div className="min-w-0">
-                      <p className={`truncate text-sm font-medium ${selected ? 'text-white' : 'text-[var(--vo-ink)]'}`}>
+                      <p
+                        className={`truncate text-sm font-medium ${selected ? 'text-white' : 'text-[var(--vo-ink)]'}`}
+                      >
                         {item.label}
                       </p>
-                      <p className={`truncate text-xs ${selected ? 'text-white/80' : 'text-[var(--vo-ink-muted)]'}`}>
+                      <p
+                        className={`truncate text-xs ${selected ? 'text-white/80' : 'text-[var(--vo-ink-muted)]'}`}
+                      >
                         {item.hint}
                       </p>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {item.shortcut ? (
-                      <kbd className="rounded bg-[var(--vo-surface-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--vo-brand)]">
+                      <kbd
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                          selected
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[var(--vo-surface-inset)] text-[var(--vo-brand)]'
+                        }`}
+                      >
                         {item.shortcut}
                       </kbd>
                     ) : null}
-                    <Badge tone="neutral">{item.group}</Badge>
+                    <Badge
+                      tone="neutral"
+                      className={selected ? 'bg-white/20 text-white' : undefined}
+                    >
+                      {item.group}
+                    </Badge>
                   </div>
                 </button>
               );

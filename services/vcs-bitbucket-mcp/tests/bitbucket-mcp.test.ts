@@ -115,10 +115,7 @@ test('MCP server enforces strict HITL gate on post_comment and execute_approved_
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const mcpClient = new Client({ name: 'test-client', version: '0.1.0' });
 
-  await Promise.all([
-    server.connect(serverTransport),
-    mcpClient.connect(clientTransport),
-  ]);
+  await Promise.all([server.connect(serverTransport), mcpClient.connect(clientTransport)]);
 
   try {
     // 1. post_comment must queue in SQLite and NOT call Bitbucket POST
@@ -130,9 +127,7 @@ test('MCP server enforces strict HITL gate on post_comment and execute_approved_
         content: 'Approved comment',
       },
     });
-    const queuedText = (
-      queuedRes.content as Array<{ type: string; text: string }>
-    )[0]?.text;
+    const queuedText = (queuedRes.content as Array<{ type: string; text: string }>)[0]?.text;
     assert.ok(queuedText);
     const queuedJson = JSON.parse(queuedText) as {
       status: string;

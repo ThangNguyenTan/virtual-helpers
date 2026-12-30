@@ -1,9 +1,10 @@
 $ErrorActionPreference = 'Continue'
 
-$RootDir = 'C:\VirtualHelpers'
+$RootDir = Split-Path -Parent $PSScriptRoot
 $AppDir = Join-Path $RootDir 'apps\office-hq-ui'
 $EntryJs = Join-Path $AppDir 'dist-server\index.js'
-$NodeExe = 'C:\Program Files\nodejs\node.exe'
+$NodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { 'C:\Program Files\nodejs\node.exe' }
 $DataDir = Join-Path $RootDir 'data'
 $LogFile = Join-Path $DataDir 'service.log'
 $OutLog = Join-Path $DataDir 'service.out.log'

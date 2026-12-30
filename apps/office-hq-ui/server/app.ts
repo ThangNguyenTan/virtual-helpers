@@ -4,13 +4,11 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { VirtualOfficeDb } from '@virtual-office/shared-db';
-import {
-  VillageAgentStatusSchema,
-  VillageSeasonSchema,
-} from '@virtual-office/shared-types';
+import { VillageAgentStatusSchema, VillageSeasonSchema } from '@virtual-office/shared-types';
 import { z } from 'zod';
 import {
   LOL_CHAMPION_IDS,
+  type RosterResult,
   buildRealAgentRoster,
   cancelAgyConversationTurn,
   getActiveAgyTurn,
@@ -22,16 +20,8 @@ import {
   subscribeAgyTurnEvents,
   watchAgyTranscript,
 } from './agy-bridge.js';
-import {
-  findWorkspaceRoot,
-  readEnvState,
-  saveEnvValues,
-} from './env-store.js';
-import {
-  chatWithOmniRoute,
-  resolveOmniRouteConfig,
-  testOmniRouteConnection,
-} from './omniroute.js';
+import { findWorkspaceRoot, readEnvState, saveEnvValues } from './env-store.js';
+import { chatWithOmniRoute, resolveOmniRouteConfig, testOmniRouteConnection } from './omniroute.js';
 import {
   cancelOpencodeSandboxTurn,
   getActiveOpencodeTurn,
@@ -49,6 +39,7 @@ export interface HqApiServerOptions {
   staticDir?: string;
   envFilePath?: string;
   dataDir?: string;
+  rosterProvider?: (db: VirtualOfficeDb, envFilePath?: string) => Promise<RosterResult>;
 }
 
 export interface WorkspaceGitStatus {
@@ -179,11 +170,11 @@ async function readWorkspaceGitStatus(dir: string): Promise<WorkspaceGitStatus |
   if (!fs.existsSync(normalized)) return null;
   try {
     if (!fs.statSync(normalized).isDirectory()) return null;
-    const { stdout } = await execFileAsync(
-      'git',
-      ['status', '--porcelain=v1', '-b'],
-      { cwd: normalized, timeout: 2500, windowsHide: true },
-    );
+    const { stdout } = await execFileAsync('git', ['status', '--porcelain=v1', '-b'], {
+      cwd: normalized,
+      timeout: 2500,
+      windowsHide: true,
+    });
     const status = parseGitPorcelainBranch(stdout);
     gitStatusCache.set(normalized, { ts: now, status });
     return status;
@@ -202,6 +193,7 @@ export function createHqApiServer(
 ): http.Server {
   const workspaceRoot = findWorkspaceRoot();
   const envFilePath = options.envFilePath ?? path.join(workspaceRoot, '.env');
+  const getRoster = options.rosterProvider ?? buildRealAgentRoster;
 
   return http.createServer(async (req, res) => {
     const method = req.method ?? 'GET';
@@ -236,9 +228,7 @@ export function createHqApiServer(
 
       if (method === 'POST' && pathname === '/api/env') {
         const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({ values: z.record(z.string(), z.string()) })
-          .safeParse(rawBody);
+        const parsed = z.object({ values: z.record(z.string(), z.string()) }).safeParse(rawBody);
         if (!parsed.success) {
           sendJson(res, 400, {
             ok: false,
@@ -303,7 +293,7 @@ export function createHqApiServer(
 
       // === Live Workspace Git Status & Local Tool Launcher ===
       if (method === 'GET' && pathname === '/api/workspaces/git-status') {
-        const roster = await buildRealAgentRoster(db, envFilePath);
+        const roster = await getRoster(db, envFilePath);
         const dirs = new Set<string>([workspaceRoot]);
         for (const a of roster.agents) {
           if (a.workspaceDir && a.workspaceDir.trim()) {
@@ -328,7 +318,7 @@ export function createHqApiServer(
           return;
         }
         const requested = path.resolve(rawDir);
-        const roster = await buildRealAgentRoster(db, envFilePath);
+        const roster = await getRoster(db, envFilePath);
         const allowed = new Set<string>([normalizeDirKey(workspaceRoot)]);
         for (const a of roster.agents) {
           if (a.workspaceDir && a.workspaceDir.trim()) {
@@ -353,20 +343,20 @@ export function createHqApiServer(
           const [statusRes, statRes, unstagedRes] = await Promise.all([
             execFileAsync('git', ['status', '--porcelain=v1', '-b'], {
               cwd: requested,
-              timeout: 4000,
+              timeout: 10000,
               maxBuffer: 2 * 1024 * 1024,
               windowsHide: true,
             }),
             execFileAsync('git', ['diff', '--stat', '--no-color'], {
               cwd: requested,
-              timeout: 4000,
+              timeout: 10000,
               maxBuffer: 2 * 1024 * 1024,
               windowsHide: true,
             }),
             execFileAsync('git', ['diff', '--no-color'], {
               cwd: requested,
-              timeout: 5000,
-              maxBuffer: 4 * 1024 * 1024,
+              timeout: 15000,
+              maxBuffer: 8 * 1024 * 1024,
               windowsHide: true,
             }),
           ]);
@@ -437,7 +427,7 @@ export function createHqApiServer(
           return;
         }
         const requested = path.resolve(parsed.data.workspaceDir.trim());
-        const roster = await buildRealAgentRoster(db, envFilePath);
+        const roster = await getRoster(db, envFilePath);
         const allowed = new Set<string>([normalizeDirKey(workspaceRoot)]);
         for (const a of roster.agents) {
           if (a.workspaceDir && a.workspaceDir.trim()) {
@@ -459,14 +449,27 @@ export function createHqApiServer(
           return;
         }
 
-        let cmd = 'explorer.exe';
+        let cmd =
+          process.platform === 'win32'
+            ? 'explorer.exe'
+            : process.platform === 'darwin'
+              ? 'open'
+              : 'xdg-open';
         let args: string[] = [requested];
         if (parsed.data.tool === 'vscode') {
           cmd = process.platform === 'win32' ? 'code.cmd' : 'code';
           args = [requested];
         } else if (parsed.data.tool === 'terminal') {
-          cmd = process.platform === 'win32' ? 'wt.exe' : 'x-terminal-emulator';
-          args = process.platform === 'win32' ? ['-d', requested] : [];
+          if (process.platform === 'win32') {
+            cmd = 'wt.exe';
+            args = ['-d', requested];
+          } else if (process.platform === 'darwin') {
+            cmd = 'open';
+            args = ['-a', 'Terminal', requested];
+          } else {
+            cmd = 'x-terminal-emulator';
+            args = [];
+          }
         }
 
         const child = spawn(cmd, args, {
@@ -489,9 +492,7 @@ export function createHqApiServer(
       }
 
       // === AGY & OpenCode Real-Time Transcript SSE ===
-      const agyStreamMatch = pathname.match(
-        /^\/api\/agy\/transcript\/([^/]+)\/stream$/,
-      );
+      const agyStreamMatch = pathname.match(/^\/api\/agy\/transcript\/([^/]+)\/stream$/);
       if (method === 'GET' && agyStreamMatch) {
         const conversationId = decodeURIComponent(agyStreamMatch[1] ?? '');
         const limitParam = Number(url.searchParams.get('limit') ?? '40');
@@ -517,10 +518,7 @@ export function createHqApiServer(
           pushing = true;
           try {
             if (isOpencode) {
-              const transcript = await readOpencodeSandboxTranscript(
-                conversationId,
-                { limit },
-              );
+              const transcript = await readOpencodeSandboxTranscript(conversationId, { limit });
               const payload = {
                 ...transcript,
                 liveStatus: {
@@ -533,9 +531,7 @@ export function createHqApiServer(
                 activeTurn: getActiveOpencodeTurn(conversationId),
               };
               if (!res.writableEnded) {
-                res.write(
-                  `event: transcript\ndata: ${JSON.stringify(payload)}\n\n`,
-                );
+                res.write(`event: transcript\ndata: ${JSON.stringify(payload)}\n\n`);
               }
             } else {
               const transcript = readAgyTranscript(conversationId, { limit });
@@ -546,9 +542,7 @@ export function createHqApiServer(
                 activeTurn: getActiveAgyTurn(conversationId),
               };
               if (!res.writableEnded) {
-                res.write(
-                  `event: transcript\ndata: ${JSON.stringify(payload)}\n\n`,
-                );
+                res.write(`event: transcript\ndata: ${JSON.stringify(payload)}\n\n`);
               }
             }
           } finally {
@@ -570,13 +564,14 @@ export function createHqApiServer(
               void pushTranscript();
             });
 
-        const unsubTurn = (
-          isOpencode ? subscribeOpencodeTurnEvents : subscribeAgyTurnEvents
-        )(conversationId, (turn) => {
-          if (res.writableEnded) return;
-          res.write(`event: turn\ndata: ${JSON.stringify(turn)}\n\n`);
-          if (!turn.running) void pushTranscript();
-        });
+        const unsubTurn = (isOpencode ? subscribeOpencodeTurnEvents : subscribeAgyTurnEvents)(
+          conversationId,
+          (turn) => {
+            if (res.writableEnded) return;
+            res.write(`event: turn\ndata: ${JSON.stringify(turn)}\n\n`);
+            if (!turn.running) void pushTranscript();
+          },
+        );
 
         const pingTimer = setInterval(() => {
           if (!res.writableEnded) res.write(': ping\n\n');
@@ -591,15 +586,11 @@ export function createHqApiServer(
         return;
       }
 
-      const agySendMatch = pathname.match(
-        /^\/api\/agy\/transcript\/([^/]+)\/send$/,
-      );
+      const agySendMatch = pathname.match(/^\/api\/agy\/transcript\/([^/]+)\/send$/);
       if (method === 'POST' && agySendMatch) {
         const conversationId = decodeURIComponent(agySendMatch[1] ?? '');
         const rawBody = await readJsonBody(req);
-        const parsed = z
-          .object({ content: z.string().min(1) })
-          .safeParse(rawBody);
+        const parsed = z.object({ content: z.string().min(1) }).safeParse(rawBody);
         if (!parsed.success) {
           sendJson(res, 400, { ok: false, error: 'Provide a non-empty prompt' });
           return;
@@ -634,9 +625,7 @@ export function createHqApiServer(
         return;
       }
 
-      const agyCancelMatch = pathname.match(
-        /^\/api\/agy\/transcript\/([^/]+)\/cancel$/,
-      );
+      const agyCancelMatch = pathname.match(/^\/api\/agy\/transcript\/([^/]+)\/cancel$/);
       if (method === 'POST' && agyCancelMatch) {
         const conversationId = decodeURIComponent(agyCancelMatch[1] ?? '');
         const cancelled = isOpencodeConversationId(conversationId)
@@ -646,9 +635,7 @@ export function createHqApiServer(
         return;
       }
 
-      const agyTranscriptMatch = pathname.match(
-        /^\/api\/agy\/transcript\/([^/]+)$/,
-      );
+      const agyTranscriptMatch = pathname.match(/^\/api\/agy\/transcript\/([^/]+)$/);
       if (method === 'GET' && agyTranscriptMatch) {
         const conversationId = decodeURIComponent(agyTranscriptMatch[1] ?? '');
         const limitParam = Number(url.searchParams.get('limit') ?? '80');
@@ -661,7 +648,7 @@ export function createHqApiServer(
       }
 
       if (method === 'GET' && pathname === '/api/agy/agents') {
-        const roster = await buildRealAgentRoster(db, envFilePath);
+        const roster = await getRoster(db, envFilePath);
         sendJson(res, 200, {
           ok: true,
           ...roster,
@@ -685,9 +672,7 @@ export function createHqApiServer(
         }
         const candidateDir = parsed.data.workspaceDir?.trim();
         const cwd =
-          candidateDir &&
-          fs.existsSync(candidateDir) &&
-          fs.statSync(candidateDir).isDirectory()
+          candidateDir && fs.existsSync(candidateDir) && fs.statSync(candidateDir).isDirectory()
             ? path.resolve(candidateDir)
             : workspaceRoot;
         const agyRes = await runRealAgyPrompt({
@@ -813,9 +798,7 @@ export function createHqApiServer(
         return;
       }
 
-      const agentMessagesMatch = pathname.match(
-        /^\/api\/agents\/([^/]+)\/messages$/,
-      );
+      const agentMessagesMatch = pathname.match(/^\/api\/agents\/([^/]+)\/messages$/);
       if (agentMessagesMatch) {
         const agentId = decodeURIComponent(agentMessagesMatch[1] ?? '');
         db.village.seedDefaultsIfEmpty();
@@ -862,8 +845,7 @@ export function createHqApiServer(
 
           const history = db.village.listMessages(agentId, 12);
           const cfg = resolveOmniRouteConfig(envFilePath);
-          const targetModel =
-            parsed.data.model?.trim() || cfg.defaultModel || 'auto';
+          const targetModel = parsed.data.model?.trim() || cfg.defaultModel || 'auto';
 
           let replyText = '';
           let replyModel = 'agy-cli';
@@ -897,9 +879,7 @@ export function createHqApiServer(
                     content: `You are ${agent.name} (${agent.aiRole}) in Virtual Helpers. Reply concisely in Markdown.`,
                   },
                   ...history.map((m) => ({
-                    role: (m.sender === 'user' ? 'user' : 'assistant') as
-                      | 'user'
-                      | 'assistant',
+                    role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
                     content: m.content,
                   })),
                 ],

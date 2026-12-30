@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from './cn.js';
 
-export type BadgeTone =
-  | 'neutral'
-  | 'brand'
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info';
+export type BadgeTone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface BadgeProps {
   tone?: BadgeTone;
@@ -17,29 +11,24 @@ export interface BadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-[#36383f] text-[#d4deed]',
+  neutral: 'bg-[var(--vo-control-bg)] text-[var(--vo-ink-secondary)]',
   brand: 'bg-[#4156f6] text-[#f9fafb]',
-  success: 'bg-[#67e97b] text-[#1b2a41]',
-  warning: 'bg-[#e9c84e] text-[#1b2a41]',
-  danger: 'bg-[#813232] text-[#ffc1b3]',
-  info: 'bg-[#2a4265] text-[#56eaff]',
+  success: 'bg-[var(--vo-success-soft)] text-[var(--vo-success)]',
+  warning: 'bg-[var(--vo-warning-soft)] text-[var(--vo-warning)]',
+  danger: 'bg-[var(--vo-danger-soft)] text-[var(--vo-danger)]',
+  info: 'bg-[var(--vo-info-soft)] text-[var(--vo-info)]',
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-[#aeb2bc]',
+  neutral: 'bg-[var(--vo-ink-muted)]',
   brand: 'bg-[#56eaff]',
-  success: 'bg-[#1b2a41]',
-  warning: 'bg-[#1b2a41]',
-  danger: 'bg-[#ea6e53]',
-  info: 'bg-[#56eaff]',
+  success: 'bg-[var(--vo-success)]',
+  warning: 'bg-[var(--vo-warning)]',
+  danger: 'bg-[var(--vo-danger)]',
+  info: 'bg-[var(--vo-info)]',
 };
 
-export function Badge({
-  tone = 'neutral',
-  dot = false,
-  children,
-  className,
-}: BadgeProps) {
+export function Badge({ tone = 'neutral', dot = false, children, className }: BadgeProps) {
   return (
     <span
       className={cn(
@@ -48,9 +37,7 @@ export function Badge({
         className,
       )}
     >
-      {dot ? (
-        <span className={cn('h-1.5 w-1.5 rounded-full', DOT_CLASSES[tone])} />
-      ) : null}
+      {dot ? <span className={cn('h-1.5 w-1.5 rounded-full', DOT_CLASSES[tone])} /> : null}
       {children}
     </span>
   );

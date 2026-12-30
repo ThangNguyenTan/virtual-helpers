@@ -19,11 +19,7 @@ test('openDatabase initializes tables and supports pendingActions HITL lifecycle
     assert.equal(created.status, 'pending');
     assert.equal(db.pendingActions.listPendingWithoutTelegramMessage().length, 1);
 
-    const attached = db.pendingActions.attachTelegramMessage(
-      created.id,
-      '12345',
-      99,
-    );
+    const attached = db.pendingActions.attachTelegramMessage(created.id, '12345', 99);
     assert.equal(attached?.telegramChatId, '12345');
     assert.equal(attached?.telegramMessageId, 99);
     assert.equal(db.pendingActions.listPendingWithoutTelegramMessage().length, 0);

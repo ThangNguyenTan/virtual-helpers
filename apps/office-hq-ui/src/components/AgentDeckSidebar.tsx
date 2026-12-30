@@ -1,7 +1,23 @@
 import { EmptyState } from '@virtual-office/ui-kit';
-import { CHAMPION_ASSET_VERSION, type RealAgentDto, RUNETERRA_REGIONS, useHqStore } from '../store/hqStore.js';
-import { Check, GitBranch, PanelLeftClose, Pencil, Pin, Plus, RefreshCw, Search, Terminal, X } from 'lucide-react';
+import {
+  Check,
+  GitBranch,
+  PanelLeftClose,
+  Pencil,
+  Pin,
+  Plus,
+  RefreshCw,
+  Search,
+  Terminal,
+  X,
+} from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
+import {
+  CHAMPION_ASSET_VERSION,
+  RUNETERRA_REGIONS,
+  type RealAgentDto,
+  useHqStore,
+} from '../store/hqStore.js';
 
 type DeckFilter = 'all' | 'live' | 'alert' | 'idle';
 
@@ -26,34 +42,31 @@ function readPinnedAgents(): Set<string> {
   }
 }
 
-const STATUS_STYLE: Record<
-  RealAgentDto['status'],
-  { label: string; dot: string; ink: string }
-> = {
+const STATUS_STYLE: Record<RealAgentDto['status'], { label: string; dot: string; ink: string }> = {
   working: {
     label: 'Working',
-    dot: 'bg-[#67e97b] animate-pulse',
-    ink: 'text-[#67e97b]',
+    dot: 'bg-[var(--vo-success)] animate-pulse',
+    ink: 'text-[var(--vo-success)]',
   },
   idle: {
     label: 'Active',
-    dot: 'bg-[#4156f6]',
-    ink: 'text-[#959fdf]',
+    dot: 'bg-[var(--vo-brand)]',
+    ink: 'text-[var(--vo-brand)]',
   },
   input: {
     label: 'Ask Question',
-    dot: 'bg-[#e9c84e] animate-pulse',
-    ink: 'text-[#e9c84e]',
+    dot: 'bg-[var(--vo-warning)] animate-pulse',
+    ink: 'text-[var(--vo-warning)]',
   },
   setup: {
     label: 'Setup',
-    dot: 'bg-[#8327fc]',
-    ink: 'text-[#d8b4fe]',
+    dot: 'bg-[var(--vo-setup)]',
+    ink: 'text-[var(--vo-setup)]',
   },
   alert: {
     label: 'Error',
-    dot: 'bg-[#ea6e53]',
-    ink: 'text-[#ffc1b3]',
+    dot: 'bg-[var(--vo-danger)]',
+    ink: 'text-[var(--vo-danger)]',
   },
 };
 
@@ -205,9 +218,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
           }
         }}
         className={`group w-full cursor-pointer rounded-lg px-3 py-2.5 text-left transition-colors duration-150 ${
-          isSelected
-            ? 'vo-deck-row-active'
-            : 'vo-deck-row'
+          isSelected ? 'vo-deck-row-active' : 'vo-deck-row'
         }`}
       >
         <div className="flex items-center gap-2.5">
@@ -216,9 +227,8 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
             style={{
               boxShadow: isSelected
                 ? `inset 0 0 0 1px ${
-                    RUNETERRA_REGIONS.find(
-                      (r) => r.id === a.regionId || r.name === a.zone,
-                    )?.accent ?? '#4156f6'
+                    RUNETERRA_REGIONS.find((r) => r.id === a.regionId || r.name === a.zone)
+                      ?.accent ?? '#4156f6'
                   }, 0 0 0 1px rgba(86, 234, 255, 0.4)`
                 : 'inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
             }}
@@ -233,10 +243,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
           </div>
           <div className="min-w-0 flex-1">
             {isEditing ? (
-              <div
-                className="flex items-center gap-1"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="text"
                   value={nameDraft}
@@ -262,7 +269,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                   placeholder={a.originalTitle ?? 'Agent name'}
                   aria-label="Agent name"
                   autoFocus
-                  className="vo-input h-6 min-w-0 flex-1 rounded px-1.5 text-[13px] font-medium text-[#171717]"
+                  className="vo-input h-6 min-w-0 flex-1 rounded px-1.5 text-[13px] font-medium text-[var(--vo-ink)]"
                 />
                 <button
                   type="button"
@@ -272,7 +279,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                     commitRename(a);
                   }}
                   aria-label="Save name"
-                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-[#16a34a] hover:bg-black/[0.06]"
+                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--vo-success)] hover:bg-[var(--vo-control-hover)]"
                 >
                   <Check className="h-3 w-3 stroke-[2]" />
                 </button>
@@ -284,7 +291,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                     cancelRename();
                   }}
                   aria-label="Cancel rename"
-                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-[#737373] hover:bg-black/[0.06]"
+                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--vo-ink-muted)] hover:bg-[var(--vo-control-hover)]"
                 >
                   <X className="h-3 w-3 stroke-[2]" />
                 </button>
@@ -292,7 +299,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
             ) : (
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1">
-                  <span className="truncate text-[13px] font-medium text-[#171717]">
+                  <span className="truncate text-[13px] font-medium text-[var(--vo-ink)]">
                     {a.name}
                   </span>
                   <button
@@ -305,8 +312,8 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                     title={pinnedIds.has(a.id) ? 'Unpin session' : 'Pin session to top'}
                     className={`inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity duration-150 ${
                       pinnedIds.has(a.id)
-                        ? 'text-[#2563eb] opacity-100'
-                        : 'text-[#737373] opacity-0 group-hover:opacity-80 hover:text-[#171717] hover:!opacity-100 focus:opacity-100'
+                        ? 'text-[var(--vo-brand)] opacity-100'
+                        : 'text-[var(--vo-ink-muted)] opacity-0 group-hover:opacity-80 hover:text-[var(--vo-ink)] hover:!opacity-100 focus:opacity-100'
                     }`}
                   >
                     <Pin className="h-2.5 w-2.5 stroke-[1.75]" />
@@ -319,7 +326,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                     }}
                     aria-label={`Rename ${a.name}`}
                     title="Rename agent (clear to reset)"
-                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-[#737373] opacity-0 transition-opacity duration-150 group-hover:opacity-80 hover:text-[#171717] hover:!opacity-100 focus:opacity-100"
+                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--vo-ink-muted)] opacity-0 transition-opacity duration-150 group-hover:opacity-80 hover:text-[var(--vo-ink)] hover:!opacity-100 focus:opacity-100"
                   >
                     <Pencil className="h-2.5 w-2.5 stroke-[1.75]" />
                   </button>
@@ -332,9 +339,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                 </span>
               </div>
             )}
-            <div className="truncate text-xs text-[#737373]">
-              {a.occupation}
-            </div>
+            <div className="truncate text-xs text-[var(--vo-ink-muted)]">{a.occupation}</div>
           </div>
         </div>
         <div className="mt-2 truncate font-mono text-[11px] text-[var(--vo-ink-secondary)]">
@@ -349,11 +354,11 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                 <span className="truncate">{gs.branch}</span>
               </span>
               {gs.dirtyCount > 0 ? (
-                <span className="shrink-0 rounded bg-[#754a1f] px-1.5 py-0.5 font-semibold text-[#fae7a3] tabular-nums">
+                <span className="shrink-0 rounded bg-[var(--vo-warning-soft)] px-1.5 py-0.5 font-semibold text-[var(--vo-warning)] tabular-nums">
                   {gs.dirtyCount}M
                 </span>
               ) : (
-                <span className="shrink-0 rounded bg-[#308d40]/50 px-1.5 py-0.5 text-[#92eda0]">
+                <span className="shrink-0 rounded bg-[var(--vo-success-soft)] px-1.5 py-0.5 text-[var(--vo-success)]">
                   clean
                 </span>
               )}
@@ -364,14 +369,16 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
           ) : null;
         })()}
         <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--vo-ink-muted)]">
-          <span className="inline-flex min-w-0 items-center gap-1.5 truncate" title={a.workspaceDir}>
+          <span
+            className="inline-flex min-w-0 items-center gap-1.5 truncate"
+            title={a.workspaceDir}
+          >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full"
               style={{
                 backgroundColor:
-                  RUNETERRA_REGIONS.find(
-                    (r) => r.id === a.regionId || r.name === a.zone,
-                  )?.accent ?? '#64748b',
+                  RUNETERRA_REGIONS.find((r) => r.id === a.regionId || r.name === a.zone)?.accent ??
+                  '#64748b',
               }}
             />
             <span className="truncate">
@@ -380,17 +387,16 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
                 : a.zone}
             </span>
           </span>
-          <span className="flex items-center gap-1 font-mono tabular-nums" title={a.sandboxName ? `Sandbox: ${a.sandboxName}` : undefined}>
+          <span
+            className="flex items-center gap-1 font-mono tabular-nums"
+            title={a.sandboxName ? `Sandbox: ${a.sandboxName}` : undefined}
+          >
             {idx < 9 ? (
               <kbd className="hidden rounded bg-[var(--vo-surface-inset)] px-1 text-[9px] text-[var(--vo-ink-faint)] group-hover:inline-block">
                 Alt+{idx + 1}
               </kbd>
             ) : null}
-            {a.kind === 'opencode'
-              ? 'SBX · OpenCode'
-              : msgCount > 0
-                ? `${msgCount}`
-                : 'AGY'}
+            {a.kind === 'opencode' ? 'SBX · OpenCode' : msgCount > 0 ? `${msgCount}` : 'AGY'}
           </span>
         </div>
       </div>
@@ -410,10 +416,8 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
       <div className="p-4 pb-2">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="vo-display text-sm font-bold text-[var(--vo-ink)]">
-              Sessions
-            </span>
-            <span className="whitespace-nowrap font-mono text-xs text-[#737373] tabular-nums">
+            <span className="vo-display text-sm font-bold text-[var(--vo-ink)]">Sessions</span>
+            <span className="whitespace-nowrap font-mono text-xs text-[var(--vo-ink-muted)] tabular-nums">
               {agyAvailable || agyAgents.length > 0 ? agyAgents.length : 'Offline'}
             </span>
           </div>
@@ -424,7 +428,9 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
               aria-label="New AGY session"
               title="Start new AGY session"
               className={`vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 ${
-                newSessionOpen ? 'text-[#2563eb]' : 'text-[#737373] hover:text-[#171717]'
+                newSessionOpen
+                  ? 'text-[var(--vo-brand)]'
+                  : 'text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
               }`}
             >
               <Plus className="h-3.5 w-3.5 stroke-[1.75]" />
@@ -434,7 +440,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
               onClick={() => void handleRefresh()}
               aria-label="Refresh active AGY sessions"
               title="Refresh active AGY sessions"
-              className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#737373] transition-colors duration-150 hover:text-[#171717]"
+              className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--vo-ink-muted)] transition-colors duration-150 hover:text-[var(--vo-ink)]"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 stroke-[1.5] ${refreshing ? 'animate-spin' : ''}`}
@@ -445,7 +451,7 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
               onClick={toggleDeckSidebar}
               aria-label="Hide sessions sidebar"
               title="Hide sessions sidebar (Ctrl+B)"
-              className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#737373] transition-colors duration-150 hover:text-[#171717]"
+              className="vo-control inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--vo-ink-muted)] transition-colors duration-150 hover:text-[var(--vo-ink)]"
             >
               <PanelLeftClose className="h-3.5 w-3.5 stroke-[1.5]" />
             </button>
@@ -499,20 +505,20 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
         ) : null}
 
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[#737373]" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 stroke-[1.5] text-[var(--vo-ink-faint)]" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter sessions"
-            className="h-8 w-full rounded-lg bg-black/[0.05] pr-7 pl-8 text-xs text-[#171717] outline-none"
+            className="h-8 w-full rounded-lg bg-[var(--vo-surface-inset)] pr-7 pl-8 text-xs text-[var(--vo-ink)] placeholder-[var(--vo-ink-faint)] outline-none"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear filter"
-              className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[#737373] hover:text-[#171717]"
+              className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -534,8 +540,8 @@ export const AgentDeckSidebar = memo(function AgentDeckSidebar() {
               onClick={() => setStatusFilter(id)}
               className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium transition ${
                 statusFilter === id
-                  ? 'vo-shadow-pill bg-white text-[#171717]'
-                  : 'text-[#737373] hover:text-[#171717]'
+                  ? 'vo-shadow-pill bg-[var(--vo-surface)] text-[var(--vo-ink)]'
+                  : 'text-[var(--vo-ink-muted)] hover:text-[var(--vo-ink)]'
               }`}
             >
               <span>{label}</span>

@@ -1,0 +1,7 @@
+# Decisions
+
+- **2026-12-25 — Semantic `--vo-*` Tokens (No `!important` Remaps)** — Replaced legacy Airbnb/Notion hex classes and CSS `!important` dark-mode overrides with dual-theme CSS variables in `packages/ui-kit/src/tokens.css` — Guarantees WCAG AA contrast in both Light and Dark mode without brittle CSS specificity hacks.
+- **2026-12-25 — Dynamic `VIRTUAL_OFFICE_REGION_MAP` & Labels** — Removed personal repo names from `RUNETERRA_REGION_SLOTS` and derived region plaque labels from user overrides -> active repo leaf -> generic domain default — Makes the project reusable out of the box for any developer.
+- **2026-12-25 — Direct `agy.exe` Spawn Without `shell: true`** — Added `resolveAgyBin()` (env override `AGY_BIN`, auto-detects Windows `agy.exe`) — Eliminates Node `DEP0190` warning and command-injection surface.
+- **2026-12-25 — Biome as Single Formatter/Linter** — Adopted `@biomejs/biome@1.9.4` + `.editorconfig` — Fast single-tool formatting, import sorting, and linting across all TypeScript/CSS/JSON packages.
+- **2026-12-30 — 3D Summoner's Rift + Hextech LoL HUD** — Rolled back from 2.5D Katana ZERO to Three.js 3D Summoner's Rift (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`) with upgraded Hextech gold-and-navy UI (`#091428` / `#c8aa6e` / `#f0e6d2`), Day/Dusk toggle, Iso/Low/Orbit camera presets, drag-to-scrub minimap, glowing Nexus spires, rotating pit rune rings, ambient Mid-Lane minions, and 3D slash arcs.

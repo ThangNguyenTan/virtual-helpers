@@ -8,6 +8,9 @@
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
     "dev:hq-api": "pnpm --filter @virtual-office/office-hq-ui run dev:api",
     "dev:hq-ui": "pnpm --filter @virtual-office/office-hq-ui run dev:ui",
     "dev:telegram": "pnpm --filter @virtual-office/telegram-hub run dev",
@@ -20,6 +23,7 @@
     "service:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-service.ps1 -Action status"
   },
   "devDependencies": {
+    "@biomejs/biome": "1.9.4",
     "@types/node": "^24.0.0",
     "tsx": "^4.23.0",
     "typescript": "^5.8.3"

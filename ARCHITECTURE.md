@@ -1,83 +1,59 @@
-# AI Virtual Office — System Architecture & Implementation Tracker
+# Virtual Helpers — Architecture Overview
 
-A **100% Free Forever (MIT / Apache-2.0 / BSD / ISC)** local-first TypeScript monorepo combining a **Three.js 3D Virtual Office**, **Knowledge Hub with Hybrid RAG**, **Strict HITL Approval Gate**, **Telegram Hub**, and **MCP Servers**.
+A local-first TypeScript monorepo combining a **3D Summoner's Rift** (Three.js) with **Hextech LoL HUD**, **real-time SSE session terminal**, **SQLite WAL persistence with Hybrid RAG**, **Telegram HITL Hub**, and a **Bitbucket & RAG MCP server**.
 
-> **Interactive View:** Open **http://127.0.0.1:5173/** and click **Architecture** in the top pill bar to inspect every module, its live status, and click-to-trace End-to-End Flows.
-
----
-
-## 1. Layered System Diagram
+## 1. System Diagram
 
 ```mermaid
 flowchart TD
     subgraph Interfaces["1. Interfaces & AI Hosts"]
-        UI["HQ Control Room & 3D Studio (apps/office-hq-ui)"]
+        UI["HQ UI & 3D Summoner's Rift (apps/office-hq-ui/src)"]
         TG["Telegram Hub Bot (services/telegram-hub)"]
-        MCPHost["Antigravity / Claude Code (mcp.json)"]
+        MCPHost["AI Hosts via mcp.json"]
     end
 
-    subgraph Services["2. Domain Services & MCP"]
+    subgraph Bridges["2. Server & Domain Services"]
+        API["Native node:http API + SSE (apps/office-hq-ui/server/app.ts)"]
+        AGY["AGY CLI Bridge (agy-bridge.ts)"]
+        SBX["OpenCode Sandbox Bridge (opencode-sandbox-bridge.ts)"]
         BB["Bitbucket & RAG MCP (services/vcs-bitbucket-mcp)"]
-        CR["Code Runner Worker (services/code-runner-worker) [Partial]"]
-        CB["Comms Bridge (services/comms-bridge) [Partial]"]
-        MW["Media Worker (services/media-worker) [Partial]"]
     end
 
-    subgraph Core["3. Shared Core & SQLite WAL"]
+    subgraph Core["3. Shared Core"]
         DB["SQLite WAL + Hybrid RAG (packages/shared-db)"]
-        Types["Unified Zod v4 Schemas (packages/shared-types)"]
-        Kit["Airbnb-Crafted UI Kit (packages/ui-kit)"]
+        Types["Zod v4 Schemas & Region Slots (packages/shared-types)"]
+        Kit["Semantic UI Kit (packages/ui-kit)"]
     end
 
-    subgraph External["4. External APIs & Local Runtime"]
-        BBCloud["Bitbucket Cloud REST v2.0 + Atlassian"]
-        LocalTools["Telegram API / Redis / claude -p / FFmpeg / Whisper"]
-    end
-
-    UI --> DB
+    UI --> API
     UI --> Kit
+    API --> AGY
+    API --> SBX
+    API --> DB
     TG --> DB
     MCPHost --> BB
     BB --> DB
-    CR --> DB
-    CB --> DB
-    MW --> DB
     DB --> Types
-    BB --> BBCloud
-    TG --> LocalTools
-    CR --> LocalTools
-    MW --> LocalTools
 ```
 
----
+## 2. Active Modules
 
-## 2. Module Implementation Status Matrix
+| Module | Path | Key Capabilities |
+| :--- | :--- | :--- |
+| **HQ UI & API** | `apps/office-hq-ui` | Native `node:http` server (`:4100`), SSE transcript streaming, Three.js 3D Summoner's Rift (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`) with Hextech LoL HUD, Day/Dusk toggle, camera presets, drag-to-scrub minimap, Sessions deck, Agent Chat drawer, `.env` configurator |
+| **SQLite WAL & Hybrid RAG** | `packages/shared-db` | Auto-migrations, atomic `pendingActions.decide()`, `agentRuns.recordUsage()`, `village` state/profiles/chat persistence, FTS5 BM25 + 256d Vector RRF `ragSearch()` |
+| **Shared Types** | `packages/shared-types` | Zod v4 schemas + single-source `LOL_CHAMPION_IDS`, `LOL_CHAMPION_NAMES`, and `RUNETERRA_REGION_SLOTS` |
+| **UI Kit** | `packages/ui-kit` | Semantic Light/Dark CSS custom properties (`tokens.css`), `Button`, `Badge`, `SurfaceCard`, `EmptyState`, `Field`, `StatusBanner`, `CodeDiffView`, `MarkdownContent` |
+| **Telegram Hub** | `services/telegram-hub` | `grammY` bot (`/status`, `/pending`, `/simulate_approval`), inline Approve/Reject + webhook, voice-note ingest, `node-cron` morning briefing |
+| **Bitbucket & RAG MCP** | `services/vcs-bitbucket-mcp` | Bitbucket Cloud & Server/DC support (`list_prs`, `get_diff`, `get_comments`, HITL `post_comment`, `execute_approved_comment`, `rag_search_knowledge`) |
 
-| Module | Path | Phase | Status | Progress | Key Capabilities |
-| :--- | :--- | :---: | :--- | :---: | :--- |
-| **HQ Control Room & 3D Studio** | `apps/office-hq-ui` | 1 | **Implemented** | 100% | Native `node:http` API, Three.js 3D Virtual Office (6 unique characters), Knowledge Hub UI, Approval Queue, `.env` Configurator |
-| **SQLite WAL Core & Hybrid RAG** | `packages/shared-db` | 1 | **Implemented** | 100% | Auto-migrations `001`–`003`, atomic `pendingActions.decide()`, `agentRuns.recordUsage()`, FTS5 BM25 + 256d Vector RRF `ragSearch()` |
-| **Unified Zod Schemas** | `packages/shared-types` | 1 | **Implemented** | 100% | `PendingAction`, `AgentRun`, `CommsMessage`, `MediaJob`, `TelemetrySummary`, `KnowledgeDoc`, `RagSearchResponse` |
-| **Airbnb-Crafted UI Kit** | `packages/ui-kit` | 1 | **Implemented** | 100% | `tokens.css`, `Button`, `SurfaceCard`, `PillBar`, `CategoryTabs`, `CodeDiffView`, `TextField`, `SecretField`, `DESIGN_SYSTEM.md` |
-| **Telegram Hub (grammY)** | `services/telegram-hub` | 1 | **Implemented** | 100% | `/status`, `/pending`, `/simulate_approval`, inline Approve/Reject + webhook, voice-note ingest, `node-cron` briefing |
-| **Bitbucket & RAG MCP Server** | `services/vcs-bitbucket-mcp` | 1 | **Implemented** | 100% | `list_prs`, `get_diff`, `get_comments`, HITL `post_comment`, `execute_approved_comment`, `rag_search_knowledge` |
-| **Code Runner Worker** | `services/code-runner-worker` | 2 | **Partial** | 35% | *Done:* `CodeRunnerTaskSchema`, worktree resolver, `queueDraftPrApproval()`. *Next:* BullMQ loop + `claude -p` subprocess |
-| **Comms Bridge** | `services/comms-bridge` | 2 | **Partial** | 40% | *Done:* `inbox_messages` normalizer, `/webhooks/ingest`, `node-cron` digest. *Next:* GramJS MTProto + Zalo/Meta signatures |
-| **Media Production Worker** | `services/media-worker` | 3 | **Partial** | 35% | *Done:* `scanMediaInbox()`, `buildPipelineCommands()`, `queueMediaPublishApproval()`. *Next:* Daemon runner for `auto-editor` / `faster-whisper` / `ffmpeg` |
+## 3. Core Flows
 
----
-
-## 3. End-to-End Flows
-
-1. **HITL-Gated Bitbucket PR Comment (`Implemented`)**
-   `mcp-clients` → `vcs-bitbucket-mcp:post_comment` → SQLite `pending_actions` → `telegram-hub` / `office-hq-ui` → Atomic `decide()` + `POST /api/webhooks/approval` → `execute_approved_comment` → Bitbucket Cloud REST v2.0.
-2. **Multi-Format Document Upload & Hybrid RAG (`Implemented`)**
-   Drop `.pdf` / `.docx` / `.pptx` / `.xlsx` / `.md` / `.html` / `.csv` / code → `POST /api/knowledge/upload` → `doc-parser.ts` → `knowledge_docs` + `chunkDocument()` + 256d Vector + SQLite FTS5 → Hybrid RRF `ragSearch()` → UI Citations & MCP `rag_search_knowledge`.
-3. **3D Virtual Office Live State & Pathfinding (`Implemented`)**
-   SQLite `agent_runs` / `pending_actions` / `knowledge_docs` → `/api/dashboard` & `/api/agents/simulate` → Zustand `useHqStore` → `floorEngine` doorway pathfinding → Three.js `VirtualOffice3D` (6 unique characters + inline HITL approval card).
-4. **Telegram Voice Note & Morning Briefing (`Implemented`)**
-   Telegram voice message → `telegram-hub` → native `fetch` `.ogg` download → `inbox_messages` upsert → HQ Control Room Inbox + 8:00 AM `node-cron` briefing.
-5. **Autonomous Git Worktree Code Runner (`Partial — Phase 2`)**
-   Redis BullMQ (`docker-compose.yml`) → `code-runner-worker` `git worktree` → `claude -p` → `agent_runs` + HITL Draft PR → Human Approve.
-6. **9:16 Vertical Video & Caption Pipeline (`Partial — Phase 3`)**
-   `media/inbox` → `scanMediaInbox()` → `auto-editor` → `faster-whisper` → `ffmpeg` 1080×1920 `.ass` render → HITL Publish Gate.
+1. **Live Session Discovery & Streaming**
+   `GET /api/agy/agents` → `buildRealAgentRoster()` merges active `agy` CLI conversations and running OpenCode Docker sandboxes → maps workspaces via `VIRTUAL_OFFICE_REGION_MAP` / aliases / deterministic hash → assigns unique champions (`assignUniqueChampions`). Selecting a session opens `GET /api/agy/transcript/:id/stream` (SSE).
+2. **2-Way Turn Execution**
+   `POST /api/agy/transcript/:id/send` spawns `agy.exe` (or `sbx` for OpenCode) directly without `shell: true`, emits `turn` SSE events, and updates `transcript.jsonl` / SQLite in real time. `POST /api/agy/transcript/:id/cancel` terminates the running child process.
+3. **HITL-Gated External Mutations**
+   MCP `post_comment` → SQLite `pending_actions` → Telegram Hub inline approval → atomic `decide()` + webhook → `execute_approved_comment`.
+4. **Workspace Tool Launching & Diff Inspection**
+   `GET /api/workspaces/git-diff` and `POST /api/workspaces/open` strictly enforce an allowlist derived from active session workspace directories and `workspaceRoot`.

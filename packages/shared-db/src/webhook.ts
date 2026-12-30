@@ -12,8 +12,7 @@ export async function dispatchApprovalWebhook(
   action: PendingAction,
   fallbackUrl?: string,
 ): Promise<WebhookDispatchResult> {
-  const targetUrl =
-    action.callbackUrl ?? fallbackUrl ?? process.env.APPROVAL_WEBHOOK_URL ?? null;
+  const targetUrl = action.callbackUrl ?? fallbackUrl ?? process.env.APPROVAL_WEBHOOK_URL ?? null;
 
   if (!targetUrl) {
     return {

@@ -4,7 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
-$RootDir = 'C:\VirtualHelpers'
+$RootDir = Split-Path -Parent $PSScriptRoot
 $PidFile = Join-Path $RootDir 'data\service.pid.json'
 $VbsLauncher = Join-Path $RootDir 'scripts\start-virtual-helpers-hidden.vbs'
 

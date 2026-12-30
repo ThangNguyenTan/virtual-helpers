@@ -77,11 +77,7 @@ export function createTelegramHubBot(
         parse_mode: 'HTML',
         reply_markup: buildApprovalKeyboard(action.id),
       });
-      db.pendingActions.attachTelegramMessage(
-        action.id,
-        String(sent.chat.id),
-        sent.message_id,
-      );
+      db.pendingActions.attachTelegramMessage(action.id, String(sent.chat.id), sent.message_id);
     }
   });
 
@@ -91,11 +87,7 @@ export function createTelegramHubBot(
       parse_mode: 'HTML',
       reply_markup: buildApprovalKeyboard(action.id),
     });
-    db.pendingActions.attachTelegramMessage(
-      action.id,
-      String(sent.chat.id),
-      sent.message_id,
-    );
+    db.pendingActions.attachTelegramMessage(action.id, String(sent.chat.id), sent.message_id);
   });
 
   bot.callbackQuery(/^(approve|reject):(.+)$/, async (ctx) => {
@@ -138,8 +130,7 @@ export function createTelegramHubBot(
       return;
     }
 
-    const statusBadge =
-      decision === 'approved' ? '✅ APPROVED' : '❌ REJECTED';
+    const statusBadge = decision === 'approved' ? '✅ APPROVED' : '❌ REJECTED';
     const webhookStatus = result.webhookResult?.attempted
       ? result.webhookResult.delivered
         ? `delivered (${result.webhookResult.statusCode})`
@@ -173,10 +164,7 @@ export function createTelegramHubBot(
       if (file.file_path) {
         const voiceDir = path.join(config.dataDir, 'voice-notes');
         fs.mkdirSync(voiceDir, { recursive: true });
-        const targetPath = path.join(
-          voiceDir,
-          `${ctx.chat.id}_${ctx.message.message_id}.ogg`,
-        );
+        const targetPath = path.join(voiceDir, `${ctx.chat.id}_${ctx.message.message_id}.ogg`);
         const fileUrl = `https://api.telegram.org/file/bot${config.botToken}/${file.file_path}`;
         const response = await fetch(fileUrl, {
           signal: AbortSignal.timeout(15000),
@@ -232,24 +220,13 @@ export function createTelegramHubBot(
       }
       dispatchingIds.add(action.id);
       try {
-        const sent = await bot.api.sendMessage(
-          config.adminChatId,
-          formatApprovalCard(action),
-          {
-            parse_mode: 'HTML',
-            reply_markup: buildApprovalKeyboard(action.id),
-          },
-        );
-        db.pendingActions.attachTelegramMessage(
-          action.id,
-          String(sent.chat.id),
-          sent.message_id,
-        );
+        const sent = await bot.api.sendMessage(config.adminChatId, formatApprovalCard(action), {
+          parse_mode: 'HTML',
+          reply_markup: buildApprovalKeyboard(action.id),
+        });
+        db.pendingActions.attachTelegramMessage(action.id, String(sent.chat.id), sent.message_id);
       } catch (err) {
-        console.error(
-          `Failed to push pending action ${action.id} to Telegram:`,
-          err,
-        );
+        console.error(`Failed to push pending action ${action.id} to Telegram:`, err);
       } finally {
         dispatchingIds.delete(action.id);
       }

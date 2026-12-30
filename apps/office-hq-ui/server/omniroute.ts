@@ -64,26 +64,18 @@ export function resolveOmniRouteConfig(envFilePath: string): OmniRouteConfig {
     env['OMNIROUTE_BASE_URL']?.trim() ||
     process.env.OMNIROUTE_BASE_URL?.trim() ||
     'http://127.0.0.1:20128/v1';
-  const apiKey =
-    env['OMNIROUTE_API_KEY']?.trim() ||
-    process.env.OMNIROUTE_API_KEY?.trim() ||
-    '';
+  const apiKey = env['OMNIROUTE_API_KEY']?.trim() || process.env.OMNIROUTE_API_KEY?.trim() || '';
   const defaultModel =
-    env['OMNIROUTE_DEFAULT_MODEL']?.trim() ||
-    process.env.OMNIROUTE_DEFAULT_MODEL?.trim() ||
-    'auto';
+    env['OMNIROUTE_DEFAULT_MODEL']?.trim() || process.env.OMNIROUTE_DEFAULT_MODEL?.trim() || 'auto';
   const dashboardUrl = (
     env['OMNIROUTE_DASHBOARD_URL']?.trim() ||
     process.env.OMNIROUTE_DASHBOARD_URL?.trim() ||
     'http://127.0.0.1:20128'
   ).replace(/\/+$/, '');
   const rawTimeout = Number(
-    env['OMNIROUTE_TIMEOUT_MS']?.trim() ||
-      process.env.OMNIROUTE_TIMEOUT_MS?.trim() ||
-      '30000',
+    env['OMNIROUTE_TIMEOUT_MS']?.trim() || process.env.OMNIROUTE_TIMEOUT_MS?.trim() || '30000',
   );
-  const timeoutMs =
-    Number.isFinite(rawTimeout) && rawTimeout >= 1000 ? rawTimeout : 30000;
+  const timeoutMs = Number.isFinite(rawTimeout) && rawTimeout >= 1000 ? rawTimeout : 30000;
 
   return {
     baseUrl: normalizeOmniRouteBaseUrl(rawBase),
@@ -199,12 +191,8 @@ async function callCompletionOnce(
     body: JSON.stringify({
       model,
       messages: params.messages,
-      ...(params.temperature !== undefined
-        ? { temperature: params.temperature }
-        : {}),
-      ...(params.maxTokens !== undefined
-        ? { max_tokens: params.maxTokens }
-        : {}),
+      ...(params.temperature !== undefined ? { temperature: params.temperature } : {}),
+      ...(params.maxTokens !== undefined ? { max_tokens: params.maxTokens } : {}),
     }),
   });
   const latencyMs = Date.now() - started;
@@ -229,8 +217,7 @@ async function callCompletionOnce(
   const reply = payload.choices?.[0]?.message?.content?.trim() ?? '';
   const promptTokens = payload.usage?.prompt_tokens ?? 0;
   const completionTokens = payload.usage?.completion_tokens ?? 0;
-  const totalTokens =
-    payload.usage?.total_tokens ?? promptTokens + completionTokens;
+  const totalTokens = payload.usage?.total_tokens ?? promptTokens + completionTokens;
 
   return {
     reply,
@@ -309,13 +296,7 @@ export async function chatWithOmniRoute(
 
     for (const candidate of candidates) {
       try {
-        const res = await callCompletionOnce(
-          baseUrl,
-          headers,
-          candidate,
-          params,
-          config.timeoutMs,
-        );
+        const res = await callCompletionOnce(baseUrl, headers, candidate, params, config.timeoutMs);
         if (res.reply) {
           return res;
         }

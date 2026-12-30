@@ -12,10 +12,7 @@ test('HITL approval flow updates SQLite, fires webhook, and prevents double deci
     req.on('data', (chunk: Buffer) => chunks.push(chunk));
     req.on('end', () => {
       receivedPayloads.push(
-        JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<
-          string,
-          unknown
-        >,
+        JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>,
       );
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));

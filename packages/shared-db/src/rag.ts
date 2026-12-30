@@ -103,9 +103,7 @@ export function chunkDocument(
       } else {
         flushChunk(current);
         const tail =
-          overlapChars > 0 && current.length > overlapChars
-            ? current.slice(-overlapChars)
-            : '';
+          overlapChars > 0 && current.length > overlapChars ? current.slice(-overlapChars) : '';
         current = tail ? `${tail}\n\n${para}` : para;
       }
     }

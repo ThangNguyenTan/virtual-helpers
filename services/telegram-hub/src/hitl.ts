@@ -1,7 +1,7 @@
 import {
-  dispatchApprovalWebhook,
   type VirtualOfficeDb,
   type WebhookDispatchResult,
+  dispatchApprovalWebhook,
 } from '@virtual-office/shared-db';
 import type { PendingAction } from '@virtual-office/shared-types';
 
@@ -17,22 +17,17 @@ const SIMULATED_DIFF = [
   ' }',
 ].join('\n');
 
-export function createSimulatedApproval(
-  db: VirtualOfficeDb,
-  webhookUrl: string,
-): PendingAction {
+export function createSimulatedApproval(db: VirtualOfficeDb, webhookUrl: string): PendingAction {
   return db.pendingActions.create({
     actionType: 'bitbucket.post_comment',
     sourceService: 'telegram-hub-simulator',
     title: 'Post review comment on PR #104 (auth/session.ts)',
-    summary:
-      'Simulated HITL gate: post defensive empty-token check feedback to Bitbucket PR #104.',
+    summary: 'Simulated HITL gate: post defensive empty-token check feedback to Bitbucket PR #104.',
     payload: {
       workspace: process.env.BITBUCKET_WORKSPACE || 'demo-workspace',
       repoSlug: 'virtual-office-core',
       prId: 104,
-      content:
-        'Please guard against empty/whitespace tokens before calling `decodeJwt(token)`.',
+      content: 'Please guard against empty/whitespace tokens before calling `decodeJwt(token)`.',
       simulated: true,
     },
     previewType: 'diff',
@@ -74,10 +69,7 @@ export async function handleApprovalDecision(
     };
   }
 
-  const webhookResult = await dispatchApprovalWebhook(
-    result.action,
-    input.webhookUrl,
-  );
+  const webhookResult = await dispatchApprovalWebhook(result.action, input.webhookUrl);
 
   return {
     updated: true,

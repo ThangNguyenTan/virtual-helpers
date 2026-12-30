@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { openDatabase } from '@virtual-office/shared-db';
-import { assignUniqueChampions } from '../server/agy-bridge.js';
+import {
+  assignUniqueChampions,
+  parseRegionMapOverride,
+  resolveRegionSlot,
+} from '../server/agy-bridge.js';
 import { createHqApiServer } from '../server/app.js';
 import {
   deriveOpencodeLiveStatus,
@@ -12,9 +16,23 @@ import {
   parseOpencodeTranscriptPayload,
 } from '../server/opencode-sandbox-bridge.js';
 
+const stubRoster = async () => ({
+  agyAvailable: true,
+  totalConversations: 0,
+  agents: [],
+  regionLabels: {
+    demacia: 'Core HQ',
+    icathia: 'Tools & CLI',
+    noxus: 'Backend',
+    shurima: 'Docs & Labs',
+    ionia: 'Frontend',
+    shadowisles: 'Infra & Ops',
+  },
+});
+
 test('HQ API server supports health, webhook, and git-status endpoints', async () => {
   const db = openDatabase(':memory:');
-  const server = createHqApiServer(db);
+  const server = createHqApiServer(db, { rosterProvider: stubRoster });
 
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve);
@@ -48,6 +66,14 @@ test('HQ API server supports health, webhook, and git-status endpoints', async (
     };
     assert.equal(gitBody.ok, true);
     assert.ok(typeof gitBody.statuses === 'object');
+
+    // Reject invalid workspace open payload (400)
+    const badOpenRes = await fetch(`${baseUrl}/api/workspaces/open`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspaceDir: '', tool: 'invalid' }),
+    });
+    assert.equal(badOpenRes.status, 400);
 
     // Reject disallowed workspace open paths strictly (403)
     const denyRes = await fetch(`${baseUrl}/api/workspaces/open`, {
@@ -97,7 +123,7 @@ test('HQ API /api/env reads, validates, and atomically writes .env without loggi
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vo-env-'));
   const envFilePath = path.join(tempDir, '.env');
   const db = openDatabase(':memory:');
-  const server = createHqApiServer(db, { envFilePath });
+  const server = createHqApiServer(db, { envFilePath, rosterProvider: stubRoster });
 
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve);
@@ -163,7 +189,10 @@ test('HQ API PATCH /api/agents/:id renames an agent, resets, and switches champi
   const target = seeded.agents[0];
   assert.ok(target);
   const originalName = target.name;
-  const server = createHqApiServer(db, { envFilePath: path.join(tempDir, '.env') });
+  const server = createHqApiServer(db, {
+    envFilePath: path.join(tempDir, '.env'),
+    rosterProvider: stubRoster,
+  });
 
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', resolve);
@@ -241,10 +270,63 @@ test('assignUniqueChampions eliminates duplicates up to 10 sessions and balances
   assert.equal(Math.min(...counts.values()), 1);
 });
 
+test('parseRegionMapOverride and resolveRegionSlot map custom, aliased, and hashed repos', () => {
+  const custom = parseRegionMapOverride('demacia=my-core, ionia=storefront, invalid=repo');
+  assert.deepEqual(custom, {
+    demacia: ['my-core'],
+    ionia: ['storefront'],
+  });
+
+  assert.equal(resolveRegionSlot('/work/storefront-web', 0, custom).id, 'ionia');
+  assert.equal(resolveRegionSlot('/work/my-core', 0, custom).id, 'demacia');
+  assert.equal(resolveRegionSlot('/work/backend-api', 0).id, 'noxus');
+
+  const firstHash = resolveRegionSlot('/work/unlisted-quantum-repo', 0);
+  const secondHash = resolveRegionSlot('/work/unlisted-quantum-repo', 5);
+  assert.equal(firstHash.id, secondHash.id);
+});
+
+test('HQ API /api/village/state reads and patches season and selected agent', async () => {
+  const db = openDatabase(':memory:');
+  const server = createHqApiServer(db, { rosterProvider: stubRoster });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    const getRes = await fetch(`${baseUrl}/api/village/state`);
+    assert.equal(getRes.status, 200);
+    const getBody = (await getRes.json()) as { ok: boolean; state: { season: string } };
+    assert.equal(getBody.ok, true);
+    assert.equal(getBody.state.season, 'spring');
+
+    const patchRes = await fetch(`${baseUrl}/api/village/state`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ season: 'autumn', selectedAgentId: 'claude' }),
+    });
+    assert.equal(patchRes.status, 200);
+    const patchBody = (await patchRes.json()) as {
+      ok: boolean;
+      state: { season: string; selectedAgentId: string | null };
+    };
+    assert.equal(patchBody.state.season, 'autumn');
+    assert.equal(patchBody.state.selectedAgentId, 'claude');
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+    db.close();
+  }
+});
+
 test('OpenCode sandbox bridge parses conversation IDs, live status, and transcript parts', () => {
-  const validId = 'opencode:wfm-bsd-client-next-v3:ses_d72784f77ffeuexFgaUBWq2xCO';
+  const validId = 'opencode:demo-sandbox-v1:ses_d72784f77ffeuexFgaUBWq2xCO';
   assert.deepEqual(parseOpencodeConversationId(validId), {
-    sandboxName: 'wfm-bsd-client-next-v3',
+    sandboxName: 'demo-sandbox-v1',
     sessionId: 'ses_d72784f77ffeuexFgaUBWq2xCO',
   });
   assert.equal(parseOpencodeConversationId('opencode:bad sandbox:ses_1'), null);
@@ -255,7 +337,7 @@ test('OpenCode sandbox bridge parses conversation IDs, live status, and transcri
     session: {
       id: 'ses_d72784f77ffeuexFgaUBWq2xCO',
       title: 'Test session',
-      directory: '/c/Users/local_thatnguyen/Projects/wfm-bsd-client-next',
+      directory: '/workspace/demo-web-app',
       timeCreated: nowMs - 60_000,
       timeUpdated: nowMs - 2_000,
       tokensInput: 2907,
@@ -313,7 +395,7 @@ test('OpenCode sandbox bridge parses conversation IDs, live status, and transcri
         todos: [],
         nowMs,
       },
-      'wfm-bsd-client-next-v3',
+      'demo-sandbox-v1',
     ).status,
     'working',
   );

@@ -45,8 +45,7 @@ export function HeaderBar({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    typeof document !== 'undefined' &&
-    document.documentElement.dataset.theme === 'light'
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
       ? 'light'
       : 'dark',
   );
@@ -83,12 +82,8 @@ export function HeaderBar({
   }, [menuOpen]);
 
   const workingAgents = realAgents.filter((a) => a.status === 'working');
-  const attentionAgents = realAgents.filter(
-    (a) => a.status === 'input' || a.status === 'alert',
-  );
-  const idleAgents = realAgents.filter(
-    (a) => a.status === 'idle' || a.status === 'setup',
-  );
+  const attentionAgents = realAgents.filter((a) => a.status === 'input' || a.status === 'alert');
+  const idleAgents = realAgents.filter((a) => a.status === 'idle' || a.status === 'setup');
 
   const syncedLabel = lastSyncedAt
     ? new Date(lastSyncedAt).toLocaleTimeString([], {
@@ -165,7 +160,9 @@ export function HeaderBar({
               disabled={attentionAgents.length === 0}
               title="Jump to next session needing input or fixing error (Alt+N)"
               className={`inline-flex h-7 cursor-pointer items-center gap-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase transition hover:bg-[var(--vo-control-hover)] disabled:cursor-default disabled:opacity-60 ${
-                attentionAgents.length > 0 ? 'text-[var(--vo-warning)]' : 'text-[var(--vo-ink-muted)]'
+                attentionAgents.length > 0
+                  ? 'text-[var(--vo-warning)]'
+                  : 'text-[var(--vo-ink-muted)]'
               }`}
             >
               <span
@@ -236,7 +233,9 @@ export function HeaderBar({
             aria-label={soundAlertsEnabled ? 'Mute completion chimes' : 'Enable completion chimes'}
             title={soundAlertsEnabled ? 'Mute chime alerts' : 'Enable chime alerts'}
             className={`vo-control inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
-              soundAlertsEnabled ? 'text-[var(--vo-brand)]' : 'text-[var(--vo-ink-faint)] hover:text-[var(--vo-ink)]'
+              soundAlertsEnabled
+                ? 'text-[var(--vo-brand)]'
+                : 'text-[var(--vo-ink-faint)] hover:text-[var(--vo-ink)]'
             }`}
           >
             {soundAlertsEnabled ? (

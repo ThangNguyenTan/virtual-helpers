@@ -1,67 +1,38 @@
-# Virtual Helpers — Hybrid Design System ("Stardew Village + Notion Warm Paper Web Hub")
+# Virtual Helpers — Design System
 
-> **Aesthetic Direction:** **Two-Layer Hybrid UI** — a cozy, sunlit **Stardew Valley 2D Pixel-Art Village** inside the framed game viewport (`16px` rounded panel), paired with the **Notion Warm Paper Design System** ([DESIGN_WEB.md](file:///C:/VirtualHelpers/DESIGN_WEB.md)) (`#f6f5f4` warm paper canvas, `#ffffff` cards & nav, `#e6e6e6` hairlines, `#191919` / `#31302e` / `#615d59` ink, `#0075de` Notion Blue single structural accent, `#213183` Deep Indigo hero accent, playful sticker palette for status dots, pill primary CTAs, `8px` utility buttons, `4px` inputs, and barely-there layered shadows) for the **Left Agent Deck Sidebar**, **Right Agent Chatbox Drawer**, and all **Hub Views**.
-> **Persistence Architecture:** Local-first SQLite database (`data/virtual-office.db` via `@virtual-office/shared-db`, with browser `IndexedDB` fallback in standalone previews) and a 1:1 PostgreSQL migration schema (`supabase/migrations/001_virtual_helpers_schema.sql`) for future Supabase migration.
+Virtual Helpers combines a **Three.js 3D Summoner's Rift** with a **League of Legends Hextech gold-and-navy HUD** (`#091428` glass, `#c8aa6e` burnished gold borders, `#f0e6d2` parchment text, `#0ac8b9` cyan accents) and a **dual-theme (Dark default / Light) semantic token layer** in `@virtual-office/ui-kit`.
 
----
+## 1. Visual Architecture
 
-## 1. Core Design Principle: Game vs. Web Chrome
+- **3D Arena (`SummonersRiftCanvas.tsx` + `summonersRift3D.ts`):** Sunlit/Arcane Dusk WebGL Summoner's Rift with glowing Nexus energy spires, rotating pit rune rings, ambient Mid-Lane minions, 3D slash arcs, gold-beveled Champion Command Console, LoL segmented overhead unit bars, drag-to-scrub tactical minimap, and camera presets (`Iso` / `Low` / `Orbit`).
+- **Web Chrome (Sidebars, Header, Settings, Modals):** Powered exclusively by semantic CSS custom properties (`--vo-*`) defined in [`packages/ui-kit/src/tokens.css`](packages/ui-kit/src/tokens.css). No `!important` hex remaps.
+- **Typography:**
+  - Display headings: `Oswald` (uppercase, tight tracking)
+  - UI chrome: `Roboto Condensed`
+  - Long-form prose / Markdown: `Roboto`
+  - Code, diffs, keys, coordinates: `JetBrains Mono`
 
-1. **Game Canvas (`#sv-canvas`) = Pure 2D Pixel Art:**
-   - Uses `image-rendering: pixelated` and `ctx.imageSmoothingEnabled = false`.
-   - Renders the `96 × 64` explorable Stardew village (Central Stone Wishing Well, Terraced Paddy Fields, Blacksmith Forge, Town Guild Hall, Post Office, Windmill, Lakeside Library, Grand Lake, Cottages), `64×64` native cel-shaded portraits, and `24×32` 6-frame animated villager sprites inside a `16px` Notion-framed well.
-2. **Web Chrome, Sidebars & Hub = Notion Warm Paper UI (`DESIGN_WEB.md`):**
-   - **Typography:** `Inter` (`lnum`, `locl` enabled, `400` body at `1.5` line-height, `700` headings with tight negative tracking), `JetBrains Mono` for ticket IDs (`SCOWFM-36378`), code diffs, and coordinates.
-   - **Surfaces:** `#f6f5f4` warm paper canvas (`#191919` in Warm Charcoal dark mode) with `#ffffff` cards, `1px solid #e6e6e6` hairlines, and barely-there 4-layer micro-shadows.
-   - **Single Structural Accent:** Notion Blue `#0075de` (`#005bab` pressed) for primary pill CTAs, links, and active indicators — while the sticker palette (`#1aae39`, `#62aef0`, `#dd5b00`, `#d6b6f6`, `#ff64c8`) lives strictly in status dots and small badges.
+## 2. Semantic Token Contract
 
----
+| Token | Light Theme | Dark Theme (`[data-theme="dark"]`) | Usage |
+| :--- | :--- | :--- | :--- |
+| `--vo-bg` | `#f6f6f6` | `#0b1b32` | App canvas background |
+| `--vo-rail` | `#eeeff1` | `rgba(27, 42, 65, 0.90)` | Sidebar glass background |
+| `--vo-surface` | `#ffffff` | `#1b2a41` | Cards, panels, modals |
+| `--vo-surface-inset` | `#f2f4fd` | `#0b1b32` | Inputs, search bars, nested blocks |
+| `--vo-ink` | `#1b2a41` | `#f9fafb` | Primary text |
+| `--vo-ink-secondary` | `#374151` | `#d4deed` | Secondary readable text |
+| `--vo-ink-muted` | `#5b6475` | `#a9bddb` | Metadata, captions, hints |
+| `--vo-brand` | `#4156f6` | `#56eaff` | Interactive links, active icons |
+| `--vo-success` | `#15803d` | `#67e97b` | Working / clean / OK states |
+| `--vo-warning` | `#b45309` | `#e9c84e` | Needs input / dirty states |
+| `--vo-danger` | `#c13515` | `#ffc1b3` | Error / destructive states |
+| `--vo-code-bg` / `--vo-code-ink` | `#f1f3f8` / `#1b2a41` | `#071122` / `#e2e8f0` | Code blocks & tool outputs |
 
-## 2. 3-Column Application Layout
+Theme selection persists in `localStorage` (`virtual-helpers-theme`) and is applied synchronously in `apps/office-hq-ui/index.html` to prevent flash of wrong theme.
 
-```
-+-------------------------------------------------------------------------------+
-| Top Bar (56px, #FFFFFF, 1px solid #E2E8F0)                                    |
-| [Brand]  [Village | Approvals | Mailbox | Jira & PRs | Knowledge | Setup]     |
-|                                         [Local DB Badge] [Export Supabase JSON] |
-+-------------------+-----------------------------------+-----------------------+
-| Left Sidebar      | Center Stage                      | Right Sidebar (380px) |
-| Agent Deck (272px)| - Village: 96x64 2D Pixel Canvas  | Slides open on Agent  |
-|                   |   + floating Season/Zoom/District | click (or Canvas hit) |
-| [Search agents]   |   pill bar & compact Minimap      |                       |
-|                   |                                   | [Portrait + Name] [x] |
-| - Claude (Farmer) | - Hub Tabs: Clean 5/7 split web   | [Walk / Return btns]  |
-| - Leo (Smith)     |   views (Approvals, Mail, Jira,   | [Persisted Chat Feed] |
-| - Sage (Judge)    |   Knowledge, Sources & Setup)     | [Quick Prompt Chips]  |
-| - Aria (Post)     |                                   | [Message Composer]    |
-| - Kai (Millwright)|                                   |                       |
-| - Mina (Scribe)   |                                   |                       |
-+-------------------+-----------------------------------+-----------------------+
-```
+## 3. Layout & Responsiveness
 
----
-
-## 3. Semantic Agent Status Palette (Soft Accessible Pills)
-
-| Status | Dot / Accent | Soft Pill Background | Pill Text | Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| **Working** | `#16A34A` | `#DCFCE7` | `#166534` | Actively executing a Jira/PR task |
-| **Idle** | `#2563EB` | `#DBEAFE` | `#1E40AF` | Resting / ready for dispatch |
-| **Needs Input** | `#D97706` | `#FEF3C7` | `#92400E` | Waiting on user clarification or priority |
-| **Needs Setup** | `#7C3AED` | `#EDE9FE` | `#5B21B6` | Missing `.env`, Telegram Chat ID, or auth |
-| **Approval** | `#DC2626` | `#FEE2E2` | `#991B1B` | Pending HITL external mutation |
-
----
-
-## 4. Local DB First → Supabase Migration Path
-
-1. **Local SQLite (`data/virtual-office.db`):**
-   - `agent_profiles`: Stores all 6 agents, their village occupation, AI role, zone, status, current ticket, and `(pos_x, pos_y)` coordinates.
-   - `agent_chat_messages`: Stores every `user` and `agent` message per `agent_id` with model metadata and `created_at` timestamps.
-   - `village_state`: Stores `season`, `gold`, and `selected_agent_id`.
-2. **REST Endpoints (`apps/office-hq-ui/server/app.ts`):**
-   - `GET /api/village/state` & `PATCH /api/village/state`
-   - `GET /api/agents/:agentId/messages` & `POST /api/agents/:agentId/messages`
-   - `GET /api/village/export` (downloads Supabase-ready JSON snapshot)
-3. **Supabase PostgreSQL Migration (`supabase/migrations/001_virtual_helpers_schema.sql`):**
-   - 1:1 PostgreSQL DDL (`TIMESTAMPTZ`, `JSONB`, foreign keys, indexes, RLS stubs) ready for `supabase db push` when moving from local SQLite to cloud Supabase.
+- **Header (`56px`):** Left sidebar toggle + wordmark | Center live squad telemetry pill (`Working` / `Needs Input` / `Idle`) | Right shortcuts (`Ctrl+K`, Settings, Sound, Theme, Right drawer, Menu).
+- **Left Sessions Rail (`264px`):** Collapsible (`Ctrl+B`), search, status filter chips, pin/rename actions, inline new session creator.
+- **Right Session Terminal (`464px` / `680px`):** Smooth width toggle on desktop; overlays cleanly at `max-lg:fixed` on viewports `< 1024px`.

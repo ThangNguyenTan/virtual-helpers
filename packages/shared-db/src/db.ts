@@ -1,16 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import {
   type AgentChatMessage,
   type AgentProfile,
   type AgentRun,
   type AgentRunStatus,
-  ApprovalDecisionSchema,
-  ApprovalRequestSchema,
   type ApprovalDecision,
+  ApprovalDecisionSchema,
   type ApprovalRequest,
+  ApprovalRequestSchema,
   type CommsMessage,
   type CommsPlatform,
   type CommsTriageStatus,
@@ -50,6 +49,7 @@ import {
   type VillageSeason,
   type VillageState,
 } from '@virtual-office/shared-types';
+import Database from 'better-sqlite3';
 import {
   assembleRagContext,
   buildFtsQuery,
@@ -221,9 +221,7 @@ function mapPendingActionRow(row: PendingActionRow): PendingAction {
     telegramMessageId: row.telegram_message_id,
     decidedBy: row.decided_by,
     decisionNote: row.decision_note,
-    executionResult: row.execution_result_json
-      ? parseJsonRecord(row.execution_result_json)
-      : null,
+    executionResult: row.execution_result_json ? parseJsonRecord(row.execution_result_json) : null,
     createdAt: row.created_at,
     decidedAt: row.decided_at,
     executedAt: row.executed_at,
@@ -452,16 +450,9 @@ export interface VirtualOfficeDb {
       limit?: number;
     }): PendingAction[];
     listPendingWithoutTelegramMessage(limit?: number): PendingAction[];
-    attachTelegramMessage(
-      id: string,
-      chatId: string,
-      messageId: number,
-    ): PendingAction | null;
+    attachTelegramMessage(id: string, chatId: string, messageId: number): PendingAction | null;
     decide(id: string, input: ApprovalDecision): DecideActionResult;
-    markExecuted(
-      id: string,
-      result: Record<string, unknown>,
-    ): PendingAction | null;
+    markExecuted(id: string, result: Record<string, unknown>): PendingAction | null;
     markFailed(id: string, errorMessage: string): PendingAction | null;
   };
   agentRuns: {
@@ -615,9 +606,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
   function getPendingActionById(id: string): PendingAction | null {
     const row = sqlite
-      .prepare<[string], PendingActionRow>(
-        'SELECT * FROM pending_actions WHERE id = ?',
-      )
+      .prepare<[string], PendingActionRow>('SELECT * FROM pending_actions WHERE id = ?')
       .get(id);
     return row ? mapPendingActionRow(row) : null;
   }
@@ -631,9 +620,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
   function getInboxMessageById(id: string): CommsMessage | null {
     const row = sqlite
-      .prepare<[string], InboxMessageRow>(
-        'SELECT * FROM inbox_messages WHERE id = ?',
-      )
+      .prepare<[string], InboxMessageRow>('SELECT * FROM inbox_messages WHERE id = ?')
       .get(id);
     return row ? mapInboxMessageRow(row) : null;
   }
@@ -647,9 +634,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
   function getKnowledgeDocById(id: string): KnowledgeDoc | null {
     const row = sqlite
-      .prepare<[string], KnowledgeDocRow>(
-        'SELECT * FROM knowledge_docs WHERE id = ?',
-      )
+      .prepare<[string], KnowledgeDocRow>('SELECT * FROM knowledge_docs WHERE id = ?')
       .get(id);
     return row ? mapKnowledgeDocRow(row) : null;
   }
@@ -759,13 +744,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
                SET status = ?, decided_by = ?, decision_note = ?, decided_at = ?
                WHERE id = ? AND status = 'pending'`,
             )
-            .run(
-              parsed.decision,
-              parsed.decidedBy,
-              parsed.decisionNote ?? null,
-              decidedAt,
-              id,
-            );
+            .run(parsed.decision, parsed.decidedBy, parsed.decisionNote ?? null, decidedAt, id);
 
           const action = getPendingActionById(id);
           if (info.changes === 0) {
@@ -864,11 +843,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             now,
           );
 
-        if (
-          parsed.inputTokens > 0 ||
-          parsed.outputTokens > 0 ||
-          parsed.costUsd > 0
-        ) {
+        if (parsed.inputTokens > 0 || parsed.outputTokens > 0 || parsed.costUsd > 0) {
           recordTelemetryInternal({
             serviceName: parsed.serviceName,
             agentRunId: id,
@@ -898,8 +873,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         const finishedAt =
           parsed.finishedAt !== undefined
             ? parsed.finishedAt
-            : (nextStatus === 'completed' || nextStatus === 'failed') &&
-                !existing.finishedAt
+            : (nextStatus === 'completed' || nextStatus === 'failed') && !existing.finishedAt
               ? updatedAt
               : existing.finishedAt;
 
@@ -926,13 +900,9 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             parsed.outputTokens ?? existing.outputTokens,
             parsed.cachedTokens ?? existing.cachedTokens,
             parsed.costUsd ?? existing.costUsd,
-            parsed.worktreePath !== undefined
-              ? parsed.worktreePath
-              : existing.worktreePath,
+            parsed.worktreePath !== undefined ? parsed.worktreePath : existing.worktreePath,
             JSON.stringify(parsed.metadata ?? existing.metadata),
-            parsed.errorMessage !== undefined
-              ? parsed.errorMessage
-              : existing.errorMessage,
+            parsed.errorMessage !== undefined ? parsed.errorMessage : existing.errorMessage,
             finishedAt,
             updatedAt,
             id,
@@ -952,8 +922,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
           const outputTokens = usage.outputTokens ?? 0;
           const cachedTokens = usage.cachedTokens ?? 0;
           const costUsd = usage.costUsd ?? 0;
-          const model =
-            usage.model !== undefined ? usage.model : existing.model;
+          const model = usage.model !== undefined ? usage.model : existing.model;
           const updatedAt = nowIso();
 
           sqlite
@@ -967,15 +936,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
                    updated_at = ?
                WHERE id = ?`,
             )
-            .run(
-              model,
-              inputTokens,
-              outputTokens,
-              cachedTokens,
-              costUsd,
-              updatedAt,
-              id,
-            );
+            .run(model, inputTokens, outputTokens, cachedTokens, costUsd, updatedAt, id);
 
           recordTelemetryInternal({
             serviceName: existing.serviceName,
@@ -1036,12 +997,9 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
           .get(parsed.platform, parsed.externalId);
 
         if (existing) {
-          let mergedRaw: Record<string, unknown> = { ...parsed.raw };
+          const mergedRaw: Record<string, unknown> = { ...parsed.raw };
           try {
-            const existingRaw = JSON.parse(existing.raw_json) as Record<
-              string,
-              unknown
-            >;
+            const existingRaw = JSON.parse(existing.raw_json) as Record<string, unknown>;
             for (const key of [
               'aiSummary',
               'aiKeyPoints',
@@ -1158,9 +1116,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
           .run(
             patch.triageStatus ?? existing.triageStatus,
             patch.priority ?? existing.priority,
-            patch.draftReply !== undefined
-              ? patch.draftReply
-              : existing.draftReply,
+            patch.draftReply !== undefined ? patch.draftReply : existing.draftReply,
             id,
           );
         return getInboxMessageById(id);
@@ -1232,9 +1188,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             parsed.cleanedVideoPath !== undefined
               ? parsed.cleanedVideoPath
               : existing.cleanedVideoPath,
-            parsed.transcriptPath !== undefined
-              ? parsed.transcriptPath
-              : existing.transcriptPath,
+            parsed.transcriptPath !== undefined ? parsed.transcriptPath : existing.transcriptPath,
             parsed.assSubtitlePath !== undefined
               ? parsed.assSubtitlePath
               : existing.assSubtitlePath,
@@ -1244,9 +1198,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             parsed.durationSeconds !== undefined
               ? parsed.durationSeconds
               : existing.durationSeconds,
-            parsed.errorMessage !== undefined
-              ? parsed.errorMessage
-              : existing.errorMessage,
+            parsed.errorMessage !== undefined ? parsed.errorMessage : existing.errorMessage,
             JSON.stringify(parsed.metadata ?? existing.metadata),
             updatedAt,
             id,
@@ -1401,13 +1353,9 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         const now = nowIso();
         const baseSlug = slugifyTitle(parsed.slug ?? parsed.title);
         const existingSlug = sqlite
-          .prepare<[string], { id: string }>(
-            'SELECT id FROM knowledge_docs WHERE slug = ?',
-          )
+          .prepare<[string], { id: string }>('SELECT id FROM knowledge_docs WHERE slug = ?')
           .get(baseSlug);
-        const slug = existingSlug
-          ? `${baseSlug}-${id.slice(-6)}`
-          : baseSlug;
+        const slug = existingSlug ? `${baseSlug}-${id.slice(-6)}` : baseSlug;
 
         sqlite
           .prepare(
@@ -1445,12 +1393,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
         const chunks = chunkDocument(created.contentMd);
         const indexTx = sqlite.transaction(() => {
-          sqlite
-            .prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?')
-            .run(created.id);
-          sqlite
-            .prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?')
-            .run(created.id);
+          sqlite.prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?').run(created.id);
+          sqlite.prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?').run(created.id);
 
           const insertChunk = sqlite.prepare(
             `INSERT INTO knowledge_chunks (
@@ -1479,13 +1423,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
               JSON.stringify(embed),
               now,
             );
-            insertFts.run(
-              chunkId,
-              created.id,
-              created.title,
-              chunk.heading ?? '',
-              chunk.content,
-            );
+            insertFts.run(chunkId, created.id, created.title, chunk.heading ?? '', chunk.content);
           }
 
           sqlite
@@ -1534,12 +1472,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         if (updated && (parsed.title !== undefined || parsed.contentMd !== undefined)) {
           const chunks = chunkDocument(updated.contentMd);
           const reindexTx = sqlite.transaction(() => {
-            sqlite
-              .prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?')
-              .run(updated.id);
-            sqlite
-              .prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?')
-              .run(updated.id);
+            sqlite.prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?').run(updated.id);
+            sqlite.prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?').run(updated.id);
 
             const insertChunk = sqlite.prepare(
               `INSERT INTO knowledge_chunks (
@@ -1568,13 +1502,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
                 JSON.stringify(embed),
                 updatedAt,
               );
-              insertFts.run(
-                chunkId,
-                updated.id,
-                updated.title,
-                chunk.heading ?? '',
-                chunk.content,
-              );
+              insertFts.run(chunkId, updated.id, updated.title, chunk.heading ?? '', chunk.content);
             }
 
             sqlite
@@ -1589,12 +1517,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
       },
 
       delete(id) {
-        sqlite
-          .prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?')
-          .run(id);
-        const info = sqlite
-          .prepare('DELETE FROM knowledge_docs WHERE id = ?')
-          .run(id);
+        sqlite.prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?').run(id);
+        const info = sqlite.prepare('DELETE FROM knowledge_docs WHERE id = ?').run(id);
         return info.changes > 0;
       },
 
@@ -1619,9 +1543,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
           docs = docs.filter((d) => d.pinned);
         }
         if (options.serviceName) {
-          docs = docs.filter((d) =>
-            d.linkedServices.includes(options.serviceName!),
-          );
+          docs = docs.filter((d) => d.linkedServices.includes(options.serviceName!));
         }
         if (options.query && options.query.trim().length > 0) {
           const q = options.query.trim().toLowerCase();
@@ -1667,9 +1589,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
       reindexMissing() {
         const unindexed = sqlite
-          .prepare<[], KnowledgeDocRow>(
-            'SELECT * FROM knowledge_docs WHERE chunk_count = 0',
-          )
+          .prepare<[], KnowledgeDocRow>('SELECT * FROM knowledge_docs WHERE chunk_count = 0')
           .all();
 
         let indexedDocs = 0;
@@ -1678,12 +1598,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
           const chunks = chunkDocument(doc.contentMd);
           const now = nowIso();
           const tx = sqlite.transaction(() => {
-            sqlite
-              .prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?')
-              .run(doc.id);
-            sqlite
-              .prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?')
-              .run(doc.id);
+            sqlite.prepare('DELETE FROM knowledge_chunks WHERE doc_id = ?').run(doc.id);
+            sqlite.prepare('DELETE FROM knowledge_chunks_fts WHERE doc_id = ?').run(doc.id);
 
             const insertChunk = sqlite.prepare(
               `INSERT INTO knowledge_chunks (
@@ -1699,9 +1615,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
             for (const chunk of chunks) {
               const chunkId = `chk_${randomUUID()}`;
-              const embed = embedTextLocal(
-                `${doc.title} ${chunk.heading ?? ''} ${chunk.content}`,
-              );
+              const embed = embedTextLocal(`${doc.title} ${chunk.heading ?? ''} ${chunk.content}`);
               insertChunk.run(
                 chunkId,
                 doc.id,
@@ -1712,13 +1626,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
                 JSON.stringify(embed),
                 now,
               );
-              insertFts.run(
-                chunkId,
-                doc.id,
-                doc.title,
-                chunk.heading ?? '',
-                chunk.content,
-              );
+              insertFts.run(chunkId, doc.id, doc.title, chunk.heading ?? '', chunk.content);
             }
 
             sqlite
@@ -1835,10 +1743,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             const vRank = vectorRanks.get(row.chunk_id) ?? 999;
             const bm25Rank = ftsRanks.get(row.chunk_id);
             const bm25Matched = bm25Rank !== undefined;
-            const rrfRaw =
-              1 / (k + vRank) +
-              (bm25Matched ? 1 / (k + bm25Rank) : 0) +
-              vectorScore;
+            const rrfRaw = 1 / (k + vRank) + (bm25Matched ? 1 / (k + bm25Rank) : 0) + vectorScore;
 
             const normalizedScore = Math.min(1, rrfRaw / maxPossibleRrf);
 
@@ -1883,11 +1788,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
 
       seedDefaultsIfEmpty() {
         const count =
-          sqlite
-            .prepare<[], { cnt: number }>(
-              'SELECT COUNT(*) AS cnt FROM knowledge_docs',
-            )
-            .get()?.cnt ?? 0;
+          sqlite.prepare<[], { cnt: number }>('SELECT COUNT(*) AS cnt FROM knowledge_docs').get()
+            ?.cnt ?? 0;
 
         if (count > 0) {
           return dbApi.knowledge.list();
@@ -1902,11 +1804,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
               'Mandatory Human-in-the-Loop rules for all external mutations (Bitbucket PR comments, DMs, and media publishing).',
             contentMd: `# HITL Approval Policy\n\nEvery external mutation **must** pause in SQLite \`pending_actions\` before execution.\n\n## Protected Actions\n- \`bitbucket.post_comment\` via \`vcs-bitbucket-mcp\`\n- \`bitbucket.create_draft_pr\` from \`code-runner-worker\`\n- \`media.publish_vertical_clip\` from \`media-worker\`\n\n## Approval Channels\n- **Telegram Hub:** Inline \`Approve / Reject\` buttons\n- **HQ Control Room:** Floating Decision Card or 3D Virtual Office inline card`,
             tags: ['hitl', 'security', 'policy'],
-            linkedServices: [
-              'telegram-hub',
-              'vcs-bitbucket-mcp',
-              'code-runner-worker',
-            ],
+            linkedServices: ['telegram-hub', 'vcs-bitbucket-mcp', 'code-runner-worker'],
             author: 'Sage (Librarian)',
             pinned: true,
           },
@@ -1992,11 +1890,11 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             zone: 'Terraced Paddy Fields',
             serviceName: 'code-runner-worker',
             status: 'working',
-            currentTicket: 'SCOWFM-36378 — Refactor Warehouse Sync Worker',
+            currentTicket: 'DEMO-101 — Refactor Warehouse Sync Worker',
             homeX: 20,
             homeY: 42,
             welcome:
-              'Tending the paddy terraces while refactoring `SCOWFM-36378` with idempotency keys and 30s exponential backoff.',
+              'Tending the paddy terraces while refactoring `DEMO-101` with idempotency keys and 30s exponential backoff.',
           },
           {
             id: 'leo',
@@ -2024,7 +1922,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             homeX: 48,
             homeY: 21,
             welcome:
-              'Standing by at Guild Hall with PR #208 ready. Approve or ask me to inspect any diff hunk before posting to `bitbucket.mgm-tp.com`.',
+              'Standing by at Guild Hall with PR #208 ready. Approve or ask me to inspect any diff hunk before posting to `bitbucket.example.com`.',
           },
           {
             id: 'aria',
@@ -2038,7 +1936,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             homeX: 71,
             homeY: 31,
             welcome:
-              'Sorted incoming notifications from `webmail.mgm-tp.com`. Need your priority decision on `SCOWFM-36402`.',
+              'Sorted incoming notifications from `webmail.example.com`. Need your priority decision on `DEMO-102`.',
           },
           {
             id: 'kai',
@@ -2071,9 +1969,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         ];
 
         const existingState = sqlite
-          .prepare<[], { id: string }>(
-            "SELECT id FROM village_state WHERE id = 'default'",
-          )
+          .prepare<[], { id: string }>("SELECT id FROM village_state WHERE id = 'default'")
           .get();
         if (!existingState) {
           sqlite
@@ -2085,9 +1981,7 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
         }
 
         const existingCount = sqlite
-          .prepare<[], { cnt: number }>(
-            'SELECT COUNT(*) AS cnt FROM agent_profiles',
-          )
+          .prepare<[], { cnt: number }>('SELECT COUNT(*) AS cnt FROM agent_profiles')
           .get();
 
         if (!existingCount || existingCount.cnt === 0) {
@@ -2172,12 +2066,9 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
       updateState(patch) {
         const current = dbApi.village.getState();
         const nextSeason = patch.season ?? current.season;
-        const nextGold =
-          typeof patch.gold === 'number' ? patch.gold : current.gold;
+        const nextGold = typeof patch.gold === 'number' ? patch.gold : current.gold;
         const nextSelected =
-          patch.selectedAgentId !== undefined
-            ? patch.selectedAgentId
-            : current.selectedAgentId;
+          patch.selectedAgentId !== undefined ? patch.selectedAgentId : current.selectedAgentId;
         const now = nowIso();
         sqlite
           .prepare(
@@ -2213,10 +2104,8 @@ export function openDatabase(explicitPath?: string): VirtualOfficeDb {
             : current.name;
         const nextStatus = patch.status ?? current.status;
         const nextTicket = patch.currentTicket ?? current.currentTicket;
-        const nextPosX =
-          typeof patch.posX === 'number' ? patch.posX : current.posX;
-        const nextPosY =
-          typeof patch.posY === 'number' ? patch.posY : current.posY;
+        const nextPosX = typeof patch.posX === 'number' ? patch.posX : current.posX;
+        const nextPosY = typeof patch.posY === 'number' ? patch.posY : current.posY;
         const nextMeta = patch.metadata
           ? { ...current.metadata, ...patch.metadata }
           : current.metadata;
